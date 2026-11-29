@@ -64,6 +64,14 @@ if(MSVC)
     INTERFACE_LINK_LIBRARIES "ws2_32;userenv;ntdll;bcrypt;advapi32;synchronization") # newer Rust std: WaitOnAddress
 endif()
 
+# AMFP-2026: AmfpVersion.h (version + git commit) for the title menu, rewritten each build.
+set(AMFP_GENERATED_DIR "${CMAKE_BINARY_DIR}/generated")
+add_custom_target(amfp_version ALL
+    COMMAND ${CMAKE_COMMAND} -DVERSION=${CMAKE_PROJECT_VERSION} -DSOURCE_DIR=${AMFP_ROOT}
+            -DOUTPUT=${AMFP_GENERATED_DIR}/AmfpVersion.h -P ${AMFP_ROOT}/cmake/AmfpVersion.cmake
+    BYPRODUCTS ${AMFP_GENERATED_DIR}/AmfpVersion.h
+    COMMENT "AMFP Enhanced version")
+
 add_subdirectory(game game)
 
 # AMFP-2026: Windows root launcher (aamfp_enhanced.exe). The game and its DLLs install to

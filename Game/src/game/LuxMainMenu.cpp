@@ -18,6 +18,8 @@
  */
 
 #include "LuxMainMenu.h"
+#include "LuxVersionText.h" // AMFP-2026
+#include "AmfpVersion.h"     // generated: cmake/AmfpVersion.cmake
 
 #include "LuxMap.h"
 #include "LuxMapHandler.h"
@@ -443,6 +445,16 @@ void cLuxMainMenu::OnDraw(float afFrameTime)
 
 		if(mpLogoGfx)
 			mpGuiSet->DrawGfx( mpLogoGfx, mvLogoPos, mvLogoSize, cColor(1, mfTopMenuAlpha) );
+
+		// AMFP-2026: version line, bottom right of the title menu (LuxVersionText.h)
+		// Plain UI font, sized with the screen (16 px at 720p), quiet grey.
+		if(gpBase->mpDefaultFont)
+		{
+			static const tWString sVersion = cString::To16Char(LuxVersionText(AMFP_VERSION, AMFP_COMMIT));
+			float fSize = cMath::Max(14.0f, mvScreenSize.y / 45.0f);
+			mpGuiSet->DrawFont(sVersion, gpBase->mpDefaultFont, cVector3f(mvScreenSize.x - fSize, mvScreenSize.y - fSize * 2.0f, 5),
+							   cVector2f(fSize), cColor(0.8f, 0.75f * mfTopMenuAlpha), eFontAlign_Right);
+		}
 	}
 }
 
