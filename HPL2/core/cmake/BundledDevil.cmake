@@ -18,6 +18,11 @@ unset(CMAKE_POLICY_VERSION_MINIMUM)
 # Old code: silence its warnings, never let them fail the build.
 if(MSVC)
     target_compile_options(IL PRIVATE /w)
+    # Its version resource (msvc/IL.rc) includes MFC's afxres.h; a static lib needs no
+    # resource, and Build Tools without MFC cannot compile it.
+    get_target_property(_il_sources IL SOURCES)
+    list(FILTER _il_sources EXCLUDE REGEX "\\.rc$")
+    set_property(TARGET IL PROPERTY SOURCES ${_il_sources})
 else()
     target_compile_options(IL PRIVATE -w)
 endif()

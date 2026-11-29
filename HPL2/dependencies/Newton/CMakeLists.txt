@@ -8,7 +8,9 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include)
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/core)
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/physics)
 
-set(CMAKE_CXX_FLAGS "-Wno-extern-c-compat")
+if(NOT MSVC) # AMFP-2026: on MSVC this would wipe /EHsc and the other default flags
+  set(CMAKE_CXX_FLAGS "-Wno-extern-c-compat")
+endif()
 
 add_library(Newton STATIC
   core/dg.cpp
@@ -84,3 +86,15 @@ add_library(Newton STATIC
   newton/Newton.cpp
   newton/NewtonClass.cpp
   )
+
+# AMFP-2026: MSVC. Newton 2.x picks its Windows code paths (SSE intrinsics, 16-byte
+# __declspec(align), Win32 threads) from _WIN_32_VER / _WIN_64_VER; Newton.h makes every
+# MSVC consumer dllimport the API unless _NEWTON_USE_LIB says it is a static library.
+if(MSVC)
+  if(CMAKE_SIZEOF_VOID_P EQUAL 8)
+    target_compile_definitions(Newton PRIVATE _WIN_64_VER)
+  else()
+    target_compile_definitions(Newton PRIVATE _WIN_32_VER)
+  endif()
+  target_compile_definitions(Newton PUBLIC _NEWTON_USE_LIB)
+endif()

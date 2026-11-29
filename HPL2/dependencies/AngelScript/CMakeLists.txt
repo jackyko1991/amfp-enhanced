@@ -6,6 +6,10 @@ set(AngelScript_VERSION_MINOR 19)
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include)
 
+if(MSVC AND CMAKE_SIZEOF_VOID_P EQUAL 8)
+  enable_language(ASM_MASM) # AMFP-2026: see the MSVC block below
+endif()
+
 add_library(AngelScript STATIC
   sources/as_atomic.cpp
   sources/as_builder.cpp
@@ -50,3 +54,18 @@ add_library(AngelScript STATIC
   sources/as_typeinfo.cpp
   sources/as_variablescope.cpp
 )
+
+# AMFP-2026: MSVC. Native calls on x64 (AS_X64_MSVC in as_config.h) go through CallX64 in
+# as_callfunc_x64_msvc_asm.asm, assembled by MASM (ml64). The ARM .asm (armasm syntax) and
+# the GNU .S files are not for this toolchain.
+if(MSVC)
+  set_source_files_properties(
+    sources/as_callfunc_arm_msvc.asm
+    sources/as_callfunc_arm_gcc.S
+    sources/as_callfunc_arm_xcode.S
+    TARGET_DIRECTORY AngelScript PROPERTIES HEADER_FILE_ONLY ON)
+  if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+    set_source_files_properties(sources/as_callfunc_x64_msvc_asm.asm
+      TARGET_DIRECTORY AngelScript PROPERTIES HEADER_FILE_ONLY ON)
+  endif()
+endif()
