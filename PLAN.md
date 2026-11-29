@@ -279,4 +279,4 @@ Ranked by player impact. Most items are small, isolated changes.
 
 Fine already: resolution list includes all monitor modes plus Fullscreen Desktop; pre-menu backgrounds pillarbox cleanly; full-screen overlays span the width.
 
-Done (commit 68f43a7): P2 DPI manifest, P4 mouse scale (`[Input] FixMouseScale`), P5 large-address-aware, the P9 resolution-list bug and real refresh rate, and P10 the pause dimmer. Guarded by `pixi run test-cpp` and `pixi run test-build`. P1, P3 and P8 are deferred (see Scope decisions). Next display item: P7, high-resolution fonts.
+Done (commit 68f43a7): P2 DPI manifest, P4 mouse scale (`[Input] FixMouseScale`), P5 large-address-aware, the P9 resolution-list bug and real refresh rate, and P10 the pause dimmer. Guarded by `pixi run test-cpp` and `pixi run test-build`. **Out of scope (maintainer, 2026-11-29): 4K and >60 Hz.** The maintainer's monitor is neither, so P1, P3, P7, P8 and applying refresh rates (rest of P9) are dropped unless a contributor with that hardware picks them up. P6 (FOV option) stays as a comfort item in 2b. The display track is done; back to the feature roadmap.
