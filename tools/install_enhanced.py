@@ -1,22 +1,24 @@
-"""AMFP-2026 side-by-side installer.
+"""AMFP Enhanced side-by-side installer.
 
-Installs the 2026 exe next to the stock game without changing any stock file:
+Installs the Enhanced exe next to the stock game without changing any stock file:
 
-    <game>/aamfp_2026.exe
-    <game>/amfp2026/main_init.cfg       paths below, own save folder (Pig2026)
-    <game>/amfp2026/game.cfg            copy of config/game.cfg
-    <game>/amfp2026/resources.cfg       /amfp2026/override first, then the stock list
-    <game>/amfp2026/default_user_keys_sdl2.cfg     Xbox 360 layout for hint / note / inventory
-    <game>/amfp2026/default_main_settings_sdl2.cfg graphics defaults for new players
-    <game>/amfp2026/lang/               copies of config/base_*.lang + our amfp2026_*.lang
-    <game>/amfp2026/lang_main/          copies of config/lang_main/*.lang
-    <game>/amfp2026/install_manifest.json
+    <game>/aamfp_enhanced.exe
+    <game>/amfp_enhanced/main_init.cfg       paths below; saves and settings shared with the stock game
+    <game>/amfp_enhanced/game.cfg            copy of config/game.cfg
+    <game>/amfp_enhanced/resources.cfg       /amfp_enhanced/override first, then the stock list
+    <game>/amfp_enhanced/default_user_keys_sdl2.cfg     Xbox 360 layout for hint / note / inventory
+    <game>/amfp_enhanced/default_main_settings_sdl2.cfg graphics defaults for new players
+    <game>/amfp_enhanced/default_user_settings.cfg      Modern preset for new profiles
+    <game>/amfp_enhanced/lang/               copies of config/base_*.lang + our enhanced_*.lang
+    <game>/amfp_enhanced/lang_main/          copies of config/lang_main/*.lang
+    <game>/amfp_enhanced/install_manifest.json
 
 Everything is generated from the player's own install (nothing from the game is shipped).
-Uninstall removes only files whose hash still matches what was installed.
+Uninstall removes only files whose hash still matches what was installed, including an
+install made under the earlier 2026 names.
 
-    pixi run install-2026 -- --game "D:/SteamLibrary/steamapps/common/Machine for Pigs"
-    pixi run install-2026 -- --game ... --uninstall
+    pixi run install-enhanced -- --game "D:/SteamLibrary/steamapps/common/Machine for Pigs"
+    pixi run install-enhanced -- --game ... --uninstall
 """
 from __future__ import annotations
 
@@ -29,9 +31,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DIR = "amfp2026"
-EXE = "aamfp_2026.exe"
-SAVE_FOLDER = "Pig2026"
+DIR = "amfp_enhanced"
+LEGACY = [("amfp2026", "aamfp_2026.exe")]  # earlier names, still uninstalled
+EXE = "aamfp_enhanced.exe"
+SAVE_FOLDER = None  # None = keep the stock folder (saves and settings shared)
 
 
 def _set_cfg_value(text: str, key: str, value: str) -> str:
@@ -42,7 +45,7 @@ def _set_cfg_value(text: str, key: str, value: str) -> str:
     return pat.sub(lambda m: f'{m.group(1)}"{value}"', text, count=1)
 
 
-def make_main_init(text: str, save_folder: str = SAVE_FOLDER) -> str:
+def make_main_init(text: str, save_folder: str | None = SAVE_FOLDER) -> str:
     for key, value in [
         ("Resources", f"{DIR}/resources.cfg"),
         ("Game", f"{DIR}/game.cfg"),
@@ -50,9 +53,10 @@ def make_main_init(text: str, save_folder: str = SAVE_FOLDER) -> str:
         ("DefaultUserKeysSDL2", f"{DIR}/default_user_keys_sdl2.cfg"),
         ("BaseLanguageFolder", f"{DIR}/lang/"),
         ("GameLanguageFolder", f"{DIR}/lang_main/"),
-        ("MainSaveFolder", save_folder),
     ]:
         text = _set_cfg_value(text, key, value)
+    if save_folder:
+        text = _set_cfg_value(text, "MainSaveFolder", save_folder)
     if re.search(r"DefaultUserSettings\s*=", text):
         text = _set_cfg_value(text, "DefaultUserSettings", f"{DIR}/default_user_settings.cfg")
     return text
@@ -110,7 +114,7 @@ def patch_default_user_settings(text: str) -> str:
 
 
 def make_resources(text: str) -> str:
-    line = '  <Directory Path="/amfp2026/override" AddSubDirs="true" />\n'
+    line = '  <Directory Path="/amfp_enhanced/override" AddSubDirs="true" />\n'
     i = text.index("<Resources>") + len("<Resources>")
     nl = "\r\n" if "\r\n" in text else "\n"
     return text[:i] + nl + line.rstrip("\n") + text[i:]
@@ -171,8 +175,14 @@ def install(game_dir, payload_dir, save_folder: str = SAVE_FOLDER) -> list[str]:
 
 
 def uninstall(game_dir) -> list[str]:
-    game = Path(game_dir)
-    manifest_path = game / DIR / "install_manifest.json"
+    kept = []
+    for d in [DIR] + [old for old, _ in LEGACY]:
+        kept += _uninstall_dir(Path(game_dir), d)
+    return kept
+
+
+def _uninstall_dir(game: Path, dir_name: str) -> list[str]:
+    manifest_path = game / dir_name / "install_manifest.json"
     if not manifest_path.is_file():
         return []
     kept = []
@@ -184,12 +194,53 @@ def uninstall(game_dir) -> list[str]:
             else:
                 kept.append(rel)
     manifest_path.unlink()
-    for d in sorted((p for p in (game / DIR).rglob("*") if p.is_dir()), key=lambda p: -len(p.parts)):
+    for d in sorted((p for p in (game / dir_name).rglob("*") if p.is_dir()), key=lambda p: -len(p.parts)):
         if not any(d.iterdir()):
             d.rmdir()
-    if (game / DIR).is_dir() and not any((game / DIR).iterdir()):
-        (game / DIR).rmdir()
+    if (game / dir_name).is_dir() and not any((game / dir_name).iterdir()):
+        (game / dir_name).rmdir()
     return kept
+
+
+# ------------------------------------------------------------------ launching
+SHORTCUT_NAME = "AMFP Enhanced.lnk"
+
+
+def steam_launch_option(game_dir) -> str:
+    """Steam > Properties > Launch Options. Steam then runs the Enhanced exe and passes the
+    launcher's path as an argument, which the exe ignores (only "-map <file>" is read)."""
+    return f'"{Path(game_dir) / EXE}" %command%'
+
+
+def _ps_quote(s: str) -> str:
+    return "'" + str(s).replace("'", "''") + "'"
+
+
+def create_shortcuts(game_dir, folders, run=None) -> list:
+    """Desktop / Start Menu shortcuts to the Enhanced exe (one PowerShell call)."""
+    game = Path(game_dir)
+    links = [Path(f) / SHORTCUT_NAME for f in folders]
+    lines = ["$s = New-Object -ComObject WScript.Shell"]
+    for link in links:
+        lines += [f"New-Item -ItemType Directory -Force -Path {_ps_quote(link.parent)} | Out-Null",
+                  f"$l = $s.CreateShortcut({_ps_quote(link)})",
+                  f"$l.TargetPath = {_ps_quote(game / EXE)}",
+                  f"$l.WorkingDirectory = {_ps_quote(game)}",
+                  f"$l.IconLocation = {_ps_quote(str(game / EXE) + ',0')}",
+                  "$l.Save()"]
+    script = "; ".join(lines)
+    if run is None:
+        import subprocess
+        run = lambda sc: subprocess.run(["powershell", "-NoProfile", "-Command", sc], check=True)  # noqa: E731
+    run(script)
+    return links
+
+
+def default_shortcut_folders() -> list:
+    import os
+    home = Path(os.environ.get("USERPROFILE", Path.home()))
+    start = Path(os.environ.get("APPDATA", home / "AppData/Roaming")) / "Microsoft/Windows/Start Menu/Programs"
+    return [home / "Desktop", start]
 
 
 def default_payload() -> Path:
@@ -199,7 +250,7 @@ def default_payload() -> Path:
         shutil.rmtree(payload)
     (payload / "lang").mkdir(parents=True)
     shutil.copy2(ROOT / "Game" / "redist" / "aamfp.exe", payload / "aamfp.exe")
-    for f in (ROOT / "overlay" / "amfp2026" / "lang").glob("*.lang"):
+    for f in (ROOT / "overlay" / "amfp_enhanced" / "lang").glob("*.lang"):
         shutil.copy2(f, payload / "lang" / f.name)
     return payload
 
@@ -208,15 +259,23 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--game", required=True, help="the Machine for Pigs install folder")
     ap.add_argument("--uninstall", action="store_true")
-    ap.add_argument("--save-folder", default=SAVE_FOLDER, help="Documents/Amnesia/<folder> for saves")
+    ap.add_argument("--no-shortcuts", action="store_true", help="don't create Desktop / Start Menu shortcuts")
+    ap.add_argument("--save-folder", default=SAVE_FOLDER, help="Documents/Amnesia/<folder> for saves (default: the stock folder, shared)")
     args = ap.parse_args(argv)
     if args.uninstall:
+        for link in default_shortcut_folders():
+            (link / SHORTCUT_NAME).unlink(missing_ok=True)
         kept = uninstall(args.game)
         print("uninstalled" + (f"; kept files you changed: {kept}" if kept else ""))
     else:
         for rel in install(args.game, default_payload(), args.save_folder):
             print("  " + rel)
-        print(f"installed; start {EXE} (saves go to Documents/Amnesia/{args.save_folder})")
+        if not args.no_shortcuts:
+            for link in create_shortcuts(args.game, default_shortcut_folders()):
+                print(f"  shortcut: {link}")
+        print("Steam: right-click the game > Properties > Launch Options, paste:")
+        print("  " + steam_launch_option(args.game))
+        print(f"installed; start {EXE} (saves: " + (f"Documents/Amnesia/{args.save_folder}" if args.save_folder else "shared with the stock game") + ")")
     return 0
 
 

@@ -35,6 +35,10 @@
 
 namespace hpl {
 
+	bool cGuiPopUpMessageBox::mbGamepadIcons = false; // AMFP-2026
+	tString cGuiPopUpMessageBox::msIconA = "";
+	tString cGuiPopUpMessageBox::msIconB = "";
+
 	//////////////////////////////////////////////////////////////////////////
 	// CONSTRUCTORS
 	//////////////////////////////////////////////////////////////////////////
@@ -102,6 +106,18 @@ namespace hpl {
 			mvButtons[0]->SetFocusNavigation(eUIArrow_Right, mvButtons[1]);
 			mvButtons[1]->SetFocusNavigation(eUIArrow_Left, mvButtons[0]);
 
+		}
+
+		// AMFP-2026: match the input the player is using: A on the first button, B on the second.
+		if(mbGamepadIcons)
+		{
+			const tString* vIcons[2] = { &msIconA, &msIconB };
+			for(int i = 0; i < 2; ++i)
+			{
+				if(mvButtons[i] == NULL || *vIcons[i] == "") continue;
+				cGuiGfxElement *pGfx = mpSet->GetGui()->CreateGfxTexture(*vIcons[i], eGuiMaterial_Alpha, eTextureType_2D, cColor(1,1), false);
+				if(pGfx) { mvButtons[i]->SetImage(pGfx); mvButtons[i]->SetImageAtLeft(true); }
+			}
 		}
 
 		//////////////////////////

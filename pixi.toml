@@ -24,7 +24,7 @@ test-cpp = "cmd /c .\\tools\\run_cpp_tests.cmd"
 test-rust = "cargo test"   # default members; the PyO3 crate is tested via test-py
 lint = "cargo clippy --workspace --all-targets -- -D warnings"
 test-build = "pytest -q tests/build"
-install-2026 = "python tools/install_2026.py"
+install-enhanced = "python tools/install_enhanced.py"
 dev = "python tools/dev/amfp_dev.py"   # build, stage, launch into the game, drive via the dev bridge
 develop-py = "maturin develop --release -m crates/hpl-cjk-text-py/Cargo.toml"
 test-py = { cmd = "pytest -q tests/python", depends-on = ["develop-py"] }

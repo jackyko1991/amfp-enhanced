@@ -1265,7 +1265,7 @@ void cLuxPlayer::DrawStorySkip()
 	tWString sLabel = kTranslate("AMFP2026", "SkipPrompt");
 	float fLabelW = mpFocusFont->GetLength(cVector2f(fSize), sLabel.c_str());
 	float fKeyWidth;
-	cGuiGfxElement *pIcon = gpBase->mpInputHandler->IsGamepadPresent() ? gpBase->mpHintHandler->GetGamepadButtonIcon(eGamepadButton_B) : NULL;
+	cGuiGfxElement *pIcon = gpBase->mpInputHandler->IsGamepadMode() ? gpBase->mpHintHandler->GetGamepadButtonIcon(eGamepadButton_B) : NULL;
 	if(pIcon)
 	{
 		cVector2f vImg = pIcon->GetImageSize();
@@ -1309,7 +1309,7 @@ void cLuxPlayer::DrawContextControls()
 	const float fSize = 17, fRowHeight = 25, fIconSize = 21, fGap = 8;
 	float fRight = gpBase->mvHudVirtualStartPos.x + gpBase->mvHudVirtualSize.x - 18;
 	float fBottom = gpBase->mvHudVirtualStartPos.y + gpBase->mvHudVirtualSize.y - 14;
-	bool bGamepad = gpBase->mpInputHandler->IsGamepadPresent();
+	bool bGamepad = gpBase->mpInputHandler->IsGamepadPresent() && gpBase->mpInputHandler->IsGamepadMode();
 	cGuiSet *pSet = gpBase->mpGameHudSet;
 	if(mpCtxKeyGfx == NULL) mpCtxKeyGfx = gpBase->mpEngine->GetGui()->CreateGfxFilledRect(cColor(1,1), eGuiMaterial_Alpha);
 

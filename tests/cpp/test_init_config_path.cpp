@@ -19,7 +19,7 @@ static bool Neither(const wchar_t*) { return false; }
 
 int main()
 {
-	ExpectPath("prefers the 2026 init when present", LuxChooseInitConfig(Both), L"amfp2026/main_init.cfg");
+	ExpectPath("prefers the Enhanced init when present", LuxChooseInitConfig(Both), L"amfp_enhanced/main_init.cfg");
 	ExpectPath("falls back to stock init", LuxChooseInitConfig(OnlyStock), L"config/main_init.cfg");
 	// Nothing found: return the stock path so the stock error message names the expected file.
 	ExpectPath("missing both reports stock path", LuxChooseInitConfig(Neither), L"config/main_init.cfg");

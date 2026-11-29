@@ -679,8 +679,9 @@ bool cLuxBase::ParseCommandLine(const tString &asCommandline)
 	//////////////////////////////////
 	//Main Init config file
 	// TODO: Parse the command line better?
-	msCommandLineMapFile = asCommandline;
-	msCommandLineMapFile = cString::Sub(msCommandLineMapFile, 5);
+	// AMFP-2026: only an explicit "-map <file>" (stock took any command line minus 5 characters,
+	// which breaks a Steam launch option "<this exe> %command%" that passes the launcher's path).
+	msCommandLineMapFile = LuxStartMapFromCommandLine(asCommandline);
 	// AMFP-2026: prefer amfp2026/main_init.cfg so the install's config/ is never edited.
 	if(msInitConfigFile==_W("")) msInitConfigFile = LuxChooseInitConfig(LuxInitFileExists);
 
@@ -1124,7 +1125,7 @@ bool cLuxBase::InitEngine()
 	// AMFP-2026: graphics fixes, each with a main config switch for A/B
 	iRenderer::SetSmoothShadowMaps(mpConfigHandler->mbSmoothShadows);
 	iRenderer::SetHDShadowMaps(mpConfigHandler->mbHDShadows);
-	cGraphics::SetShaderOverrideDir(_W("amfp2026/override/core/shaders"));
+	cGraphics::SetShaderOverrideDir(_W("amfp_enhanced/override/core/shaders"));
 	
 	iRenderer::SetParallaxQuality((eParallaxQuality)mpConfigHandler->mlParallaxQuality);
 	iRenderer::SetParallaxEnabled(mpConfigHandler->mbParallaxEnabled);
@@ -1511,7 +1512,7 @@ void cLuxBase::LoadAmfp2026Language(const tString& asGameFileName)
 	for(int i = 0; i < 2; ++i)
 	{
 		if(i == 1 && vFiles[1] == vFiles[0]) break;
-		tString sPath = msBaseLanguageFolder + "amfp2026_" + vFiles[i];
+		tString sPath = msBaseLanguageFolder + "enhanced_" + vFiles[i];
 		if(cPlatform::FileExists(cString::To16Char(sPath)))
 			pResources->AddLanguageFile(sPath, false);
 	}

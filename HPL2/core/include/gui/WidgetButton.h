@@ -34,6 +34,8 @@ namespace hpl {
 
 		void SetImage(cGuiGfxElement *apImage, bool abDestroyImage=true);
 		cGuiGfxElement *GetImage(){return mpImage;}
+		// AMFP-2026: draw the image as an icon left of the text (gamepad glyphs on dialogs)
+		void SetImageAtLeft(bool abX){ mbImageAtLeft = abX; }
 
 		void SetRepeatActive(bool abX) { mbRepeatActive = abX; }
 		bool GetRepeatActive() { return mbRepeatActive; }
@@ -74,6 +76,7 @@ namespace hpl {
 
 		bool mbToggleable;
 
+		bool mbImageAtLeft;
 		cGuiGfxElement *mpImage;
 		bool mbDestroyImage;
 

@@ -45,6 +45,7 @@ namespace hpl {
 		mbToggleable = false;
 		mbPressed = false;
 		mpImage = NULL;
+		mbImageAtLeft = false;
 
 		mfTimer = 0;
 		mbRepeatActive = false;
@@ -142,7 +143,13 @@ namespace hpl {
 
 		////////////////////////////////
 		// Image
-		if(mpImage)
+		if(mpImage && mbImageAtLeft)
+		{
+			cColor color = IsEnabled()?cColor(1):cColor(1,0.2f);
+			float fIcon = mvSize.y - 8;
+			mpSet->DrawGfx(mpImage, GetGlobalPosition() + cVector3f(5, 4, 0.2f) + vOffset, cVector2f(fIcon, fIcon), color);
+		}
+		else if(mpImage)
 		{
 			cColor color = IsEnabled()?cColor(1):cColor(1,0.2f);
 			mpSet->DrawGfx( mpImage,GetGlobalPosition()+

@@ -88,6 +88,7 @@ public:
 	tWString GetInputName(const tString& asActionName);
 	cLuxStorySkip* GetStorySkip() { return &mStorySkip; } // AMFP-2026
 	void DevPressExit() { mbDevPressExit = true; } // AMFP-2026: dev bridge
+	bool IsGamepadMode() { return mbGamepadMode; } // AMFP-2026: last input was the pad (LuxInputMode.h)
 
 	void ChangeState(eLuxInputState aState);
 	eLuxInputState GetState(){ return mState; }
@@ -136,6 +137,8 @@ private:
 	bool mbPrevPadB;
 	bool mbDevPressExit;
 	bool mbSkipMuted;
+	bool mbGamepadMode;
+	void UpdateInputMode();
 	static const int kLuxSkipVolumeId = 40; // global volume slot, clear of eLuxGlobalVolumeType
 
 	void UpdateGlobalInput();

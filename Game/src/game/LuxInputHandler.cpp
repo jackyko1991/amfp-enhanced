@@ -19,6 +19,7 @@
 
 #include "LuxInputHandler.h"
 #include "LuxDevBridge.h"
+#include "LuxInputMode.h"
 #include "LuxMouseLook.h"
 
 #include "LuxPlayer.h"
@@ -330,6 +331,7 @@ cLuxInputHandler::cLuxInputHandler() : iLuxUpdateable("LuxInputHandler")
 	mbPrevPadB = false; // AMFP-2026
 	mbDevPressExit = false;
 	mbSkipMuted = false;
+	mbGamepadMode = false;
 	////////////////////////////////////
 	// Get needed engine modules
 	mpInput = gpBase->mpEngine->GetInput();
@@ -760,8 +762,28 @@ void cLuxInputHandler::AppDeviceWasRemoved()
 
 //-----------------------------------------------------------------------
 
+void cLuxInputHandler::UpdateInputMode()
+{
+	bool bPad = false;
+#ifdef USE_GAMEPAD
+	if(mpPad)
+	{
+		for(int i = 0; i < eGamepadButton_LastEnum && !bPad; ++i) bPad = mpPad->ButtonIsDown((eGamepadButton)i);
+		for(int i = 0; i < mpPad->GetNumAxes() && !bPad; ++i) bPad = LuxStickActive(mpPad->GetAxisValue((eGamepadAxis)i));
+	}
+#endif
+	iMouse *pMouse = mpInput->GetMouse();
+	bool bKbm = mpInput->GetKeyboard()->KeyIsPressed() || pMouse->GetRelPosition() != cVector2l(0, 0) ||
+				pMouse->ButtonIsDown(eMouseButton_Left) || pMouse->ButtonIsDown(eMouseButton_Right);
+	mbGamepadMode = LuxNextInputMode(mbGamepadMode, bPad, bKbm);
+	cGuiPopUpMessageBox::SetGamepadIcons(mbGamepadMode, "gamepad_a.tga", "gamepad_b.tga");
+}
+
+//-----------------------------------------------------------------------
+
 void cLuxInputHandler::UpdateGlobalInput()
 {
+	UpdateInputMode(); // AMFP-2026
 	LuxDevBridgeUpdate(); // AMFP-2026: no-op unless [Dev] Bridge
 
 	/////////////////

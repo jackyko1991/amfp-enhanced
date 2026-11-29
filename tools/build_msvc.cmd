@@ -1,6 +1,6 @@
 @echo off
 rem AMFP-2026: reproducible 32-bit Release build with VS2019 (v142) MSBuild.
-rem Output: Game\redist\aamfp.exe  (rename to aamfp_2026.exe when staging/installing)
+rem Output: Game\redist\aamfp.exe  (installed as aamfp_enhanced.exe)
 setlocal
 set ROOT=%~dp0..
 set MSBUILD="C:\Program Files (x86)\Microsoft Visual Studio\2019\Community\MSBuild\Current\Bin\MSBuild.exe"

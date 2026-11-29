@@ -31,6 +31,12 @@ namespace hpl {
 	class cGuiPopUpMessageBox : public iGuiPopUp
 	{
 	public:
+		// AMFP-2026: the game sets this from the last-used input; new dialogs show A / B glyphs.
+		static void SetGamepadIcons(bool abX, const tString& asIconA, const tString& asIconB)
+		{ mbGamepadIcons = abX; msIconA = asIconA; msIconB = asIconB; }
+		static bool mbGamepadIcons;
+		static tString msIconA, msIconB;
+
 		cGuiPopUpMessageBox(cGuiSet *apSet, 
 			const tWString& asLabel, const tWString& asText,
 			const tWString& asButton1, const tWString& asButton2,

@@ -74,8 +74,8 @@ def test_dev_settings_skip_menus_and_enable_bridge():
 
 
 def test_launch_args_put_the_map_where_the_exe_expects_it():
-    # LuxBase::ParseCommandLine drops the first 5 characters ("-map ").
-    assert amfp_dev.launch_args("00_rainy_hall.map") == ["-map 00_rainy_hall.map"]
+    # The exe accepts only an explicit "-map <file>" (LuxStartMapFromCommandLine).
+    assert amfp_dev.launch_args("00_rainy_hall.map") == ["-map", "00_rainy_hall.map"]
     assert amfp_dev.launch_args(None) == []
 
 

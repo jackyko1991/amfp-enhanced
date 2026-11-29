@@ -23,7 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 STAGE = ROOT / "_stage"
-EXE_NAME = "aamfp_2026.exe"
+EXE_NAME = "aamfp_enhanced.exe"
 
 
 # ----------------------------------------------------------------------------- bridge
@@ -102,7 +102,7 @@ def dev_main_settings(text: str, language: str | None = None, width: int = 1280,
 
 def launch_args(map_file: str | None) -> list[str]:
     # LuxBase::ParseCommandLine takes the command line minus its first 5 characters.
-    return [f"-map {map_file}"] if map_file else []
+    return ["-map", map_file] if map_file else []
 
 
 # ------------------------------------------------------------------------------ paths
@@ -113,7 +113,7 @@ def documents_dir() -> Path:
 
 
 def save_folder() -> Path:
-    init = STAGE / "amfp2026" / "main_init.cfg"
+    init = STAGE / "amfp_enhanced" / "main_init.cfg"
     if not init.exists():
         init = STAGE / "config" / "main_init.cfg"
     m = re.search(r'MainSaveFolder\s*=\s*"([^"]*)"', init.read_text(encoding="utf-8", errors="replace"))
@@ -130,9 +130,9 @@ def stage(language: str | None, extra: list[str] | None = None) -> Path:
     kill()  # a running game locks the exe
     time.sleep(0.5)
     shutil.copy2(ROOT / "Game" / "redist" / "aamfp.exe", STAGE / EXE_NAME)
-    lang_dir = STAGE / "amfp2026" / "lang"
+    lang_dir = STAGE / "amfp_enhanced" / "lang"
     lang_dir.mkdir(parents=True, exist_ok=True)
-    for f in (ROOT / "overlay" / "amfp2026" / "lang").glob("*.lang"):
+    for f in (ROOT / "overlay" / "amfp_enhanced" / "lang").glob("*.lang"):
         shutil.copy2(f, lang_dir / f.name)
     folder = save_folder()
     folder.mkdir(parents=True, exist_ok=True)
