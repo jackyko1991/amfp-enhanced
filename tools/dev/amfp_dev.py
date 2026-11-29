@@ -159,6 +159,8 @@ def build() -> None:
 
 
 def built_exe() -> Path:
+    if os.environ.get("AMFP_BUILT_EXE"):  # e.g. a baseline exe built in another worktree
+        return Path(os.environ["AMFP_BUILT_EXE"])
     if X64:
         return ROOT / "build" / "windows" / "Game" / "src" / "Release" / EXE_NAME
     return ROOT / "Game" / "redist" / "aamfp.exe" if IS_WINDOWS else ROOT / "build" / "linux" / "Game" / "src" / EXE_NAME

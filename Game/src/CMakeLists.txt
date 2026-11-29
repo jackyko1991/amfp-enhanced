@@ -70,8 +70,9 @@ add_custom_target(GameRelease
     DEPENDS Amnesia
 )
 
-install (TARGETS Amnesia RUNTIME
-         DESTINATION bin)
+install (TARGETS Amnesia
+         RUNTIME DESTINATION bin
+         BUNDLE DESTINATION .) # AMFP-2026: macOS app bundle
 
 # AMFP-2026: the standalone C++ unit tests (tests/cpp), run with ctest / pixi run test-cpp.
 option(AMFP_TESTS "Build the AMFP-2026 unit tests" ON)

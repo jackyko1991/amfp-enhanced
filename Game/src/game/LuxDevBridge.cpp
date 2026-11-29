@@ -16,6 +16,7 @@
 #include "LuxMap.h"
 #include "LuxPlayer.h"
 #include "LuxEntity.h"
+#include "LuxProp.h"
 #include "LuxEffectHandler.h"
 #include "LuxInputHandler.h"
 #include "LuxMainMenu.h"
@@ -183,6 +184,49 @@ static std::string DevFbxCheck(const std::string& asListFile)
 	return os.str();
 }
 
+// Physics traces for the parity tour (tools/dev/physics_check.py): each logic step, the main body
+// of an entity: position, forward and up axes (rotation), linear velocity.
+struct cDevTrace { std::string msEntity; int mlStepsLeft; int mlStep; std::ofstream* mpOut; };
+static std::vector<cDevTrace> gvDevTraces;
+
+static iPhysicsBody* DevMainBody(const std::string& asName)
+{
+	cLuxMap *pMap = gpBase->mpMapHandler->GetCurrentMap();
+	if(pMap == NULL) return NULL;
+	iLuxEntity *pEntity = pMap->GetEntityByName(asName);
+	if(pEntity == NULL || pEntity->GetEntityType() != eLuxEntityType_Prop) return NULL;
+	iLuxProp *pProp = static_cast<iLuxProp*>(pEntity);
+	return pProp->GetBodyNum() > 0 ? pProp->GetMainBody() : NULL;
+}
+
+static std::string DevBodyState(iPhysicsBody* apBody)
+{
+	cMatrixf m = apBody->GetWorldMatrix();
+	cVector3f p = m.GetTranslation(), f = m.GetForward(), u = m.GetUp(), v = apBody->GetLinearVelocity();
+	std::ostringstream os;
+	os << p.x << " " << p.y << " " << p.z << " " << f.x << " " << f.y << " " << f.z << " "
+	   << u.x << " " << u.y << " " << u.z << " " << v.x << " " << v.y << " " << v.z;
+	return os.str();
+}
+
+static void DevTraceStep()
+{
+	for(size_t i = 0; i < gvDevTraces.size(); )
+	{
+		cDevTrace& t = gvDevTraces[i];
+		iPhysicsBody *pBody = DevMainBody(t.msEntity);
+		if(pBody) (*t.mpOut) << t.mlStep << " " << DevBodyState(pBody) << "\n";
+		++t.mlStep;
+		if(--t.mlStepsLeft <= 0 || pBody == NULL)
+		{
+			t.mpOut->close();
+			delete t.mpOut;
+			gvDevTraces.erase(gvDevTraces.begin() + i);
+		}
+		else ++i;
+	}
+}
+
 static std::string DevBridgeRun(const cLuxDevCommand& aCmd)
 {
 	if(aCmd.msName == "ping") return "pong";
@@ -281,6 +325,29 @@ static std::string DevBridgeRun(const cLuxDevCommand& aCmd)
 		return os.str();
 	}
 
+	if(aCmd.msName == "body") // body <entity>: x y z  fx fy fz  ux uy uz  vx vy vz
+	{
+		iPhysicsBody *pBody = DevMainBody(aCmd.msArgs);
+		return pBody ? DevBodyState(pBody) : "error no such prop";
+	}
+
+	if(aCmd.msName == "trace") // trace <entity> <steps> <file> [script line run in the same step]
+	{
+		std::istringstream is(aCmd.msArgs);
+		cDevTrace t;
+		std::string sFile;
+		if(!(is >> t.msEntity >> t.mlStepsLeft >> sFile)) return "error usage: trace <entity> <steps> <file> [script]";
+		if(DevMainBody(t.msEntity) == NULL) return "error no such prop";
+		t.mlStep = 0;
+		t.mpOut = new std::ofstream(sFile.c_str());
+		gvDevTraces.push_back(t);
+		std::string sScript;
+		std::getline(is, sScript);
+		if(sScript.find_first_not_of(' ') != std::string::npos && gpBase->mpMapHandler->GetCurrentMap())
+			gpBase->mpMapHandler->GetCurrentMap()->RunScript(sScript.substr(sScript.find_first_not_of(' ')));
+		return "ok";
+	}
+
 	if(aCmd.msName == "fbxcheck") return DevFbxCheck(aCmd.msArgs); // AMFP-2026: ufbx vs original .anm
 
 	if(aCmd.msName == "perf")
@@ -309,6 +376,7 @@ void LuxDevBridgeUpdate()
 {
 	if(gpBase == NULL || gpBase->mpConfigHandler == NULL || gpBase->mpConfigHandler->mbDevBridge == false) return;
 	for(int i = 0; i < 6; ++i) if(gvDevAxisHeld[i]) DevPushPadAxis(i, gvDevAxis[i]);
+	DevTraceStep(); // every logic step
 	if(++glDevBridgeFrame % 6 != 0) return; // ~10 polls per second
 	for(size_t i = 0; i < gvDevPadRelease.size(); ++i) DevPushPadButton(gvDevPadRelease[i], false);
 	gvDevPadRelease.clear();
