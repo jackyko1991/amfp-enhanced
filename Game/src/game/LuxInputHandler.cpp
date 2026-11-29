@@ -329,6 +329,7 @@ cLuxInputHandler::cLuxInputHandler() : iLuxUpdateable("LuxInputHandler")
 {
 	mbPrevPadB = false; // AMFP-2026
 	mbDevPressExit = false;
+	mbSkipMuted = false;
 	////////////////////////////////////
 	// Get needed engine modules
 	mpInput = gpBase->mpEngine->GetInput();
@@ -1015,7 +1016,16 @@ void cLuxInputHandler::UpdateGameInput()
 		}
 	}
 	mStorySkip.Update(gpBase->mpEngine->GetStepSize(), bStoryScene);
-	cEngine::SetExtraLogicSteps(mStorySkip.IsSkipping() ? 7 : 0); // 8x speed
+	// A full skip for the player: 31x logic speed, sound muted, voices cut (their callbacks
+	// still run), the screen covered by DrawStorySkip. Scripts keep their order.
+	bool bSkipping = mStorySkip.IsSkipping();
+	cEngine::SetExtraLogicSteps(bSkipping ? 30 : 0);
+	if(bSkipping) gpBase->mpEffectHandler->GetPlayVoice()->CutCurrentVoice();
+	if(bSkipping != mbSkipMuted)
+	{
+		gpBase->mpEngine->GetSound()->GetSoundHandler()->SetGlobalVolume(bSkipping ? 0.0f : 1.0f, eSoundEntryType_All, kLuxSkipVolumeId);
+		mbSkipMuted = bSkipping;
+	}
 
 	////////////////////
 	//Toggle Crosshair

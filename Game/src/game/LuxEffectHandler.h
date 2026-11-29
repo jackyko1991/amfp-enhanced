@@ -465,6 +465,7 @@ public:
 	 */
 	bool VoiceDonePlaying();
 	std::string DebugState(); // AMFP-2026: dev bridge
+	void CutCurrentVoice(); // AMFP-2026: story skip (queue and callbacks continue normally)
 
 private:
 	//////////////////////

@@ -1903,6 +1903,16 @@ void cLuxEffect_PlayVoice::Update(float afTimeStep)
 
 //-----------------------------------------------------------------------
 
+void cLuxEffect_PlayVoice::CutCurrentVoice()
+{
+	// Stop only the playing sounds: Update() then sees them ended, shows the next queued line
+	// and runs the over-callback exactly as if the voice had finished.
+	if(mpVoiceEntry && mpSoundHandler->IsValid(mpVoiceEntry, mlVoiceEntryID)) mpVoiceEntry->Stop();
+	if(mpEffectEntry && mpSoundHandler->IsValid(mpEffectEntry, mlEffectEntryID)) mpEffectEntry->Stop();
+}
+
+//-----------------------------------------------------------------------
+
 std::string cLuxEffect_PlayVoice::DebugState()
 {
 	bool bVoice = mpVoiceEntry && mpSoundHandler->IsValid(mpVoiceEntry, mlVoiceEntryID);

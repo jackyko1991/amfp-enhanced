@@ -1256,29 +1256,33 @@ void cLuxPlayer::DrawStorySkip()
 	if(mpCtxKeyGfx == NULL) mpCtxKeyGfx = gpBase->mpEngine->GetGui()->CreateGfxFilledRect(cColor(1,1), eGuiMaterial_Alpha);
 	if(pSkip->IsSkipping())
 	{
-		pSet->DrawFont(kTranslate("AMFP2026", "Skipping"), mpFocusFont, cVector3f(fRight, fY + (fIconSize - fSize) * 0.5f - 2, 20), fSize, cColor(0.92f, fAlpha), eFontAlign_Right);
+		// Cover the fast-forward: a black screen with the label in the middle.
+		pSet->DrawGfx(mpCtxKeyGfx, gpBase->mvHudVirtualStartPos + cVector3f(0, 0, 19), gpBase->mvHudVirtualSize, cColor(0, 1));
+		pSet->DrawFont(kTranslate("AMFP2026", "Skipping"), mpFocusFont, cVector3f(400, 290, 20), fSize, cColor(0.92f, 0.8f), eFontAlign_Center);
 		return;
 	}
-	// Key: B icon with a pad connected, otherwise an Esc keycap.
+	// [button] Press again to skip: B icon with a pad connected, otherwise an Esc keycap.
+	tWString sLabel = kTranslate("AMFP2026", "SkipPrompt");
+	float fLabelW = mpFocusFont->GetLength(cVector2f(fSize), sLabel.c_str());
 	float fKeyWidth;
 	cGuiGfxElement *pIcon = gpBase->mpInputHandler->IsGamepadPresent() ? gpBase->mpHintHandler->GetGamepadButtonIcon(eGamepadButton_B) : NULL;
 	if(pIcon)
 	{
 		cVector2f vImg = pIcon->GetImageSize();
 		fKeyWidth = vImg.y > 0 ? fIconSize * vImg.x / vImg.y : fIconSize;
-		pSet->DrawGfx(pIcon, cVector3f(fRight - fKeyWidth, fY - 2, 20), cVector2f(fKeyWidth, fIconSize), cColor(1, fAlpha));
+		pSet->DrawGfx(pIcon, cVector3f(fRight - fLabelW - fGap - fKeyWidth, fY - 2, 20), cVector2f(fKeyWidth, fIconSize), cColor(1, fAlpha));
 	}
 	else
 	{
 		tWString sKey = kTranslate("AMFP2026", "KeyEscape");
 		if(sKey == _W("")) sKey = _W("Esc");
 		fKeyWidth = cMath::Max(mpFocusFont->GetLength(cVector2f(fSize), sKey.c_str()) + 12, fIconSize);
-		cVector3f vCap(fRight - fKeyWidth, fY - 2, 20);
+		cVector3f vCap(fRight - fLabelW - fGap - fKeyWidth, fY - 2, 20);
 		pSet->DrawGfx(mpCtxKeyGfx, vCap, cVector2f(fKeyWidth, fIconSize), cColor(0.85f, 0.8f, 0.7f, 0.85f * fAlpha));
 		pSet->DrawGfx(mpCtxKeyGfx, vCap + cVector3f(1.5f, 1.5f, 0.05f), cVector2f(fKeyWidth - 3, fIconSize - 3), cColor(0.08f, 0.06f, 0.05f, 0.9f * fAlpha));
-		pSet->DrawFont(sKey, mpFocusFont, cVector3f(fRight - fKeyWidth * 0.5f, fY + (fIconSize - fSize) * 0.5f - 2, 20.1f), fSize, cColor(0.95f, 0.92f, 0.85f, fAlpha), eFontAlign_Center);
+		pSet->DrawFont(sKey, mpFocusFont, cVector3f(vCap.x + fKeyWidth * 0.5f, fY + (fIconSize - fSize) * 0.5f - 2, 20.1f), fSize, cColor(0.95f, 0.92f, 0.85f, fAlpha), eFontAlign_Center);
 	}
-	pSet->DrawFont(kTranslate("AMFP2026", "SkipPrompt"), mpFocusFont, cVector3f(fRight - fKeyWidth - fGap, fY + (fIconSize - fSize) * 0.5f - 2, 20), fSize, cColor(0.92f, fAlpha), eFontAlign_Right);
+	pSet->DrawFont(sLabel, mpFocusFont, cVector3f(fRight, fY + (fIconSize - fSize) * 0.5f - 2, 20), fSize, cColor(0.92f, fAlpha), eFontAlign_Right);
 }
 
 //-----------------------------------------------------------------------
@@ -1336,12 +1340,15 @@ void cLuxPlayer::DrawContextControls()
 		if(bGamepad && pIcon == NULL) continue;
 		float fY = fBottom - (++lRow) * fRowHeight;
 
+		// Modern convention: [button] label, the row's right edge on the screen corner.
+		tWString sLabel = kTranslate("AMFP2026", vPrompts[i].msLabel);
+		float fLabelW = mpFocusFont->GetLength(cVector2f(fSize), sLabel.c_str());
 		float fKeyWidth;
 		if(pIcon)
 		{
 			cVector2f vImg = pIcon->GetImageSize();
 			fKeyWidth = vImg.y > 0 ? fIconSize * vImg.x / vImg.y : fIconSize;
-			pSet->DrawGfx(pIcon, cVector3f(fRight - fKeyWidth, fY - 2, 1.6f), cVector2f(fKeyWidth, fIconSize), cColor(1, 0.9f));
+			pSet->DrawGfx(pIcon, cVector3f(fRight - fLabelW - fGap - fKeyWidth, fY - 2, 1.6f), cVector2f(fKeyWidth, fIconSize), cColor(1, 0.9f));
 		}
 		else
 		{
@@ -1352,14 +1359,13 @@ void cLuxPlayer::DrawContextControls()
 			if(sKey == _W("")) sKey = cString::To16Char(sInput);
 			float fTextW = mpFocusFont->GetLength(cVector2f(fSize), sKey.c_str());
 			fKeyWidth = cMath::Max(fTextW + 12, fIconSize);
-			cVector3f vCap(fRight - fKeyWidth, fY - 2, 1.5f); // under screen fades, like the crosshair
+			cVector3f vCap(fRight - fLabelW - fGap - fKeyWidth, fY - 2, 1.5f); // under screen fades, like the crosshair
 			pSet->DrawGfx(mpCtxKeyGfx, vCap, cVector2f(fKeyWidth, fIconSize), cColor(0.85f, 0.8f, 0.7f, 0.85f));
 			pSet->DrawGfx(mpCtxKeyGfx, vCap + cVector3f(1.5f, 1.5f, 0.05f), cVector2f(fKeyWidth - 3, fIconSize - 3), cColor(0.08f, 0.06f, 0.05f, 0.9f));
-			pSet->DrawFont(sKey, mpFocusFont, cVector3f(fRight - fKeyWidth * 0.5f, fY + (fIconSize - fSize) * 0.5f - 2, 1.6f), fSize, cColor(0.95f, 0.92f, 0.85f, 1), eFontAlign_Center);
+			pSet->DrawFont(sKey, mpFocusFont, cVector3f(vCap.x + fKeyWidth * 0.5f, fY + (fIconSize - fSize) * 0.5f - 2, 1.6f), fSize, cColor(0.95f, 0.92f, 0.85f, 1), eFontAlign_Center);
 		}
 
-		tWString sLabel = kTranslate("AMFP2026", vPrompts[i].msLabel);
-		pSet->DrawFont(sLabel, mpFocusFont, cVector3f(fRight - fKeyWidth - fGap, fY + (fIconSize - fSize) * 0.5f - 2, 1.6f), fSize, cColor(0.92f, 0.85f), eFontAlign_Right);
+		pSet->DrawFont(sLabel, mpFocusFont, cVector3f(fRight, fY + (fIconSize - fSize) * 0.5f - 2, 1.6f), fSize, cColor(0.92f, 0.85f), eFontAlign_Right);
 	}
 }
 

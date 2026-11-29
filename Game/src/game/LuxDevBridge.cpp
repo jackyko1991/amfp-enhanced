@@ -61,6 +61,13 @@ static std::string DevBridgeRun(const cLuxDevCommand& aCmd)
 		return os.str();
 	}
 
+	if(aCmd.msName == "perf")
+	{
+		std::ostringstream os;
+		os << "fps=" << gpBase->mpEngine->GetFPS() << " frame_ms=" << gpBase->mpEngine->GetAvgFrameTimeInMS();
+		return os.str();
+	}
+
 	if(aCmd.msName == "press" && aCmd.msArgs == "exit")
 	{
 		gpBase->mpInputHandler->DevPressExit(); // same path as Esc, handled next update

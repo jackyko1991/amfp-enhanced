@@ -1158,7 +1158,9 @@ bool cLuxBase::InitEngine()
 	float fGamma = mpMainConfig->GetFloat("Graphics","Gamma", 1.0f);
 	mpEngine->GetGraphics()->GetLowLevel()->SetGammaCorrection(fGamma);
 	
-	mpEngine->SetLimitFPS(mpMainConfig->GetBool("Engine","LimitFPS", false));
+	// AMFP-2026: the frame limiter sleeping on top of a vsync swap made the loop miss every
+	// third refresh (60 -> 40 fps, measured). Vsync already caps the rate, so use one or the other.
+	mpEngine->SetLimitFPS(mpMainConfig->GetBool("Engine","LimitFPS", false) && mpConfigHandler->mbVSync == false);
 	mpEngine->SetWaitIfAppOutOfFocus(mpMainConfig->GetBool("Engine","SleepWhenOutOfFocus", true));
 
 	cMaterialManager* pMatMgr = mpEngine->GetResources()->GetMaterialManager();

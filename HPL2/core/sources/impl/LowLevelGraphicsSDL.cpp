@@ -697,7 +697,16 @@ namespace hpl {
 	{
         ;
 #if SDL_VERSION_ATLEAST(2, 0, 0)
-        SDL_GL_SetSwapInterval(abX ? (abAdaptive ? -1 : 1) : 0);
+		// AMFP-2026: check what the driver accepted. Adaptive (-1) tears a late frame instead
+		// of holding it for the next refresh (60 -> 40/30 fps); if it is refused, say so.
+		int lWanted = abX ? (abAdaptive ? -1 : 1) : 0;
+		int lRet = SDL_GL_SetSwapInterval(lWanted);
+		if(lRet != 0 && lWanted == -1)
+		{
+			Log("Adaptive vsync refused (%s); falling back to regular vsync\n", SDL_GetError());
+			lRet = SDL_GL_SetSwapInterval(1);
+		}
+		Log("Swap interval: requested %d, active %d (result %d)\n", lWanted, SDL_GL_GetSwapInterval(), lRet);
 #elif defined(WIN32)
 		if(WGLEW_EXT_swap_control)
 		{

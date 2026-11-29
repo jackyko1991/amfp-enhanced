@@ -135,6 +135,8 @@ private:
 	cLuxStorySkip mStorySkip; // AMFP-2026
 	bool mbPrevPadB;
 	bool mbDevPressExit;
+	bool mbSkipMuted;
+	static const int kLuxSkipVolumeId = 40; // global volume slot, clear of eLuxGlobalVolumeType
 
 	void UpdateGlobalInput();
 	bool UpdateGamepadUIInput();
