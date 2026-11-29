@@ -99,6 +99,7 @@ void cLuxConfigHandler::LoadMainConfig()
 	
 	// Misc
 	mbWorldReflection = gpBase->mpMainConfig->GetBool("Graphics", "WorldReflection", true);
+	mbFixGuiAspect = gpBase->mpMainConfig->GetBool("Graphics", "FixGuiAspect", true); // AMFP-2026
 	mbRefraction =		gpBase->mpMainConfig->GetBool("Graphics", "Refraction", true);
 	mbEdgeSmooth =		gpBase->mpMainConfig->GetBool("Graphics", "EdgeSmooth", false);
 
@@ -180,6 +181,7 @@ void cLuxConfigHandler::SaveMainConfig()
 	gpBase->mpMainConfig->SetInt("Graphics","SSAOSamples",mlSSAOSamples);
 	
 	gpBase->mpMainConfig->SetBool("Graphics", "WorldReflection", mbWorldReflection);
+	gpBase->mpMainConfig->SetBool("Graphics", "FixGuiAspect", mbFixGuiAspect); // AMFP-2026
 	gpBase->mpMainConfig->SetBool("Graphics", "Refraction", mbRefraction);
 	
 	gpBase->mpMainConfig->SetBool("Graphics", "ShadowsActive", mbShadowsActive);

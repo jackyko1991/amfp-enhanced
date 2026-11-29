@@ -18,6 +18,7 @@
  */
 
 #include "LuxBase.h"
+#include "LuxGuiAspect.h"
 
 #include "LuxInputHandler.h"
 
@@ -146,28 +147,15 @@ eLuxAxis StringToAxis(const tString &asAxis)
 
 void LuxCalcGuiSetOffset(const cVector2f &avVirtualSizeIn, const cVector2f& avScreenSize, cVector2f& avOutSize, cVector2f & avOutOffset)
 {
-	
-	float fWantedRatio = avVirtualSizeIn.x / avVirtualSizeIn.y;
-	float fScreenRatio = avScreenSize.x / avScreenSize.y;
-	//float fAddY = avVirtualSizeIn.y * (fScreenRatio-fWantedRatio);
+	// AMFP-2026: the stock formula left the GUI ~7.7% too narrow at 16:9. Main config
+	// [Graphics] FixGuiAspect="false" restores the stock behaviour for A/B comparison.
+	bool bFixAspect = gpBase && gpBase->mpConfigHandler ? gpBase->mpConfigHandler->mbFixGuiAspect : true;
+	cLuxGuiAspectResult res = LuxCalcGuiAspect(avVirtualSizeIn.x, avVirtualSizeIn.y, avScreenSize.x, avScreenSize.y, bFixAspect);
 
-	if(fScreenRatio >= (4.0f / 3.0f)-0.001f)
-	{
-		float fAddX = avVirtualSizeIn.x * (fScreenRatio-fWantedRatio); //The "left overs" on both sides
-	//avOutSize.y = avVirtualSizeIn.y + fAddY;
-
-		avOutSize.x = avVirtualSizeIn.x + fAddX;
-		avOutSize.y = avVirtualSizeIn.y;
-
-		avOutOffset.x = fAddX*0.5f;
-		avOutOffset.y =0;
-	}
-	else
-	{
-		avOutOffset =0;
-		avOutSize.x = avVirtualSizeIn.x;
-		avOutSize.y = avVirtualSizeIn.y;
-	}
+	avOutSize.x = res.mfSizeX;
+	avOutSize.y = res.mfSizeY;
+	avOutOffset.x = res.mfOffsetX;
+	avOutOffset.y = res.mfOffsetY;
 }
 
 void LuxCalcGuiSetScreenOffset(const cVector2f &avVirtualSizeIn, cVector2f& avOutSize, cVector2f & avOutOffset)

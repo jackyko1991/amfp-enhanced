@@ -257,6 +257,7 @@
     <ClInclude Include="LuxAnimatedProp.h" />
     <ClInclude Include="LuxArea_ColorGrading.h" />
     <ClInclude Include="LuxBase.h" />
+    <ClInclude Include="LuxGuiAspect.h" />
     <ClInclude Include="LuxConfigHandler.h" />
     <ClInclude Include="LuxEnemy_Child.h" />
     <ClInclude Include="LuxEnemy_ManPig.h" />
