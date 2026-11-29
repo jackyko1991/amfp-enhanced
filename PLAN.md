@@ -1,0 +1,247 @@
+# AMFP-2026 — plan
+
+A modernised fork of *Amnesia: A Machine for Pigs* (GPL v3 source from Frictional Games).
+Goals: **less motion sickness, on-screen control hints, optional objective guidance, quick
+access to hints and notes, native CJK text, faster startup with skip**. It runs on the player's
+own Steam assets and never ships game assets.
+
+Status (2026-11-29): **feasible, already built and booted.** A modified exe compiled on this
+machine reached the main menu using the Steam assets.
+
+---
+
+## 1. Verdict
+
+| Question | Answer |
+|---|---|
+| Builds on this PC? | **Yes.** VS2019 (MSVC 14.29, v142) + Win10 SDK 19041. A full rebuild takes about 2 min, and 6 small source fixes were needed (§3). |
+| Runs with Steam assets? | **Yes.** Smoke test: engine init, shaders, sound and script functions all loaded and the game reached "Game Running" with the main-menu cursor. A sandbox save folder was used, so real saves were not touched. |
+| Steam needed? | **No.** The source has no Steamworks code. Steam also ships `aamfp_NoSteam.exe`. Steam overlay and achievements will not work in our exe. |
+| Architecture | **32-bit only.** `dependencies.zip` has Windows libs only under `lib/win32`, the shipped DLLs are x86, and the Steam `aamfp.exe` is PE 0x14c. Our exe is x86 as well. A 64-bit port is possible later (see Amnesia64) but is not needed. |
+| Base on a community fork? | **No, stay on upstream** and borrow patches selectively. See below. |
+
+Community forks checked (all GPL-3.0, so compatible):
+
+- [atsb/NakedMachineForPigs](https://github.com/atsb/NakedMachineForPigs): AMFP, last push 2025-04. Modern dependencies and FBX 2020. However, Newton is replaced with a "customised 2.31", which risks changing the physics feel. Its Windows build is "manual effort". Useful as a reference for fixes.
+- [shamazmazum/AmnesiaAMachineForPigs](https://github.com/shamazmazum/AmnesiaAMachineForPigs): Linux/BSD only.
+- [buzer2020/Amnesia64](https://github.com/buzer2020/Amnesia64): TDD, 64-bit, VS2019, SDL 2.0.12. Inactive since 2021. Reference if we ever go 64-bit.
+- [OSS-Cosmic/AmnesiaTheDarkDescent](https://github.com/OSS-Cosmic/AmnesiaTheDarkDescent): TDD, active (2026-11), renderer rewrite. Too divergent for AMFP.
+
+## 2. Repo layout
+
+```
+D:\Projects\Game_Mods\AMFP-2026        (clone of FrictionalGames/AmnesiaAMachineForPigs)
+  origin   = upstream (read-only; later rename to `upstream` and add our own `origin`)
+  master   = pristine upstream
+  amfp2026/msvc-build   <- current branch: build fixes (uncommitted, ready to commit)
+  amfp2026/<feature>    <- one branch per feature, merged into amfp2026/main
+  tools/build_msvc.cmd  reproducible build (tested)
+  poc/rust-ffi/         Rust staticlib to 32-bit C++ proof of concept (works)
+  rust/                 (planned) cargo workspace: amfp_core + amfp_py
+  data/objectives/      (planned) per-map objective files we author
+  overlay/amfp2026/     (planned) our cfg/lang/gui files, installed next to the exe
+```
+The following are git-ignored: `HPL2/dependencies/` (unpacked zip), `HPL2/lib/`, `Game/redist/`, `_stage/`, and `Intermediate/`.
+
+### Umbrella + submodules (maintainer decision, 2026-11-29)
+AMFP-2026 is the **umbrella** repo and produces one combined release: the exe, the 繁中 translation and comfort presets. Each component still ships on its own.
+
+```
+AMFP-2026/                         public, GPL v3
+├── crates/hpl-cjk-text  (or a separate tiny repo)   shared Rust: UTF-8 + CJK line breaking (避頭尾)
+│                                                     used natively by the exe AND via PyO3 by the TC build
+├── mods/tc/            → submodule: amfp-traditional-chinese (public tooling)
+│   └── translation/    → nested submodule: amfp-tc-text (PRIVATE translation text)
+└── dist/               combined release zip
+```
+- **TC keeps working on the stock exe.** It gets two build targets:
+  - `stock`: the current output, with `[uNNNN]` escapes, break-space hack and superset fonts;
+  - `2026`: plain UTF-8 with natural spaces, relying on the fork's native CJK.
+- **Translation text stays private** (maintainer decision). Tooling and the fork are fully open. Outsiders get the built text only inside release zips, and invited contributors get submodule access. A public clone of the umbrella builds everything except the TC text; the TC step falls back to English or skips with a clear message.
+- **No dependency loop.** The shared CJK crate depends on neither repo. TC consumes it as a PyO3 wheel and the exe links it statically.
+- Submodules are pinned to commits, so every AMFP-2026 release records the exact TC version it ships.
+- Set up after both repos have their first commits and remotes; until then they stay separate local repos.
+
+## 3. Build approach
+
+Run `tools\build_msvc.cmd`. It calls MSBuild on the VS2010 projects with `PlatformToolset=v142`. The upstream CMake files cover only Linux and macOS.
+
+Fixes applied on `amfp2026/msvc-build`:
+1. FBX SDK 2012 is unobtainable, so the FBX loader is compiled out behind `HPL_NO_FBX` (`MeshLoaderFBX.cpp`, `LowLevelResourcesSDL.cpp`), and `fbxsdk-*.lib` is dropped from `Lux.vcxproj`. The game's assets do not use FBX.
+2. `const` comparators for modern STL: `Renderer.h/.cpp` (`cRendererNodeSortFunc`), `GuiSet.h/.cpp`, and `InputTypes.h` (`cGamepadInputData::operator==`).
+3. `LowLevelInputSDL.cpp`: include `<windows.h>` before SDL 2.0.3's `begin_code.h` `pack(4)`, which avoids the C2338 error.
+4. `Lux.rc`: replace `afxres.h` with `winres.h` (MFC is not installed).
+5. The prebuilt `angelscript.lib` is VS2010 (`_MSC_VER 1600`), so it is rebuilt from the bundled 2.24.1 source.
+
+Follow-ups: move to CMake with presets (Windows branch plus corrosion for Rust), add a GitHub Actions `windows-2022` build, and remove the VS2019 hard path.
+
+## 4. How players install it (side by side, nothing overwritten)
+
+```
+<Steam>\Machine for Pigs\
+  aamfp.exe, aamfp_NoSteam.exe, Launcher.exe   (untouched)
+  aamfp_2026.exe                               (ours)
+  amfp2026\main_init.cfg, game.cfg, resources.cfg, lang\, gui\, objectives\
+```
+- **The exe hard-codes `config/main_init.cfg`** (`LuxBase.cpp:690`, no command-line option). Our exe will read `amfp2026/main_init.cfg` instead. That file points to our `game.cfg` and to our `resources.cfg`, which lists `/amfp2026/override` **first**. `cFileSearcher` keeps the first path it registers (`FileSearcher.cpp:90-99`), so our files win without editing the install. This still needs to be verified in game.
+- Use a separate `MainSaveFolder` (e.g. `Pig2026`) at first, so a crash or new save fields can't corrupt vanilla saves. Offer save import later.
+- Runtime needs: the stock DLLs already in the folder, plus the VC++ 2015–2022 **x86** redistributable (most PCs have it, and this one does).
+- Steam: players can set the launch option to `aamfp_2026.exe` (`"…\aamfp_2026.exe" %command%`) or use a shortcut.
+- Package: a zip containing exe + `amfp2026\` + `LICENSE` + source link, with an optional tiny installer script. Uninstall means deleting those two items.
+
+## 5. Feature map: where in the source, and what works without a rebuild
+
+### (a) Motion sickness ("ship sickness")
+
+| Cause | Source | Config only? |
+|---|---|---|
+| Head bob | `LuxMoveState_Normal.cpp:107-109` reads `Player_Movement_Normal/*BobMax`. `UpdateHeadBob` is at `:576`, which applies the bob at `:673-674`. Ground bounce: `:122` | Yes (game.cfg) |
+| FOV (vertical, 70° ≈ 102° horizontal at 16:9) | `LuxPlayer.cpp:73-75`, plus the multiplier at `:360/:552/:1295` | Yes (game.cfg) |
+| Mouse smoothing lag | `LuxInputHandler.cpp:331` (`MaxSmoothMousePos`), user toggle at `:383` | **Yes, Documents only:** `user_settings.cfg` `SmoothMouse="false"` |
+| Infection sway | `LuxPlayerHelpers.cpp:539, 565-660` | Yes (`StartSwayMinInfection`) |
+| Infection waves and hit zoom | `LuxPlayerHelpers.cpp:1392-1403, 1517-1551` | Yes (`InfectionWaveAlphaMul`, `HitZoom*`) |
+| Image trail / radial blur / infection shader | Post effects | **Yes, Documents only:** `main_settings.cfg` `PostEffectImageTrail/RadialBlur/Infection="false"` |
+| Scripted roll, FOV and shake in maps (134 image trail, 72 shake, 54 roll, 31 FOV and 27 radial-blur calls across `.hps`) | `LuxScriptHandler.cpp:1208` ImageTrail, `:1222` RadialBlur, `:1565` ScreenShake, `:1759` FOVMul, `:1769` Roll | **No.** Needs the exe: one comfort multiplier at these 5 choke points |
+| Collapse roll (35°) | `LuxPlayerHelpers.cpp:462-466` | Partly (`RollCollapseSpeed`) |
+| Dead config: `MaxCameraSmoothAngles` is read nowhere | n/a | n/a |
+
+Options-menu toggle or slider: add a "Comfort" block to `cLuxMainMenu_Options::AddGameOptions` (`LuxMainMenu_Options.cpp:283`). The pattern to copy is the crosshair checkbox at `:320`. Save and apply in `ApplyChanges` at `:1362`.
+
+### (b) Bottom-right context controls HUD
+
+- Draw it in `cLuxPlayer::DrawHud` (`LuxPlayer.cpp:1171`), next to the crosshair and focus text.
+- Inputs: `GetCurrentState()` (`LuxPlayer.h:117`, states `LuxTypes.h:292-303`: grab, push, swing door, lever, wheel, slide, ladder, use item), `GetEntityInFocus()` (`:251`), `GetFocusCrosshair()` per entity (`LuxEntity.h:179`), and the lantern/crouch state.
+- Key names: `cLuxInputHandler::GetInputName` (`LuxInputHandler.cpp:562`). Gamepad glyphs: reuse `cLuxHintHandler::ParseStringForGamepadIcons` (`LuxHintHandler.cpp:319`, `$GamepadButton.X$` syntax, `LuxHelpFuncs.cpp:345-385`).
+- Config only? **No.** The stock game only shows tutorial hint pop-ups (`GiveHint`), and only 3 exist.
+
+### (c) Objective guidance (toggle)
+
+- How progress is tracked: AMFP **never uses quests** (`AddQuest`: 0 calls). Instead there are **50 `AddHint` journal entries** (`LuxJournal.cpp:791`, stored in `mvHints`, `GetHint/GetHintNum` `LuxJournal.h:209-210`) plus 667 `SetLocalVarInt` / 8 `SetGlobalVarInt` script flags (`cLuxMap::GetVar` `LuxMap.cpp:1087`).
+- The **current-objective text** comes from the newest hint, with an optional override from our data. This works with no data at all.
+- **Direction arrow or marker:** add a per-map file we author, `amfp2026/objectives/<map>.toml`. Rules look like `when var X == n / hint H present → text key, target = entity "door_cellar" | area | xyz`. Resolve targets with `cLuxMap::GetEntityByName` (`LuxMap.h:114`). Use player position from `GetCharacterBody()` (`LuxPlayer.h:133`) and yaw from `GetCamera()` (`:132`). Draw a compass arrow at the screen edge in `DrawHud`. Add an option to turn it off.
+- Config or script only? **Partly.** Editing `.hps` could add more `AddHint` calls, but that means editing the install. Use our override folder instead (§4).
+
+### (d) Shortcut to the latest hint or note: **already in the engine**
+
+- **M** (`QuestLog` action) opens the latest hint (`LuxInputHandler.cpp:1078-1090`, `OpenLatestHint` `LuxJournal.cpp:1023`).
+- **N** (`RecentText`) reopens the last read note, hint or diary (`:1092-1097`, `OpenLastReadText` `LuxJournal.cpp:1081`).
+- **X** toggles the crosshair.
+- These bindings are in `config/default_user_keys_sdl2.cfg`. Players simply don't know they exist. Fix: show them in the HUD (b), and add a gamepad binding for `RecentText`. Config only? **Yes** for the binding, via `user_keys.cfg` in Documents.
+
+### (e) Native CJK
+
+- **Root cause found:** the `.lang` loader decodes **only 2-byte UTF-8** (`LanguageFile.cpp:223-233`). 3-byte CJK is mangled, which is why the translation needs `[uNNNN]` (handled at `:203`). Fix: a full UTF-8 decoder (3 and 4 bytes; BMP fits Windows' 16-bit `wchar_t`).
+- **Line breaking:** `iFontData::GetWordWrapRows` (`FontData.cpp:212`) breaks only at `' '` and `'\n'`. It is used by 18 game call sites plus `GuiSet.cpp:2526` and `WidgetLabel.cpp:132`. Fix: get break opportunities from UAX #14 plus 避頭尾 (no line may start with 、。，」』）！？ etc., and none may end with 「『（). This would let the translation drop its space-insertion hack.
+- Config only? **No.** It needs the exe. The current `[uNNNN]` plus spaces workaround keeps working with the stock exe.
+
+## 6. Startup & skipping
+
+**Today:** the pre-menu shows 2 logos of 2 s each, plus a welcome and gamma screen on first start only (`config/pre_menu.cfg`). ESC or UI-Primary fast-fades a section (`LuxInputHandler.cpp:1425-1438` → `LuxPreMenu.cpp:487-491`) unless `AllowSkipping=false`.
+
+Phase 1, config only:
+- `main_settings.cfg` (Documents) `ShowPreMenu="false"` skips the whole pre-menu (`LuxBase.cpp:932`). It is safe after the first run.
+- Launch `aamfp.exe` (or ours) directly, not `Launcher.exe`. The launcher is the quality chooser, using the Steam launch option or a shortcut.
+- Keep `ForceCacheLoadingAndSkipSaving="true"` (default, `LuxConfigHandler.cpp:73`), which uses shipped map caches. `SleepWhenOutOfFocus="false"` helps alt-tab during loads.
+
+Phase 2, exe:
+- **Profile first.** Wrap `cPlatform::GetApplicationTime()` timers (or the existing macros, `LowLevelSystem.h:33`) around `cLuxBase::InitEngine` (`LuxBase.cpp:1101`), `InitGame` (`:1225`), `LoadLanguage` (`:1506`), `cResources::LoadResourceDirsFile` (`Resources.cpp:460`; it scans every asset folder recursively, a likely hotspot), GLSL program compile, `cLuxMapHandler::LoadMap` (`LuxMapHandler.cpp:420`) and the menu background map. Log the timings to `hpl.log`.
+- Candidate speedups:
+  - cache the directory scan (file index keyed by folder mtimes);
+  - load textures and sounds asynchronously on a worker thread (DevIL decode off the main thread);
+  - link compiled GL programs with `glGetProgramBinary` caching;
+  - offer a lighter main-menu background option;
+  - drop the launcher entirely by putting quality presets in the options menu.
+- **Consistent skip key, ESC / gamepad B:**
+
+| What | Skippable today? | Where | Proposal |
+|---|---|---|---|
+| Logos | Yes (fast fade) | `LuxPreMenu.cpp:487` | Skip instantly; mark the welcome screen skippable after the first view |
+| Loading-screen text wait | Partly: ESC zeroes the extra time, but the fade remains | `LuxLoadScreenHandler.cpp:285-290`, `:200` extra time, `:391` fade | Also shorten the fade on skip |
+| Credits | Only in the text roll or "The End", after 3 s | `LuxCredits.cpp:261-268` | Allow at any time with a hold |
+| Scripted cutscenes and fades (player inactive) | **No.** ESC opens the pause menu, gameplay input returns early | `LuxInputHandler.cpp:984-986`, `:1062` | **Hold ESC/B for 1.5 s to fast-forward** (run extra fixed engine steps, ×4–8, so scripts and timers stay consistent) with an on-screen "Hold to skip" ring. A tap still pauses |
+| Voice flashbacks | No | `cLuxEffect_PlayVoice` (`LuxEffectHandler.h:425`) | Same hold-to-fast-forward. Subtitles still logged to the journal |
+
+## 7. Rust strategy
+
+**Why:** agents and humans get `cargo test`, clippy, strong types and fast feedback on pure logic without launching the game.
+
+**Toolchain proven:** rustc 1.98.1 with target `i686-pc-windows-msvc` (added). `poc/rust-ffi/build_poc.cmd` runs cargo test, builds a staticlib, links it into a 32-bit `cl` program and prints `abi=1 sizeof(void*)=4 -> hello from Rust: 6 chars, 3 CJK`.
+
+**Integration pattern:**
+- One crate, `amfp_core` (`staticlib` + `rlib`), exposes `extern "C"` functions. The header is generated by **cbindgen** and committed. cxx is not needed, because the boundary is small and C-shaped.
+- Linking: now, a custom MSBuild/cargo pre-build step; once CMake exists, **corrosion**. Link with `ws2_32 userenv ntdll bcrypt advapi32`.
+- **No panic crosses FFI:** every export body is wrapped in `catch_unwind` and returns an error code or NULL. Release profile: `panic = "unwind"`.
+- **Strings:** input is a borrowed `ptr + len` UTF-8 (or UTF-16 for `tWString`) that Rust never keeps. Output is either caller-provided buffers (preferred for per-frame calls, so nothing is allocated) or Rust-allocated memory that is freed **only** by `amfp_string_free`. Opaque handles are created and destroyed in pairs (`amfp_objectives_load` / `_free`).
+- No Rust code touches engine objects. C++ passes plain structs (player pos/yaw, state enum, focus type, var lookups via callback).
+
+**Split (rough share of new code: Rust 55–65 %, C++ 35–45 %)**
+
+| Rust (pure, unit-tested) | C++ glue (thin) |
+|---|---|
+| UTF-8 decode + UAX #14 / 避頭尾 line breaking (`unicode-linebreak` crate, Apache-2.0) | Call sites in `LanguageFile.cpp`, `FontData.cpp` |
+| Objective data parsing (TOML), rule evaluation, current-objective resolution, bearing and distance math | Feeding vars, entity positions and camera; drawing the arrow |
+| Context-controls logic: (state, focus, holding, lantern) → action list | HUD drawing, key names, glyphs |
+| Comfort presets, settings parse/validate, effect multipliers | Options widgets, applying values to the engine |
+| Skip and fast-forward state machine (hold timing) | Input polling, engine step loop |
+
+**Risks:** debugging across the boundary (keep the boundary tiny, mixed PDBs work in VS); build complexity (one script, later CMake + corrosion); i686 is Tier 1 and fine; crate licences (allow MIT/Apache/BSD/Zlib, check with `cargo-deny`; all compatible with GPL-3.0).
+
+### Python bridges
+
+1. **PyO3 bindings (`amfp_py` crate, built for 64-bit host Python) — adopt in Phase 2a.** The translation repo's `build.py` and validators then use the *same* line breaker and objective parser as the exe. pytest covers the bindings, and objective-file authoring tools reuse them.
+2. **Dev-only debug/IPC bridge — adopt in Phase 2b.** A localhost TCP or named pipe, compiled in only with `AMFP_DEV` and enabled with `--dev-bridge`, and never in release builds. Commands: load map, teleport, show text entry, query player state and objective, toggle settings, screenshot. This turns `scripts/ingame/` (translation repo) from "patch main_init + generated .hps + log markers" into a scriptable test API.
+3. **Embedding Python in the exe — not recommended.** It would need 32-bit CPython (an extra download of about 10–25 MB), GIL and frame-time latency, a crash in Python takes the game down, and it adds a large attack and support surface. Reconsider only for modding, never for shipped features.
+
+## 8. Roadmap
+
+**Phase 0 — base (done or next):** commit the build fixes, CI build, `amfp2026/main_init.cfg` override folder, separate save folder, staged-install script (the `_stage/` junction method used for the smoke test).
+
+**Phase 1 — quick wins, config only (works with the stock exe too)**
+
+| File | Setting | Stock | Recommended |
+|---|---|---|---|
+| Documents `user_settings.cfg` | `SmoothMouse` | true | **false** |
+| Documents `main_settings.cfg` | `PostEffectImageTrail` / `RadialBlur` | true | **false** |
+|  | `PostEffectInfection` | true | false (or keep, with waves reduced below) |
+|  | `ShowPreMenu` | true | false |
+| game.cfg `Player_Movement_Normal` | `WalkBobMax` / `CrouchBobMax` | 0.04 0.06 | **0.01 0.015** |
+|  | `RunBobMax` | 0.04 0.06 | 0.015 0.02 |
+|  | `GroundBounceSize` | 0.08 | 0.02 |
+| game.cfg `Input` | `MaxSmoothMousePos` | 7 | 2 |
+| game.cfg `Player_Infection` | `StartSwayMinInfection` | 15 | 101 (off) |
+|  | `InfectionWaveAlphaMul` | 1 | 0.3 |
+|  | `HitZoomInFOVMul` / `HitZoomInAspectMul` | 0.06 / 0.15 | 0.02 / 0.05 |
+| game.cfg `Player_General` | `FOV` (vertical) | 70 | 70–75 (already wide; never use a non-native or stretched resolution) |
+| Documents `user_keys.cfg` | `RecentText` Secondary | none | a gamepad button (e.g. D-pad) |
+
+The Documents files are per-user and never touch the install. For `game.cfg`, we ship our own copy in `amfp2026/` for our exe. For stock-exe users, a backup-and-restore patcher like the translation installer would be needed.
+
+**Phase 2 — exe features (each its own branch, tests first)**
+- 2a: Rust core + CJK UTF-8/避頭尾 + PyO3 bindings (the translation repo benefits immediately).
+- 2b: Comfort menu (multipliers at the 5 script choke points, bob/FOV sliders, presets) + dev IPC bridge.
+- 2c: Bottom-right controls HUD with key and gamepad glyphs and a toggle.
+- 2d: Objective text + compass arrow from authored per-map data, with a toggle. Author the data map by map using the IPC bridge.
+- 2e: Startup profiling and speedups, unified skip and hold-to-fast-forward.
+
+## 9. Test strategy
+
+- **Unit (Rust, `cargo test` + clippy, CI):** line breaker golden cases (避頭尾 tables, mixed Latin/CJK, `[br]`), UTF-8 edge cases, objective rule evaluation, bearing math, HUD action tables, skip timing. Property tests where cheap. **Python (pytest):** PyO3 parity with the translation repo's expectations.
+- **C++ glue:** small, reviewed. Optional doctest harness for `LanguageFile` parsing.
+- **In-game loop:** reuse the translation repo's `scripts/ingame/` (screenshot + `hpl.log` markers), then switch it to the IPC bridge. Keep a golden screenshot per feature: HUD per state, arrow, CJK wrap, comfort toggles.
+- **Smoke per build:** boot to the menu in `_stage/` with a sandbox save folder, and check `hpl.log` for new errors.
+
+## 10. Distribution (GPL v3)
+
+Source is public (our fork repo, created when the user decides). We build the exe in CI and attach it to releases together with `LICENSE` and the matching commit. **No assets** are distributed: the exe runs from the player's Steam folder, and `amfp2026/` contains only our own cfg, lang, gui and objective files. Do not use Frictional trademarks or logos in branding, and state that the fork is unofficial.
+
+## 11. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Behaviour drift vs. stock exe (Steam's build may differ from the 2020 source drop) | Playtest key maps; keep the same Newton/AngelScript; compare `hpl.log` |
+| Save incompatibility as we add fields | Separate save folder; version our extra data in a separate file |
+| Old deps (SDL 2.0.3, 2013-era libs) | Fine for now; upgrade SDL2 (drop-in DLL) later if gamepad issues appear |
+| Objective data authoring effort (~30 maps) | Text fallback from hints works with zero data; author the arrows progressively |
+| Fast-forward breaking scripted sequences | Opt-in, hold-only, test per cutscene; fall back to "skip disabled" per map |
+| Anti-virus flags on an unsigned exe | Reproducible CI builds, checksums, optional signing |
+| Rust/C++ boundary bugs | Tiny C ABI, `catch_unwind`, fuzz the parsers |
