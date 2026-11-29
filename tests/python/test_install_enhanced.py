@@ -46,6 +46,7 @@ def game(tmp_path):
     (g / "config" / "lang_main" / "english.lang").write_text("<LANGUAGE />", encoding="utf-8")
     (g / "resources.cfg").write_text(RESOURCES, encoding="utf-8")
     (g / "aamfp.exe").write_bytes(b"stock exe")
+    (g / "SDL2.dll").write_bytes(b"stock 32-bit SDL2")  # the 64-bit game's DLL has the same name
     return g
 
 
@@ -53,7 +54,10 @@ def game(tmp_path):
 def payload(tmp_path):
     p = tmp_path / "payload"
     (p / "lang").mkdir(parents=True)
-    (p / "aamfp.exe").write_bytes(b"2026 exe")
+    (p / "bin").mkdir()
+    (p / "aamfp_enhanced.exe").write_bytes(b"launcher")
+    (p / "bin" / "AmnesiaAMFP.exe").write_bytes(b"64-bit game")
+    (p / "bin" / "SDL2.dll").write_bytes(b"64-bit SDL2")
     (p / "lang" / "enhanced_english.lang").write_text("<LANGUAGE />", encoding="utf-8")
     return p
 
@@ -106,9 +110,14 @@ def test_install_writes_only_new_files_and_uninstall_restores(game, payload):
     for rel in ["aamfp_enhanced.exe", "amfp_enhanced/main_init.cfg", "amfp_enhanced/game.cfg", "amfp_enhanced/resources.cfg",
                 "amfp_enhanced/default_user_keys_sdl2.cfg", "amfp_enhanced/default_main_settings_sdl2.cfg",
                 "amfp_enhanced/lang/base_english.lang", "amfp_enhanced/lang/enhanced_english.lang",
-                "amfp_enhanced/lang_main/english.lang", "amfp_enhanced/install_manifest.json"]:
+                "amfp_enhanced/lang_main/english.lang", "amfp_enhanced/install_manifest.json",
+                "amfp_enhanced/bin/AmnesiaAMFP.exe", "amfp_enhanced/bin/SDL2.dll"]:
         assert (game / rel).is_file(), rel
-    assert (game / "aamfp_enhanced.exe").read_bytes() == b"2026 exe"
+    # the launcher at the root; the 64-bit game and its DLLs in amfp_enhanced/bin, so the
+    # original game's 32-bit DLL of the same name stays as it was
+    assert (game / "aamfp_enhanced.exe").read_bytes() == b"launcher"
+    assert (game / "amfp_enhanced" / "bin" / "SDL2.dll").read_bytes() == b"64-bit SDL2"
+    assert (game / "SDL2.dll").read_bytes() == b"stock 32-bit SDL2"
     inst.install(game, payload)  # idempotent
     inst.uninstall(game)
     assert tree_hashes(game) == before

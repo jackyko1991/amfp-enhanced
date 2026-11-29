@@ -59,12 +59,28 @@ add_library(hpl_cjk_text STATIC IMPORTED GLOBAL)
 set_target_properties(hpl_cjk_text PROPERTIES IMPORTED_LOCATION "${CJK_LIB}")
 add_dependencies(hpl_cjk_text hpl_cjk_text_build)
 if(MSVC)
-  # A Rust staticlib on MSVC needs these system libraries (see tools/build_msvc.cmd).
+  # A Rust staticlib on MSVC needs these Windows system libraries.
   set_target_properties(hpl_cjk_text PROPERTIES
     INTERFACE_LINK_LIBRARIES "ws2_32;userenv;ntdll;bcrypt;advapi32;synchronization") # newer Rust std: WaitOnAddress
 endif()
 
 add_subdirectory(game game)
+
+# AMFP-2026: Windows root launcher (aamfp_enhanced.exe). The game and its DLLs install to
+# amfp_enhanced/bin; this exe imports only Windows (static C runtime), so it can sit at the game
+# root next to the original 32-bit DLLs, under the name Steam launch options and shortcuts use.
+if(WIN32)
+  add_executable(AmnesiaLauncher WIN32 launcher_stub/launcher_stub.c game/Lux.rc)
+  set_target_properties(AmnesiaLauncher PROPERTIES
+    OUTPUT_NAME "aamfp_enhanced"
+    MSVC_RUNTIME_LIBRARY "MultiThreaded")
+  target_compile_definitions(AmnesiaLauncher PRIVATE UNICODE _UNICODE)
+  if(MSVC)
+    target_link_options(AmnesiaLauncher PRIVATE /ENTRY:wWinMainCRTStartup)
+  endif()
+  add_dependencies(Amnesia AmnesiaLauncher)
+  set_target_properties(AmnesiaLauncher PROPERTIES RUNTIME_OUTPUT_DIRECTORY "$<TARGET_FILE_DIR:Amnesia>")
+endif()
 
 add_custom_target(GameRelease
     DEPENDS Amnesia

@@ -1,5 +1,4 @@
 [toolchain]
 channel = "stable"
 components = ["clippy", "rustfmt"]
-# The game exe is 32-bit MSVC; Rust code linked into it must target i686.
-targets = ["i686-pc-windows-msvc", "x86_64-pc-windows-msvc"]
+# The game is 64-bit on every platform: the host target is all it needs.

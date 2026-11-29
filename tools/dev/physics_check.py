@@ -41,8 +41,10 @@ def record(label: str, exe: str | None, x64: bool, out: Path, steps: int) -> Non
         os.environ["AMFP_BUILT_EXE"] = exe
     else:
         os.environ.pop("AMFP_BUILT_EXE", None)
-    if x64:
-        d.use_x64()
+    # the 32-bit baseline runs in the old _stage (the game's own 32-bit DLLs next to it)
+    d.X64 = x64
+    d.STAGE = d.ROOT / ("_stage64" if x64 else "_stage")
+    d.EXE_NAME = "AmnesiaAMFP.exe" if x64 else "aamfp_enhanced.exe"
     folder = d.stage(None, [])
     d.launch(None)
     d.start_watchdog(240)
@@ -138,7 +140,6 @@ def main(argv: list[str] | None = None) -> int:
     if args.variance:
         again = root / "x86_original_newton_again"
         if not args.compare_only:
-            d.X64, d.STAGE, d.EXE_NAME = False, d.ROOT / "_stage", "aamfp_enhanced.exe"
             record("x86 again", args.baseline, False, again, args.steps)
         report += ["", "baseline / baseline again (same build twice)", *compare(base_dir, again)]
     (root / "report.txt").write_text("\n".join(report) + "\n", encoding="utf-8")

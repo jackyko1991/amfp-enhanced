@@ -32,10 +32,14 @@ you the game as it shipped.
 Play it (Windows)
 -----------------
 
-The Enhanced exe is installed next to the original one and never replaces it. Saves, settings
-and the Steam launcher settings are shared with the original game.
+AMFP Enhanced is installed next to the original game and never replaces any of its files. Saves,
+settings and the Steam launcher settings are shared with the original game.
 
-1. Build or download `aamfp_enhanced.exe` (see *Build it* below).
+It is a 64-bit game. Everything it adds stays in its own `amfp_enhanced` folder, apart from one
+small launcher, `aamfp_enhanced.exe`, at the top of the game folder: Steam and the shortcuts
+start that, and it starts the game from `amfp_enhanced\bin`.
+
+1. Build or download AMFP Enhanced (see *Build it* below).
 2. Install it into your game folder:
 
        pixi run install-enhanced --game "D:\SteamLibrary\steamapps\common\Machine for Pigs"
@@ -54,10 +58,15 @@ Platform status
 
 | Platform | Status |
 |---|---|
-| Windows (32-bit) | Playable. This is the build in use today. |
+| Windows (64-bit) | Playable. Tested in game: menus and gamepad, scripts, character animations, and physics against the original 32-bit game. |
 | Linux (x86-64) | Runs: reaches the first map with graphics and sound. Gameplay testing in progress; no installer yet. |
-| macOS (Apple Silicon) | Planned, after Linux. |
-| Windows (64-bit) | Builds and passes the unit tests; in-game testing next. It replaces the 32-bit build once it passes the same checks. |
+| macOS (Apple Silicon) | Builds are being set up; not playable yet. |
+
+**Physics:** the original game used a 32-bit build of the Newton physics engine; this build
+compiles Newton from source for 64-bit. Pushed the same way in the same scene, doors and levers
+swing, settle and come to rest the same (within 7 mm and half a degree); a tumbling chair
+follows the same path until its first bounce, where tiny rounding differences send it a
+different way.
 
 **Character animations (FBX):** the game keeps most character animations in `.FBX` files,
 which the original exe read with Autodesk's closed-source FBX SDK. This build reads them with
@@ -78,10 +87,9 @@ What that does depends on the platform:
 - **Linux and macOS:** CMake with the `linux` or `macos` preset from `CMakePresets.json`.
   The compiler, CMake, Ninja, Rust and all libraries come from conda-forge, so nothing needs
   to be installed system-wide. DevIL is downloaded and built from source automatically.
-- **Windows:** `pixi run build` still makes the 32-bit exe with Visual Studio 2019 (MSVC v142,
-  through `tools\build_msvc.cmd`). The 64-bit build uses the `windows` CMake preset with
-  Visual Studio 2026 and conda-forge libraries: `pixi run build-x64` and `pixi run test-cpp-x64`.
-  Once it is tested in game it becomes the only Windows build.
+- **Windows:** CMake with the `windows` preset: Visual Studio 2026 (it needs the Build Tools or
+  any edition with C++), 64-bit, libraries from conda-forge. The game, the launcher and the
+  DLLs the game needs end up in `build\windows\Game\src\Release`.
 
 Compilers: GCC on Linux, Clang on macOS, MSVC on Windows.
 

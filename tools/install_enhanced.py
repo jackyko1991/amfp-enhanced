@@ -2,7 +2,9 @@
 
 Installs the Enhanced exe next to the stock game without changing any stock file:
 
-    <game>/aamfp_enhanced.exe
+    <game>/aamfp_enhanced.exe               launcher: starts bin/AmnesiaAMFP.exe from the game folder
+    <game>/amfp_enhanced/bin/                the 64-bit game and its DLLs (the root keeps the original
+                                             game's 32-bit DLLs of the same names untouched)
     <game>/amfp_enhanced/main_init.cfg       paths below; saves and settings shared with the stock game
     <game>/amfp_enhanced/game.cfg            copy of config/game.cfg
     <game>/amfp_enhanced/resources.cfg       /amfp_enhanced/override first, then the stock list
@@ -129,7 +131,7 @@ def _planned(game: Path, payload: Path, save_folder: str = SAVE_FOLDER) -> dict[
     read = lambda p: p.read_text(encoding="utf-8", errors="surrogateescape")  # noqa: E731
     enc = lambda s: s.encode("utf-8", errors="surrogateescape")  # noqa: E731
     files: dict[str, bytes] = {
-        EXE: (payload / "aamfp.exe").read_bytes(),
+        EXE: (payload / "aamfp_enhanced.exe").read_bytes(),  # the launcher (imports only Windows)
         f"{DIR}/main_init.cfg": enc(make_main_init(read(cfg / "main_init.cfg"), save_folder)),
         f"{DIR}/game.cfg": (cfg / "game.cfg").read_bytes(),
         f"{DIR}/resources.cfg": enc(make_resources(read(game / "resources.cfg"))),
@@ -152,6 +154,11 @@ def _planned(game: Path, payload: Path, save_folder: str = SAVE_FOLDER) -> dict[
             files[f"{DIR}/lang_main/{f.name}"] = f.read_bytes()
     for f in sorted((payload / "lang").glob("*.lang")):
         files[f"{DIR}/lang/{f.name}"] = f.read_bytes()
+    # The 64-bit game and its DLLs: in our own folder, because the game root already has the
+    # original game's 32-bit DLLs with the same names (SDL2.dll, OpenAL32.dll, glew32.dll ...).
+    for f in sorted((payload / "bin").glob("*")):
+        if f.is_file():
+            files[f"{DIR}/bin/{f.name}"] = f.read_bytes()
     return files
 
 
@@ -249,7 +256,14 @@ def default_payload() -> Path:
     if payload.exists():
         shutil.rmtree(payload)
     (payload / "lang").mkdir(parents=True)
-    shutil.copy2(ROOT / "Game" / "redist" / "aamfp.exe", payload / "aamfp.exe")
+    (payload / "bin").mkdir()
+    out = ROOT / "build" / "windows" / "Game" / "src" / "Release"  # pixi run build (windows preset)
+    if not (out / "AmnesiaAMFP.exe").is_file():
+        sys.exit(f"no 64-bit build in {out}: run `pixi run build` first")
+    shutil.copy2(out / "aamfp_enhanced.exe", payload / "aamfp_enhanced.exe")
+    shutil.copy2(out / "AmnesiaAMFP.exe", payload / "bin" / "AmnesiaAMFP.exe")
+    for dll in out.glob("*.dll"):
+        shutil.copy2(dll, payload / "bin" / dll.name)
     for f in (ROOT / "overlay" / "amfp_enhanced" / "lang").glob("*.lang"):
         shutil.copy2(f, payload / "lang" / f.name)
     return payload

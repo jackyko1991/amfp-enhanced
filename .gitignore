@@ -368,3 +368,5 @@ _tour/
 
 # CMake builds (pixi run build on Linux / macOS)
 /build/
+_stage64_payload/
+_installtest/

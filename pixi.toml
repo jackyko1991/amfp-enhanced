@@ -61,14 +61,12 @@ libpng = "*"
 libjpeg-turbo = "*"
 
 [target.win-64.tasks]
-build = "cmd /c .\\tools\\build_msvc.cmd"   # legacy 32-bit VS2019 build (the shipped exe)
-test-cpp = "cmd /c .\\tools\\run_cpp_tests.cmd"
-configure-x64 = "cmake --preset windows"
-build-x64 = { cmd = "cmake --build --preset windows", depends-on = ["configure-x64"] }
-test-cpp-x64 = { cmd = "cmake --build --preset windows --target amfp_tests && ctest --preset windows", depends-on = ["configure-x64"] }
+# Windows: the "windows" CMake preset (Visual Studio 2026, 64-bit, conda-forge libraries).
+configure = "cmake --preset windows"
+build = { cmd = "cmake --build --preset windows", depends-on = ["configure"] }
+test-cpp = { cmd = "cmake --build --preset windows --target amfp_tests && ctest --preset windows", depends-on = ["configure"] }
 
-# Linux / macOS: CMakePresets.json (preset name = platform). Windows x64 uses the
-# "windows" preset (tasks *-x64 above); the 32-bit exe still comes from tools/build_msvc.cmd.
+# Linux / macOS: CMakePresets.json (preset name = platform).
 [target.linux-64.tasks]
 configure = "cmake --preset linux"
 build = { cmd = "cmake --build --preset linux", depends-on = ["configure"] }

@@ -318,3 +318,12 @@ Open:
 - Journal: LB / RB / B glyphs; the D-pad hint shortcut is a quick look (B back to the game).
 - Dev: [Dev] VirtualGamepad (engine-side virtual pad), tours `menus.tour` / `hud.tour`,
   bridge `keys` and `axis`.
+
+### 64-bit only (2026-11-29)
+- The 32-bit VS2019 build is gone (Lux.vcxproj, _HPL2_2010.vcxproj, dependencies.zip,
+  tools/build_msvc.cmd, run_cpp_tests.cmd). Windows builds with the `windows` CMake preset.
+- Install layout: <game>/aamfp_enhanced.exe is a launcher importing only Windows; the 64-bit game
+  and its DLLs live in <game>/amfp_enhanced/bin, apart from the original game's 32-bit DLLs of
+  the same names. The game switches to the game folder when started from bin directly.
+- Checked before dropping 32-bit: physics parity (tools/dev/physics_check.py), scripts, FBX,
+  menu / HUD tours, launcher and install layout in a replica game folder.

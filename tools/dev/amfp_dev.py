@@ -24,9 +24,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 IS_WINDOWS = sys.platform == "win32"
-# Linux: the sandbox lives on the native file system and links to the game's data folders.
-STAGE = ROOT / "_stage" if IS_WINDOWS else Path.home() / "amfp_stage"
-EXE_NAME = "aamfp_enhanced.exe" if IS_WINDOWS else "AmnesiaAMFP"
+# The sandbox links to the game's data folders and holds the build under test with its libraries.
+# Windows: _stage64 (the game's own 32-bit DLLs stay out); Linux: on the native file system.
+STAGE = ROOT / "_stage64" if IS_WINDOWS else Path.home() / "amfp_stage"
+EXE_NAME = "AmnesiaAMFP.exe" if IS_WINDOWS else "AmnesiaAMFP"
 # Where the game's own files are (read-only use). Linux: a copy on the Linux disk
 # (~/amfp_game) when there is one; reading through /mnt/d makes startup take minutes.
 def _default_game_dir() -> str:
@@ -37,14 +38,11 @@ def _default_game_dir() -> str:
 
 
 GAME_DIR = Path(os.environ.get("AMFP_GAME_DIR", _default_game_dir()))
-X64 = False  # Windows: the 64-bit CMake build (--x64), in its own sandbox
+X64 = IS_WINDOWS  # Windows builds are 64-bit (the 32-bit build was dropped)
 
 
 def use_x64() -> None:
-    """Windows 64-bit: _stage64 holds the x64 exe and its DLLs; the 32-bit _stage has the game's
-    32-bit DLLs, which a 64-bit exe cannot load."""
-    global X64, STAGE, EXE_NAME
-    X64, STAGE, EXE_NAME = True, ROOT / "_stage64", "AmnesiaAMFP.exe"
+    """Kept for older scripts: Windows is always the 64-bit build now."""
 
 
 # ----------------------------------------------------------------------------- bridge
@@ -149,21 +147,16 @@ def save_folder() -> Path:
 
 # ------------------------------------------------------------------------------ cycle
 def build() -> None:
-    if X64:
-        subprocess.run(["cmake", "--build", "--preset", "windows"], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
-    elif IS_WINDOWS:
-        subprocess.run(["cmd", "/c", str(ROOT / "tools" / "build_msvc.cmd")], check=True,
-                       stdout=subprocess.DEVNULL)
-    else:
-        subprocess.run(["cmake", "--build", "--preset", "linux"], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+    preset = "windows" if IS_WINDOWS else "linux"
+    subprocess.run(["cmake", "--build", "--preset", preset], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
 
 
 def built_exe() -> Path:
     if os.environ.get("AMFP_BUILT_EXE"):  # e.g. a baseline exe built in another worktree
         return Path(os.environ["AMFP_BUILT_EXE"])
-    if X64:
+    if IS_WINDOWS:
         return ROOT / "build" / "windows" / "Game" / "src" / "Release" / EXE_NAME
-    return ROOT / "Game" / "redist" / "aamfp.exe" if IS_WINDOWS else ROOT / "build" / "linux" / "Game" / "src" / EXE_NAME
+    return ROOT / "build" / "linux" / "Game" / "src" / EXE_NAME
 
 
 def _link_dir(link: Path, target: Path) -> None:
@@ -189,26 +182,27 @@ def stage_links() -> None:
             _link_dir(link, entry)
         else:
             shutil.copy2(entry, link)
-    enhanced = STAGE / "amfp_enhanced"
-    if not (enhanced / "main_init.cfg").exists():
-        # the Windows sandbox holds a full Enhanced install with the test profile; reuse it
-        src = ROOT / "_stage" / "amfp_enhanced"
-        if not (src / "main_init.cfg").exists():
-            raise SystemExit("run `pixi run dev` once on Windows first (it creates _stage/amfp_enhanced)")
-        shutil.copytree(src, enhanced, dirs_exist_ok=True)
+    if not (STAGE / "amfp_enhanced" / "main_init.cfg").exists():
+        # the same Enhanced files a player install gets, with the sandbox save folder
+        sys.path.insert(0, str(ROOT / "tools"))
+        import install_enhanced as inst
+        payload = STAGE.parent / f"{STAGE.name}_payload"
+        shutil.rmtree(payload, ignore_errors=True)
+        (payload / "lang").mkdir(parents=True)
+        (payload / "bin").mkdir()
+        (payload / "aamfp_enhanced.exe").write_bytes(b"")  # the dev runner starts the game exe itself
+        for f in (ROOT / "overlay" / "amfp_enhanced" / "lang").glob("*.lang"):
+            shutil.copy2(f, payload / "lang" / f.name)
+        inst.install(STAGE, payload, "AMFP2026_test")
+        shutil.rmtree(payload, ignore_errors=True)
 
 
 def stage(language: str | None, extra: list[str] | None = None) -> Path:
     kill()  # a running game locks the exe
     time.sleep(0.5)
-    if not IS_WINDOWS or X64:
-        stage_links()
-    elif not (STAGE / "amfp_enhanced" / "main_init.cfg").exists():
-        # the sandbox mirrors a player install (sandbox save folder), else Enhanced strings are missing
-        subprocess.run([sys.executable, str(ROOT / "tools" / "install_enhanced.py"), "--game", str(STAGE),
-                        "--no-shortcuts", "--save-folder", "AMFP2026_test"], check=True, stdout=subprocess.DEVNULL)
+    stage_links()
     shutil.copy2(built_exe(), STAGE / EXE_NAME)
-    if X64:  # the runtime DLLs the CMake build copied next to the exe
+    if IS_WINDOWS:  # the runtime DLLs the CMake build copied next to the exe
         for dll in built_exe().parent.glob("*.dll"):
             shutil.copy2(dll, STAGE / dll.name)
     lang_dir = STAGE / "amfp_enhanced" / "lang"
@@ -303,7 +297,7 @@ def wait_active(bridge: Bridge, timeout: float) -> str:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--no-build", action="store_true", help="skip the build step")
-    ap.add_argument("--x64", action="store_true", help="Windows: run the 64-bit CMake build (sandbox _stage64)")
+    ap.add_argument("--x64", action="store_true", help=argparse.SUPPRESS)  # older scripts; always 64-bit now
     ap.add_argument("--map", help="map file to start in, e.g. 00_rainy_hall.map")
     ap.add_argument("--lang", help="StartLanguage, e.g. tchinese.lang")
     ap.add_argument("--wait-active", type=float, nargs="?", const=180.0, default=None,

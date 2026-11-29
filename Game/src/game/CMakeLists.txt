@@ -50,6 +50,10 @@ add_executable(Amnesia MACOSX_BUNDLE
     ${full_sources}
 )
 target_link_libraries(Amnesia HPL2 hpl_cjk_text ${CMAKE_DL_LIBS}) # AMFP-2026: Rust text lib
+if(WIN32)
+  # AMFP-2026: icon and the DPI-aware manifest (were in the old Lux.vcxproj)
+  target_sources(Amnesia PRIVATE Lux.rc amfp2026.manifest)
+endif()
 if(UNIX AND NOT APPLE)
   target_link_libraries(Amnesia pthread)
 endif()

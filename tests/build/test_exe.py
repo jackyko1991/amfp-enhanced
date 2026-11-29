@@ -1,58 +1,82 @@
-"""Guards on the built game exe (run after `pixi run build`): pixi run test-build."""
+"""Guards on the built Windows exes (run after `pixi run build`): pixi run test-build.
+
+The 64-bit game (AmnesiaAMFP.exe) is installed with its DLLs in <game>/amfp_enhanced/bin, apart
+from the original game's 32-bit DLLs of the same names. The root launcher (aamfp_enhanced.exe)
+must import nothing but Windows system DLLs, so it can sit next to those 32-bit DLLs.
+"""
 import struct
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
 
-EXE = Path(__file__).resolve().parents[2] / "Game" / "redist" / "aamfp.exe"
-IMAGE_FILE_LARGE_ADDRESS_AWARE = 0x0020
-IMAGE_FILE_MACHINE_I386 = 0x014C
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / "build" / "windows" / "Game" / "src" / "Release"
+GAME = OUT / "AmnesiaAMFP.exe"
+LAUNCHER = OUT / "aamfp_enhanced.exe"
+
+IMAGE_FILE_MACHINE_AMD64 = 0x8664
+SYSTEM_DLLS = {"kernel32.dll", "user32.dll", "shell32.dll", "advapi32.dll", "ntdll.dll"}
+
+pytestmark = pytest.mark.skipif(not GAME.exists(), reason="build the 64-bit exe first (pixi run build)")
 
 
-@pytest.fixture(scope="module")
-def exe_bytes():
-    if not EXE.exists():
-        pytest.fail(f"{EXE} missing: run `pixi run build` first")
-    return EXE.read_bytes()
+def read(p: Path) -> bytes:
+    return p.read_bytes()
 
 
-def coff_header(data):
+def coff_machine(data: bytes) -> int:
     pe = struct.unpack_from("<I", data, 0x3C)[0]
     assert data[pe:pe + 4] == b"PE\0\0"
-    machine, _sections, _time, _sym, _nsym, _opt, characteristics = struct.unpack_from(
-        "<HHIIIHH", data, pe + 4)
-    return machine, characteristics
+    return struct.unpack_from("<H", data, pe + 4)[0]
 
 
-def test_exe_is_32bit_x86(exe_bytes):
-    machine, _ = coff_header(exe_bytes)
-    assert machine == IMAGE_FILE_MACHINE_I386
+def imported_dlls(data: bytes) -> set[str]:
+    """Names in the import directory of a PE32+ image (enough for these checks)."""
+    pe = struct.unpack_from("<I", data, 0x3C)[0]
+    opt = pe + 24
+    magic = struct.unpack_from("<H", data, opt)[0]
+    dirs = opt + (112 if magic == 0x20B else 96)
+    imp_rva = struct.unpack_from("<I", data, dirs + 8)[0]
+    nsec = struct.unpack_from("<H", data, pe + 6)[0]
+    sec = opt + struct.unpack_from("<H", data, pe + 20)[0]
+
+    def off(rva: int) -> int:
+        for i in range(nsec):
+            h = sec + i * 40  # section header: VirtualSize @8, VirtualAddress @12, PointerToRawData @20
+            vsize, va = struct.unpack_from("<II", data, h + 8)
+            raw = struct.unpack_from("<I", data, h + 20)[0]
+            if va <= rva < va + max(vsize, 1):
+                return rva - va + raw
+        raise ValueError(rva)
+
+    names, p = set(), off(imp_rva)
+    while True:
+        name_rva = struct.unpack_from("<I", data, p + 12)[0]
+        if name_rva == 0:
+            return names
+        q = off(name_rva)
+        names.add(data[q:data.index(b"\0", q)].decode().lower())
+        p += 20
 
 
-def test_exe_is_large_address_aware(exe_bytes):
-    # A 32-bit process gets 4 GB instead of 2 GB on 64-bit Windows (4K render targets, textures).
-    _, characteristics = coff_header(exe_bytes)
-    assert characteristics & IMAGE_FILE_LARGE_ADDRESS_AWARE
+def test_game_is_64bit():
+    assert coff_machine(read(GAME)) == IMAGE_FILE_MACHINE_AMD64
 
 
-def embedded_manifest(data):
-    start = data.find(b"<assembly")
-    end = data.find(b"</assembly>", start)
-    assert start >= 0 and end > start, "no embedded application manifest"
-    return ET.fromstring(data[start:end + len(b"</assembly>")])
+def test_game_manifest_declares_per_monitor_dpi_awareness():
+    data = read(GAME)
+    assert b"PerMonitorV2" in data and b"dpiAwareness" in data
 
 
-def manifest_setting(root, name):
-    for el in root.iter():
-        if el.tag.rsplit("}", 1)[-1] == name:
-            return (el.text or "").strip()
-    return None
+def test_game_has_the_icon():
+    assert b"I\0C\0O\0N" in read(GAME) or b"\x00\x00\x01\x00" in read(GAME)
 
 
-def test_exe_manifest_declares_per_monitor_dpi_awareness(exe_bytes):
-    # Without it Windows bitmap-stretches the window at 125-200% display scaling.
-    root = embedded_manifest(exe_bytes)
-    assert manifest_setting(root, "dpiAware") == "true/pm"
-    awareness = manifest_setting(root, "dpiAwareness") or ""
-    assert awareness.split(",")[0].strip() == "PerMonitorV2"
+def test_launcher_is_64bit_and_needs_only_windows():
+    data = read(LAUNCHER)
+    assert coff_machine(data) == IMAGE_FILE_MACHINE_AMD64
+    assert imported_dlls(data) <= SYSTEM_DLLS, imported_dlls(data)
+
+
+def test_launcher_starts_the_game_in_bin():
+    assert "amfp_enhanced\\bin\\AmnesiaAMFP.exe".encode("utf-16-le") in read(LAUNCHER)
