@@ -588,12 +588,12 @@ void cLuxJournal::OnEnterContainer(const tString& asOldContainer)
 	mpGuiSet->SetActive(true);
 
 #ifdef USE_GAMEPAD
-	if(gpBase->mpInputHandler->IsGamepadPresent() == false)
+	if(gpBase->mpInputHandler->IsGamepadMode() == false) // AMFP-2026: follow the input in use, not just a connected pad
 	{
 		mpGuiSet->SetDrawMouse(true);
 		mpGuiSet->SetMouseMovementEnabled(true);
 	}
-	else if(gpBase->mpInputHandler->IsGamepadPresent())
+	else
 	{
 		mpGuiSet->SetDrawMouse(false);
 		mpGuiSet->SetMouseMovementEnabled(false);
@@ -2724,18 +2724,22 @@ bool cLuxJournal::UIListenerButtonPress(iWidget* apWidget, const cGuiMessageData
 	bool bLeftAllowed = pBack->IsVisible();
 	bool bRightAllowed = pForward->IsVisible();
 
+	// AMFP-2026: B closes at once, LB / RB turn pages, A turns forward and closes on the last page.
 	switch(aData.mlVal)
 	{
 	case eUIButton_Secondary:
+		ExitPressed(false);
+		return true;
+	case eUIButton_PrevPage:
 		if(bLeftAllowed) return NoteArrowClick(pBack, cGuiMessageData(eGuiMouseButton_Left));
-		else
-		{
-			ExitPressed(false);
-			return true;
-		}
+		return true;
+	case eUIButton_NextPage:
+		if(bRightAllowed) return NoteArrowClick(pForward, cGuiMessageData(eGuiMouseButton_Left));
+		return true;
 	case eUIButton_Primary:
 		if(bRightAllowed) return NoteArrowClick(pForward, cGuiMessageData(eGuiMouseButton_Left));
-		break;
+		ExitPressed(false);
+		return true;
 	}
 
 	return false;

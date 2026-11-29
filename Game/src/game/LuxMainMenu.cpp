@@ -1288,7 +1288,7 @@ kGuiCallbackDeclaredFuncEnd(cLuxMainMenu, TopMenuTextMouseEnter);
 
 bool cLuxMainMenu::TopMenuTextMouseLeave(iWidget* apWidget, const cGuiMessageData& aData)
 {
-	if(mbTopMenuVisible)
+	if(mbTopMenuVisible && gpBase->mpInputHandler->IsGamepadMode() == false) // AMFP-2026: a pad player keeps the focus
 	{
 		if(mpGuiSet->GetFocusedWidget()==apWidget)
 			mpGuiSet->SetFocusedWidget(NULL);

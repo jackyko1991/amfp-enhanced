@@ -215,6 +215,7 @@ cLuxPreMenu::cLuxPreMenu() : iLuxUpdateable("LuxPreMenu")
 	tWString sButtonLabel = kTranslate("PreMenu", "Continue");
 
 	mpBContinue = mpGuiSet->CreateWidgetButton(0,0, sButtonLabel, NULL);
+	mGlyphContinue.Init(mpGuiSet, mpBContinue, "gamepad_a.tga"); // AMFP-2026
 	iFontData* pFont = mpBContinue->GetDefaultFontType();
 
 	float fLength = pFont->GetLength(cVector2f(pFont->GetHeight()), sButtonLabel.c_str()) + 20;
@@ -373,6 +374,10 @@ void cLuxPreMenu::OnLeaveContainer(const tString& asNewContainer)
 
 void cLuxPreMenu::Update(float afTimeStep)
 {
+	// AMFP-2026: A glyph on Continue and no mouse cursor while the pad is in use.
+	mGlyphContinue.Update(gpBase->mpInputHandler->IsGamepadMode());
+	if(mpBContinue && mpBContinue->IsVisible()) mpGuiSet->SetDrawMouse(gpBase->mpInputHandler->IsGamepadMode() == false);
+
 	UpdateActions(afTimeStep);
 	UpdateState();
 

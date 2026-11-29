@@ -161,22 +161,24 @@ namespace hpl {
 		}
 
 		////////////////////////////////
-		// Text
+		// Text (AMFP-2026: centred in the space right of a left glyph)
+		float fTextX = mvSize.x/2;
+		if(mpImage && mbImageAtLeft) fTextX = (5 + (mvSize.y - 8) + 3 + mvSize.x) / 2;
 		if(IsEnabled())
 		{
 			//cColor col = this->HasFocus()?cColor(1,0,0,1):cColor(0,1);
 			//cColor col = cColor(0,1);
 			DrawDefaultText( msText,GetGlobalPosition()+
-							cVector3f(mvSize.x/2, mvSize.y/2 - mvDefaultFontSize.y/2,0.5f)+vOffset,
+							cVector3f(fTextX, mvSize.y/2 - mvDefaultFontSize.y/2,0.5f)+vOffset,
 							eFontAlign_Center, mDefaultFontColor);
 		}
 		else
 		{
 			DrawDefaultText( msText,GetGlobalPosition()+
-							cVector3f(mvSize.x/2, mvSize.y/2 - mvDefaultFontSize.y/2,0.5f)+vOffset,
+							cVector3f(fTextX, mvSize.y/2 - mvDefaultFontSize.y/2,0.5f)+vOffset,
 							eFontAlign_Center, cColor(0.5f,1));
 			/*DrawSkinText( msText,eGuiSkinFont_Disabled, GetGlobalPosition()+
-						cVector3f(mvSize.x/2, mvSize.y/2 - mvDefaultFontSize.y/2,0.5f)+vOffset,
+						cVector3f(fTextX, mvSize.y/2 - mvDefaultFontSize.y/2,0.5f)+vOffset,
 						eFontAlign_Center);*/
 		}
 		

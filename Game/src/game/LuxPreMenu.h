@@ -23,6 +23,7 @@
 //----------------------------------------------
 
 #include "LuxBase.h"
+#include "LuxPadGlyphs.h"
 
 enum eLuxPreMenuState
 {
@@ -173,6 +174,7 @@ private:
 	std::vector<cWidgetLabel*> mvCurrentLabels;
 	
 	cWidgetButton* mpBContinue;
+	cLuxPadGlyph mGlyphContinue; // AMFP-2026
 
 	cWidgetDummy* mpGGamma;
 	cWidgetImage* mpIGammaPreview;

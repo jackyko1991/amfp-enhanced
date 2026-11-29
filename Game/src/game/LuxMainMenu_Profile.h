@@ -23,6 +23,7 @@
 //----------------------------------------------
 
 #include "LuxMainMenu.h"
+#include "LuxPadGlyphs.h"
 
 //----------------------------------------------
 
@@ -81,7 +82,7 @@ private:
 public:
 	void UpdatePadGlyphs(); // AMFP-2026: cheap, called every frame by the main menu
 private:
-	int mlGlyphMode;
+	cLuxPadGlyph mGlyphs[3]; // Select A, Create Y, Delete X
 	bool WindowUIArrow(iWidget* apWidget, const cGuiMessageData& aData);
 	kGuiCallbackDeclarationEnd(WindowUIArrow);
 	cWidgetButton* mpCreateButton;

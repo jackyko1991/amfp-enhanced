@@ -39,7 +39,6 @@ static_assert(kLuxUIPrimary == eUIButton_Primary && kLuxUISecondary == eUIButton
 cLuxMainMenu_Profile::cLuxMainMenu_Profile(cGuiSet *apGuiSet, cGuiSkin *apGuiSkin) : iLuxMainMenuWindow(apGuiSet, apGuiSkin)
 {
 	mpSelectButton = mpNewProfileButton = mpDeleteButton = NULL; // AMFP-2026
-	mlGlyphMode = -1;
 	mlLastPickedProfile = -1;
 	msDefaultProfileName = kTranslate("MainMenu","New Player");
 
@@ -180,6 +179,9 @@ void cLuxMainMenu_Profile::CreateMainGui()
 	pButton = mpGuiSet->CreateWidgetButton(vPos,cVector2f(fButtonLength,30),kTranslate("MainMenu","Delete"),mpWindow);
 	pButton->AddCallback(eGuiMessage_ButtonPressed,this, kGuiCallback(PressDeleteProfile));
 	mpDeleteButton = pButton;
+	mGlyphs[0].Init(mpGuiSet, mpSelectButton, "gamepad_a.tga"); // AMFP-2026
+	mGlyphs[1].Init(mpGuiSet, mpNewProfileButton, "gamepad_y.tga");
+	mGlyphs[2].Init(mpGuiSet, mpDeleteButton, "gamepad_x.tga");
 	vPos.x += fButtonLength + fButtonSepp;
 
 	vButtons.push_back(pButton);
@@ -364,20 +366,7 @@ void cLuxMainMenu_Profile::UpdatePadGlyphs()
 {
 	// AMFP-2026: A / Y / X glyphs on Select / Create / Delete when the pad is in use.
 	bool bPad = gpBase->mpInputHandler->IsGamepadMode();
-	if((int)bPad == mlGlyphMode) return; // only when the input mode changes
-	mlGlyphMode = (int)bPad;
-	cWidgetButton* vButtons[3] = { mpSelectButton, mpNewProfileButton, mpDeleteButton };
-	const char* vIcons[3] = { "gamepad_a.tga", "gamepad_y.tga", "gamepad_x.tga" };
-	for(int i = 0; i < 3; ++i)
-	{
-		if(vButtons[i] == NULL) continue;
-		if(bPad)
-		{
-			vButtons[i]->SetImage(mpGuiSet->GetGui()->CreateGfxTexture(vIcons[i], eGuiMaterial_Alpha, eTextureType_2D, cColor(1,1), false));
-			vButtons[i]->SetImageAtLeft(true);
-		}
-		else vButtons[i]->SetImage(NULL);
-	}
+	for(int i = 0; i < 3; ++i) mGlyphs[i].Update(bPad);
 }
 
 //-----------------------------------------------------------------------

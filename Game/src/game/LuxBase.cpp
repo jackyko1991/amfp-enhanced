@@ -445,6 +445,15 @@ bool cLuxBase::Init(const tString &asCommandline)
 	// Start menu
 	else if( mbShowMenu)
 	{
+		// AMFP-2026: dev runs ([Dev] Bridge) open the menu with the default profile already chosen,
+		// so scripted menu tours start at the title menu, not the profile picker.
+		if(mpConfigHandler->mbDevBridge && msDefaultProfileName != _W(""))
+		{
+			CreateProfile(msDefaultProfileName);
+			SetProfile(msDefaultProfileName);
+			if(InitUserConfig()==false) return false;
+		}
+
 		///////////////////////////////////////
 		// Draw loading screen
 		mpLoadScreenHandler->DrawMenuScreen();

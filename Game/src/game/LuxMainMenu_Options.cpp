@@ -202,6 +202,11 @@ void cLuxMainMenu_Options::CreateMainGui()
 	mpBCancel = mpGuiSet->CreateWidgetButton(vPos,cVector2f(fButtonWidth,30),kTranslate("MainMenu","Cancel"),mpWindow);
 	mpBCancel->AddCallback(eGuiMessage_ButtonPressed,this, kGuiCallback(PressCancel));
 	mpBCancel->AddCallback(eGuiMessage_UIButtonPress,this, kGuiCallback(UIPressCancel));
+	// AMFP-2026: Y = OK from anywhere in the window (A drives the focused control).
+	mpBOK->AddCallback(eGuiMessage_UIButtonPress,this, kGuiCallback(UIPressOK));
+	mpBOK->SetGlobalUIInputListener(true);
+	mGlyphOK.Init(mpGuiSet, mpBOK, "gamepad_y.tga");
+	mGlyphCancel.Init(mpGuiSet, mpBCancel, "gamepad_b.tga");
 	mpBCancel->SetGlobalUIInputListener(true);
 
 	mpBOK->SetFocusNavigation(eUIArrow_Right, mpBCancel);
@@ -1038,7 +1043,7 @@ void cLuxMainMenu_Options::AddInputOptions(cWidgetTab* apTab)
 	pLabel = mpGuiSet->CreateWidgetLabel(vPos, -1, kTranslate("OptionsMenu", "GamepadLookSensitivity"), apTab);
 	mpSGamepadLookSensitivity = mpGuiSet->CreateWidgetSlider(eWidgetSliderOrientation_Horizontal, cVector3f(0,pLabel->GetSize().y+5,0), cVector2f(100,20), 0, pLabel);
 	//mpSGamepadLookSensitivity->AddCallback(eGuiMessage_SliderMove, this, kGuiCallback(MouseSensitivitySlider_OnMove));
-	SetUpInput(pLabel, mpSMouseSensitivity, false, kTranslate("OptionsMenu", "GamepadLookSensitivityTip"));
+	SetUpInput(pLabel, mpSGamepadLookSensitivity, false, kTranslate("OptionsMenu", "GamepadLookSensitivityTip")); // AMFP-2026: stock passed the mouse slider
 	SetUpSlider(mpSGamepadLookSensitivity, mfGamepadLookSensitivityMin, mfGamepadLookSensitivityMax, mfGamepadLookSensitivityStep, kGuiCallback(GamepadLookSensitivitySlider_OnMove), &mpLGamepadLookSensitivity);
 
 	vPos.y += mpSGamepadLookSensitivity->GetLocalPosition().y + mpSGamepadLookSensitivity->GetSize().y + 15;
@@ -2009,6 +2014,9 @@ bool cLuxMainMenu_Options::Window_OnUpdate(iWidget* apWidget, const cGuiMessageD
 {
 	///////////////////////////////////////////////////
 	// If there is a popup active, dont update tips
+	mGlyphOK.Update(gpBase->mpInputHandler->IsGamepadMode()); // AMFP-2026
+	mGlyphCancel.Update(gpBase->mpInputHandler->IsGamepadMode());
+
 	if(mpGuiSet->PopUpIsActive())
 		return true;
 
@@ -2270,6 +2278,15 @@ kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_Options, PressCancel);
 
 //-----------------------------------------------------------------------
 
+bool cLuxMainMenu_Options::UIPressOK(iWidget* apWidget, const cGuiMessageData& aData)
+{
+	if(aData.mlVal != eUIButton_Clear || mpGuiSet->PopUpIsActive()) return false;
+	return PressOK(apWidget, aData);
+}
+kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_Options, UIPressOK);
+
+//-----------------------------------------------------------------------
+
 bool cLuxMainMenu_Options::UIPressCancel(iWidget* apWidget, const cGuiMessageData& aData)
 {
 	if(aData.mlVal == eUIButton_Secondary)
@@ -2314,8 +2331,8 @@ void cLuxMainMenu_Options::OnSetActive(bool abX)
 #ifdef USE_GAMEPAD
 	if(mpShoulderHint[0])
 	{
-		mpShoulderHint[0]->SetVisible(gpBase->mpInputHandler->IsGamepadPresent());
-		mpShoulderHint[1]->SetVisible(gpBase->mpInputHandler->IsGamepadPresent());
+		mpShoulderHint[0]->SetVisible(gpBase->mpInputHandler->IsGamepadMode());
+		mpShoulderHint[1]->SetVisible(gpBase->mpInputHandler->IsGamepadMode());
 	}
 #endif
 }

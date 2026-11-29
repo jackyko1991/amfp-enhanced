@@ -1,0 +1,29 @@
+# Gamepad tour of the menus: glyphs follow the pad, Y = OK, B = back.
+#   pixi run dev --tour tools/dev/tours/menus.tour
+wait screen=MainMenu window=title timeout=60
+pad down until pad_mode=1          # the first press only wakes the menu focus (stock)
+pad down until ui_focus=Options
+shot title
+
+pad a
+wait window=options
+shot options_game                  # Y on OK, B on Cancel, LB / RB tab hints
+pad rb x4                          # Game > Graphics > Input > Sound > Enhanced
+shot options_enhanced
+pad y                              # Y = OK from anywhere in the window
+wait window=title
+
+pad up until ui_focus=Load_Game
+pad a
+wait window=loadgame
+shot loadgame                      # A / B glyphs
+pad b
+wait window=title
+
+pad down until ui_focus=Change_Profile
+pad a
+wait window=profiles
+shot profiles                      # A select, Y create, X delete
+pad b
+wait window=title
+shot back_at_title

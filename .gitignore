@@ -363,3 +363,4 @@ poc/**/*.exe
 phase1_applied.json
 .pixi/
 target/
+_tour/

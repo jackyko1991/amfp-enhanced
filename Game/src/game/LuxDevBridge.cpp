@@ -12,6 +12,7 @@
 #include "LuxEntity.h"
 #include "LuxEffectHandler.h"
 #include "LuxInputHandler.h"
+#include "LuxMainMenu.h"
 
 #include <cstdio>
 #include <cstring>
@@ -48,6 +49,16 @@ static int DevPadButtonFromName(const std::string& asName)
 	for(int i = 0; i < (int)(sizeof(vNames) / sizeof(vNames[0])); ++i)
 		if(asName == vNames[i]) return i; // same order as SDL_GameControllerButton
 	return -1;
+}
+
+// Text of the focused main-menu widget, spaces as '_' so `state` stays key=value tokens.
+static std::string DevFocusName()
+{
+	iWidget *pFocus = gpBase->mpMainMenu->GetSet()->GetFocusedWidget();
+	if(pFocus == NULL || pFocus->GetText().empty()) return "-";
+	std::string s = cString::To8Char(pFocus->GetText());
+	for(size_t i = 0; i < s.size(); ++i) if(s[i] == ' ') s[i] = '_';
+	return s;
 }
 
 static std::string DevBridgeRun(const cLuxDevCommand& aCmd)
@@ -87,6 +98,12 @@ static std::string DevBridgeRun(const cLuxDevCommand& aCmd)
 		   << " move_mul=" << (pPlayer ? pPlayer->GetScriptMoveSpeedMul() : -1.0f)
 		   << " skip_prompt=" << (int)gpBase->mpInputHandler->GetStorySkip()->IsPromptVisible()
 		   << " skipping=" << (int)gpBase->mpInputHandler->GetStorySkip()->IsSkipping()
+		   << " pad_mode=" << (int)gpBase->mpInputHandler->IsGamepadMode()
+		   << " screen=" << gpBase->mpEngine->GetUpdater()->GetCurrentContainerName()
+		   << " input=" << (int)gpBase->mpInputHandler->GetState()
+		   << " window=" << gpBase->mpMainMenu->GetCurrentWindowId()
+		   << " popup=" << (int)gpBase->mpMainMenu->GetSet()->HasPopUp()
+		   << " ui_focus=" << DevFocusName()
 		   << " " << gpBase->mpEffectHandler->GetPlayVoice()->DebugState();
 		return os.str();
 	}

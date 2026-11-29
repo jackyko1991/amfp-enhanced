@@ -3,6 +3,7 @@
 (Game/src/game/LuxDevBridge.cpp) instead of mouse clicks.
 
     pixi run dev -- --map 00_rainy_hall.map --wait-active --shot out.png
+    pixi run dev -- --tour tools/dev/tours/menus.tour   # scripted run -> _tour/menus/sheet.png
     pixi run dev -- --no-build --script "GiveHint(\\"a\\", \\"Hints\\", \\"x\\", 0);" --shot out.png
 
 Everything runs in the _stage sandbox with its own save folder; the Steam install is never
@@ -131,6 +132,10 @@ def build() -> None:
 def stage(language: str | None, extra: list[str] | None = None) -> Path:
     kill()  # a running game locks the exe
     time.sleep(0.5)
+    if not (STAGE / "amfp_enhanced" / "main_init.cfg").exists():
+        # the sandbox mirrors a player install (sandbox save folder), else Enhanced strings are missing
+        subprocess.run([sys.executable, str(ROOT / "tools" / "install_enhanced.py"), "--game", str(STAGE),
+                        "--no-shortcuts", "--save-folder", "AMFP2026_test"], check=True, stdout=subprocess.DEVNULL)
     shutil.copy2(ROOT / "Game" / "redist" / "aamfp.exe", STAGE / EXE_NAME)
     lang_dir = STAGE / "amfp_enhanced" / "lang"
     lang_dir.mkdir(parents=True, exist_ok=True)
@@ -224,10 +229,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--settle", type=float, default=1.0, help="seconds to wait before the screenshot")
     ap.add_argument("--shot", help="framebuffer screenshot path (.png)")
     ap.add_argument("--keep", action="store_true", help="leave the game running")
+    ap.add_argument("--menu", action="store_true", help="open at the title menu (dev profile already chosen)")
+    ap.add_argument("--tour", help="step file to run (tools/dev/tour.py); implies --menu unless --map; "
+                                   "shots and sheet.png go to _tour/<name>/")
     ap.add_argument("--set", action="append", default=[], metavar="Section.Key=value",
                     help="main_settings.cfg value for this run (repeatable)")
     args = ap.parse_args(argv)
 
+    if args.menu or (args.tour and not args.map):
+        args.set = ["Main.ShowMenu=true", *args.set]
     t0 = time.monotonic()
     if not args.no_build:
         build()
@@ -240,6 +250,23 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[{time.monotonic() - t0:5.1f}s] {wait_active(bridge, args.wait_active)}")
     if args.skip_story:
         print(f"[{time.monotonic() - t0:5.1f}s] {skip_story(bridge)}")
+    if args.tour:
+        import tour
+        steps = tour.parse_tour(Path(args.tour).read_text(encoding="utf-8"))  # fail before playing
+        out = ROOT / "_tour" / Path(args.tour).stem
+        shutil.rmtree(out, ignore_errors=True)
+        try:
+            tour.run_tour(bridge, steps, out, flatten=flatten_screenshot)
+            ok = True
+        except tour.TourError as e:
+            print(f"TOUR FAILED: {e}")
+            ok = False
+        print(f"[{time.monotonic() - t0:5.1f}s] sheet -> {tour.contact_sheet(out)}")
+        if not ok and not args.keep:
+            bridge.send("quit")
+            time.sleep(2)
+            kill()
+            return 1
     for line in args.script:
         print(f"[{time.monotonic() - t0:5.1f}s] script -> {bridge.send('script', line)}")
     if args.shot:

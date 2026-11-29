@@ -811,6 +811,13 @@ kGuiCallbackDeclaredFuncEnd(cLuxInputMenuEntry, InputEntryUIArrowPress);
 
 bool cLuxInputMenuEntry::InputEntryUIButtonPress(iWidget* apWidget, const cGuiMessageData& aData)
 {
+	// AMFP-2026: X clears this action's gamepad binding (the column A rebinds).
+	if(aData.mlVal == eUIButton_Delete && mpWindow->GetWaitingInput() == NULL)
+	{
+		mvSubActions[eInputMenuEntryPos_Secondary] = cSubActionWrapper(eInputDeviceType_LastEnum, -1);
+		UpdateEntry();
+		return true;
+	}
 	if(aData.mlVal!=eUIButton_Primary)
 		return false;
 
@@ -1048,6 +1055,10 @@ void cLuxMainMenu_KeyConfig::CreateGui()
 	mpBCancel = mpGuiSet->CreateWidgetButton(vPos,cVector2f(fButtonWidth,30),kTranslate("Global","Cancel"),mpWindow);
 	mpBCancel->AddCallback(eGuiMessage_ButtonPressed,this, kGuiCallback(PressCancel));
 	mpBCancel->AddCallback(eGuiMessage_UIButtonPress, this, kGuiCallback(UIPressCancel));
+	mpBOK->AddCallback(eGuiMessage_UIButtonPress,this, kGuiCallback(UIPressOK)); // AMFP-2026
+	mpBOK->SetGlobalUIInputListener(true);
+	mGlyphOK.Init(mpGuiSet, mpBOK, "gamepad_y.tga");
+	mGlyphCancel.Init(mpGuiSet, mpBCancel, "gamepad_b.tga");
 	mpBCancel->SetGlobalUIInputListener(true);
 
 	mpCBCategory->SetFocusNavigation(eUIArrow_Down, mvInputs[0].front()->mpLAction);
@@ -1320,8 +1331,19 @@ void cLuxMainMenu_KeyConfig::CheckEmptyAndDuplicateInputs()
 
 //-----------------------------------------------------------------------
 
+bool cLuxMainMenu_KeyConfig::UIPressOK(iWidget* apWidget, const cGuiMessageData& aData)
+{
+	if(aData.mlVal != eUIButton_Clear || GetWaitingInput() != NULL || mpGuiSet->PopUpIsActive()) return false;
+	return PressOK(apWidget, aData);
+}
+kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_KeyConfig, UIPressOK);
+
+//-----------------------------------------------------------------------
+
 bool cLuxMainMenu_KeyConfig::WindowOnUpdate(iWidget* apWidget, const cGuiMessageData& aData)
 {
+	mGlyphOK.Update(gpBase->mpInputHandler->IsGamepadMode()); // AMFP-2026
+	mGlyphCancel.Update(gpBase->mpInputHandler->IsGamepadMode());
 	//mpGuiSet->SetDrawMouse(mpWaitingInput==NULL);
 	//gpBase->SetDrawOnLiveCursor(mpWaitingInput==NULL);
 	

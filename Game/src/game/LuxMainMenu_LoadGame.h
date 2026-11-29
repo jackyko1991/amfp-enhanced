@@ -23,6 +23,7 @@
 //----------------------------------------------
 
 #include "LuxMainMenu.h"
+#include "LuxPadGlyphs.h"
 
 //----------------------------------------------
 
@@ -51,6 +52,7 @@ private:
 	////////////////////////
 	// Layout
 	cWidgetListBox* mpLBSavedGames;
+	cLuxPadGlyph mGlyphOK, mGlyphCancel; // AMFP-2026
 	cWidgetImage* mpISavedGameSnapShot;
 	iWidget *mpLoadButton;
 

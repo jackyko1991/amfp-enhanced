@@ -107,6 +107,7 @@ public:
 	void OnPostRender(float afFrameTime);
 
 	cGuiSet* GetSet() { return mpGuiSet; }
+	int GetCurrentWindowId() { return (int)mCurrentWindow; } // AMFP-2026: dev bridge state
 
 	void SetWindowActive(eLuxMainMenuWindow aWindow);
 	void SetTopMenuAlpha(float afX) { mfTopMenuAlpha = afX; }

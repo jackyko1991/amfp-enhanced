@@ -769,6 +769,8 @@ void cLuxInputHandler::UpdateInputMode()
 	{
 		for(int i = 0; i < eGamepadButton_LastEnum && !bPad; ++i) bPad = mpPad->ButtonIsDown((eGamepadButton)i);
 		for(int i = 0; i < mpPad->GetNumAxes() && !bPad; ++i) bPad = LuxStickActive(mpPad->GetAxisValue((eGamepadAxis)i));
+		// The D-pad reports as hat 0 on Windows (SDL1-style remap), not as buttons; GetNumHats() says 0.
+		if(!bPad) bPad = mpPad->GetHatCurrentState(eGamepadHat_0) != eGamepadHatState_Centered;
 	}
 #endif
 	iMouse *pMouse = mpInput->GetMouse();
@@ -1569,8 +1571,8 @@ void cLuxInputHandler::UpdateCreditsInput()
 	if(	mpInput->BecameTriggerd(eLuxAction_Exit) ||
 		mpInput->BecameTriggerd(eLuxAction_Jump) ||
 		mpInput->BecameTriggerd(eLuxAction_Attack) ||
-		mpInput->BecameTriggerd(eLuxAction_Interact) /*||
-		mpInput->BecameTriggerd(eLuxAction_Inventory)*/)
+		mpInput->BecameTriggerd(eLuxAction_Interact) ||
+		mpInput->BecameTriggerd(eLuxAction_UIPrimary) || mpInput->BecameTriggerd(eLuxAction_UISecondary)) // AMFP-2026
 	{
 		gpBase->mpCredits->ExitPressed();
 	}

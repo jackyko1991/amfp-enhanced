@@ -240,7 +240,7 @@ bool cLuxConfigHandler::ShowRestartWarning(cGuiSet* apSet, void* apObject, tGuiC
 									 kTranslate("OptionsMenu", "ReqRestartMessage"), 
 									 kTranslate("MainMenu","OK"), _W(""),
 									 apObject, apCallback);
-		pPopUp->GetGuiSet()->SetDrawFocus(gpBase->mpInputHandler->IsGamepadPresent());
+		pPopUp->GetGuiSet()->SetDrawFocus(gpBase->mpInputHandler->IsGamepadMode());
 		return true;
 	}
 

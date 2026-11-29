@@ -88,6 +88,7 @@ void cLuxMainMenu_LoadGame::CreateGui()
 
 	// Load Game
 	cWidgetButton* pButton  = mpGuiSet->CreateWidgetButton(vPos,cVector2f(fButtonWidth,30),kTranslate("Global","OK"),mpWindow);
+	mGlyphOK.Init(mpGuiSet, pButton, "gamepad_a.tga"); // AMFP-2026
 	pButton->AddCallback(eGuiMessage_ButtonPressed,this, kGuiCallback(PressOK));
 	pButton->AddCallback(eGuiMessage_UIButtonPress,this, kGuiCallback(UIPress));
 	mpLoadButton = pButton;
@@ -96,6 +97,7 @@ void cLuxMainMenu_LoadGame::CreateGui()
 	//Cancel
 	vPos.x += fButtonWidth + fButtonSepp;
 	pButton = mpGuiSet->CreateWidgetButton(vPos,cVector2f(fButtonWidth,30),kTranslate("Global","Cancel"),mpWindow);
+	mGlyphCancel.Init(mpGuiSet, pButton, "gamepad_b.tga"); // AMFP-2026
 	pButton->AddCallback(eGuiMessage_ButtonPressed,this, kGuiCallback(PressCancel));
 	pButton->AddCallback(eGuiMessage_UIButtonPress,this, kGuiCallback(UIPressCancel));
 	vButtons.push_back(pButton);
@@ -203,6 +205,8 @@ void cLuxMainMenu_LoadGame::LoadGame(int alIdx)
 
 bool cLuxMainMenu_LoadGame::WindowOnUpdate(iWidget* apWidget, const cGuiMessageData& aData)
 {
+	mGlyphOK.Update(gpBase->mpInputHandler->IsGamepadMode()); // AMFP-2026
+	mGlyphCancel.Update(gpBase->mpInputHandler->IsGamepadMode());
 	return true; 
 }
 kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_LoadGame, WindowOnUpdate);
@@ -243,6 +247,8 @@ bool cLuxMainMenu_LoadGame::UIPressList(iWidget* apWidget, const cGuiMessageData
 	switch(aData.mlVal)
 	{
 	case eUIButton_Secondary: return PressCancel(apWidget, aData);
+	// AMFP-2026: A loads the selected save (confirm dialog) instead of moving focus to OK.
+	case eUIButton_Primary: if(mpLBSavedGames->GetSelectedItem() >= 0) return PressOK(apWidget, aData); break;
 	}
 
 	return false;

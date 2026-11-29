@@ -23,6 +23,7 @@
 //----------------------------------------------
 
 #include "LuxMainMenu.h"
+#include "LuxPadGlyphs.h"
 
 //----------------------------------------------
 
@@ -272,6 +273,9 @@ private:
 	kGuiCallbackDeclarationEnd(PressCancel);
 
 	bool UIPressCancel(iWidget* apWidget, const cGuiMessageData& aData);
+	bool UIPressOK(iWidget* apWidget, const cGuiMessageData& aData); // AMFP-2026: Y = OK
+	kGuiCallbackDeclarationEnd(UIPressOK);
+	cLuxPadGlyph mGlyphOK, mGlyphCancel;
 	kGuiCallbackDeclarationEnd(UIPressCancel);
 
 	bool LoadDefaultsCallback(iWidget* apWidget, const cGuiMessageData& aData);
