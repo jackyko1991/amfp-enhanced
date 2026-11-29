@@ -1,3 +1,4 @@
+#ifndef HPL_NO_FBX // AMFP-2026: FBX SDK 2012 unavailable
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -1534,3 +1535,5 @@ namespace hpl {
 		return lStatus;
 	}
 }
+
+#endif

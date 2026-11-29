@@ -29,6 +29,9 @@
 
 #include "engine/Engine.h"
 
+#if defined(WIN32)
+#include <windows.h> // AMFP-2026: include before SDL begin_code.h pack(4)
+#endif
 #if USE_SDL2
 #include "SDL2/SDL.h"
 #include "SDL2/SDL_syswm.h"
