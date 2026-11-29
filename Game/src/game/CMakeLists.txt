@@ -53,6 +53,21 @@ target_link_libraries(Amnesia HPL2 hpl_cjk_text ${CMAKE_DL_LIBS}) # AMFP-2026: R
 if(UNIX AND NOT APPLE)
   target_link_libraries(Amnesia pthread)
 endif()
+if(WIN32)
+  # AMFP-2026: GUI subsystem (the engine provides WinMain); dbghelp for the crash minidump.
+  set_target_properties(Amnesia PROPERTIES WIN32_EXECUTABLE ON)
+  target_link_libraries(Amnesia dbghelp)
+  # Copy the environment's runtime DLLs next to the exe (lib\..\bin of the conda prefix).
+  get_filename_component(amfp_lib_dir "${OPENAL_LIBRARY}" DIRECTORY)
+  get_filename_component(amfp_dll_dir "${amfp_lib_dir}/../bin" ABSOLUTE)
+  get_filename_component(amfp_linker_dir "${CMAKE_LINKER}" DIRECTORY)
+  find_program(AMFP_DUMPBIN dumpbin HINTS "${amfp_linker_dir}" REQUIRED)
+  add_custom_command(TARGET Amnesia POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -DEXE=$<TARGET_FILE:Amnesia> -DDLL_DIR=${amfp_dll_dir}
+            -DDUMPBIN=${AMFP_DUMPBIN} -P ${CMAKE_CURRENT_SOURCE_DIR}/../CopyRuntimeDlls.cmake
+    COMMENT "Copying runtime DLLs next to AmnesiaAMFP.exe"
+    VERBATIM)
+endif()
 set_target_properties(Amnesia PROPERTIES
 	OUTPUT_NAME "AmnesiaAMFP"
 	COMPILE_DEFINITIONS "${compile_defs}"
