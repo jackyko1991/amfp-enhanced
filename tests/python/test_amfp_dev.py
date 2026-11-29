@@ -75,3 +75,21 @@ def test_launch_args_put_the_map_where_the_exe_expects_it():
     # LuxBase::ParseCommandLine drops the first 5 characters ("-map ").
     assert amfp_dev.launch_args("00_rainy_hall.map") == ["-map 00_rainy_hall.map"]
     assert amfp_dev.launch_args(None) == []
+
+
+def test_wait_active_survives_a_busy_game(tmp_path):
+    # While a map loads the game answers nothing for a long time; keep asking.
+    calls = {"n": 0}
+
+    def handler(name, args):
+        calls["n"] += 1
+        return "map=x active=1 state=0 focus=- pos=0,0,0" if calls["n"] > 1 else "map=x active=0 state=0 focus=- pos=0,0,0"
+
+    g = FakeGame(tmp_path, handler)
+    bridge = amfp_dev.Bridge(tmp_path, timeout=0.3)
+    timer = threading.Timer(0.8, g.start)  # game busy (silent) for 0.8 s
+    timer.start()
+    try:
+        assert " active=1 " in amfp_dev.wait_active(bridge, timeout=10)
+    finally:
+        g.stop.set()

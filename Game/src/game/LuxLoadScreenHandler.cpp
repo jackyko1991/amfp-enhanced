@@ -40,13 +40,15 @@ static void DrawLoadingLabel(cGuiSet *apSet, const tWString& asText, iFontData *
 		return;
 	}
 	float fAlpha = aStockColor.a > 0 ? cMath::Min(aStockColor.a * 2.0f, 1.0f) : 0;
-	float fO = cMath::Max(avSize.y * 0.07f, 1.0f);
+	// 25 % larger than stock and a thin outline, so CJK strokes don't crowd together.
+	cVector2f vSize = avSize * 1.25f;
+	float fO = cMath::Max(vSize.y * 0.035f, 0.6f);
 	cColor outline(0.10f, 0.06f, 0.03f, fAlpha * 0.95f);
 	for(int x = -1; x <= 1; ++x)
 		for(int y = -1; y <= 1; ++y)
 			if(x != 0 || y != 0)
-				apSet->DrawFont(asText, apFont, avPos + cVector3f(x * fO, y * fO, -0.01f), avSize, outline, eFontAlign_Center);
-	apSet->DrawFont(asText, apFont, avPos, avSize, cColor(0.96f, 0.93f, 0.86f, fAlpha), eFontAlign_Center);
+				apSet->DrawFont(asText, apFont, avPos + cVector3f(x * fO, y * fO, -0.01f), vSize, outline, eFontAlign_Center);
+	apSet->DrawFont(asText, apFont, avPos, vSize, cColor(0.96f, 0.93f, 0.86f, fAlpha), eFontAlign_Center);
 }
 
 //////////////////////////////////////////////////////////////////////////

@@ -119,6 +119,8 @@ def build() -> None:
 
 
 def stage(language: str | None) -> Path:
+    kill()  # a running game locks the exe
+    time.sleep(0.5)
     shutil.copy2(ROOT / "Game" / "redist" / "aamfp.exe", STAGE / EXE_NAME)
     lang_dir = STAGE / "amfp2026" / "lang"
     lang_dir.mkdir(parents=True, exist_ok=True)
@@ -158,7 +160,11 @@ def wait_active(bridge: Bridge, timeout: float) -> str:
     end = time.monotonic() + timeout
     state = ""
     while time.monotonic() < end:
-        state = bridge.send("state")
+        try:
+            state = bridge.send("state")
+        except TimeoutError:  # loading a map: the game polls nothing until it is done
+            bridge.inp.unlink(missing_ok=True)
+            continue
         if " active=1 " in state:
             return state
         time.sleep(0.5)
