@@ -92,6 +92,8 @@ def dev_main_settings(text: str, language: str | None = None, width: int = 1280,
         text = _set_attr(text, "Screen", attr, value)
     # A background test window must not throttle the game: voices stall and subtitles linger.
     text = _set_attr(text, "Engine", "SleepWhenOutOfFocus", "false")
+    for attr in ("FastPhysicsLoad", "FastStaticLoad", "FastEntityLoad"):  # stock options, ~3 s faster
+        text = _set_attr(text, "MapLoad", attr, "true")
     for item in extra or []:
         m = re.fullmatch(r"(\w+)\.(\w+)=(.*)", item)
         if not m:
@@ -164,6 +166,36 @@ def flatten_screenshot(path: Path) -> None:
     rgb.save(path)
 
 
+def player_in_control(state: str) -> bool:
+    """Active, allowed to move (scripted standstills set move_mul 0) and not fast-forwarding."""
+    kv = dict(x.split("=", 1) for x in state.split() if "=" in x)
+    try:
+        moving = float(kv.get("move_mul", "1")) > 0.001
+    except ValueError:
+        moving = False
+    return kv.get("active") == "1" and moving and kv.get("skipping", "0") == "0"
+
+
+def skip_story(bridge: Bridge, timeout: float = 300.0, poll: float = 0.5) -> str:
+    """Skip story scenes (the in-game Esc / B skip, pressed twice) until the player has control."""
+    end = time.monotonic() + timeout
+    state = ""
+    while time.monotonic() < end:
+        try:
+            state = bridge.send("state")
+        except TimeoutError:  # loading
+            bridge.inp.unlink(missing_ok=True)
+            continue
+        if player_in_control(state):
+            return state
+        if " skipping=1" not in state and " map=-" not in (" " + state):
+            bridge.send("press", "exit")
+            time.sleep(poll)
+            bridge.send("press", "exit")
+        time.sleep(poll)
+    raise TimeoutError(f"player never got control: {state}")
+
+
 def wait_active(bridge: Bridge, timeout: float) -> str:
     end = time.monotonic() + timeout
     state = ""
@@ -186,6 +218,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--lang", help="StartLanguage, e.g. tchinese.lang")
     ap.add_argument("--wait-active", type=float, nargs="?", const=180.0, default=None,
                     help="wait until the player can move (seconds, default 180)")
+    ap.add_argument("--skip-story", action="store_true",
+                    help="skip story scenes (in-game skip) until the player can move")
     ap.add_argument("--script", action="append", default=[], help="AngelScript line to run (repeatable)")
     ap.add_argument("--settle", type=float, default=1.0, help="seconds to wait before the screenshot")
     ap.add_argument("--shot", help="framebuffer screenshot path (.png)")
@@ -204,6 +238,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"[{time.monotonic() - t0:5.1f}s] bridge ready")
     if args.wait_active is not None:
         print(f"[{time.monotonic() - t0:5.1f}s] {wait_active(bridge, args.wait_active)}")
+    if args.skip_story:
+        print(f"[{time.monotonic() - t0:5.1f}s] {skip_story(bridge)}")
     for line in args.script:
         print(f"[{time.monotonic() - t0:5.1f}s] script -> {bridge.send('script', line)}")
     if args.shot:

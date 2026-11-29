@@ -69,6 +69,8 @@ def test_dev_settings_skip_menus_and_enable_bridge():
     assert '<Dev Bridge="true" />' in out
     # background test windows must not throttle the game (voices would stall, subtitles linger)
     assert 'SleepWhenOutOfFocus="false"' in out
+    # stock fast-load options: about 3 s less per launch
+    assert 'FastPhysicsLoad="true"' in out and 'FastStaticLoad="true"' in out and 'FastEntityLoad="true"' in out
     # idempotent
     assert amfp_dev.dev_main_settings(out, language="tchinese.lang", width=1280, height=720) == out
 
@@ -103,3 +105,33 @@ def test_extra_settings_are_applied():
     assert 'TextureFilter="2"' in out and 'SmoothShadows="false"' in out
     with pytest.raises(ValueError):
         amfp_dev.dev_main_settings(base, extra=["nonsense"])
+
+
+def test_skip_story_presses_twice_and_waits_for_control(tmp_path):
+    # Fake game: a story scene until it has been skipped (two exit presses), then playable.
+    st = {"presses": 0, "polls": 0}
+
+    def handler(name, args):
+        if name == "press":
+            st["presses"] += 1
+            return "ok"
+        st["polls"] += 1
+        playing = st["presses"] >= 2 and st["polls"] > 3
+        return ("map=m active=1 state=0 focus=- pos=0,0,0 move_mul=" + ("1" if playing else "0") +
+                " skip_prompt=0 skipping=" + ("0" if playing else str(int(st["presses"] >= 2))))
+
+    g = FakeGame(tmp_path, handler)
+    g.start()
+    try:
+        bridge = amfp_dev.Bridge(tmp_path, timeout=2)
+        state = amfp_dev.skip_story(bridge, timeout=20, poll=0.05)
+        assert st["presses"] == 2 and "move_mul=1" in state
+    finally:
+        g.stop.set()
+
+
+def test_player_in_control_needs_movement_not_just_active():
+    assert amfp_dev.player_in_control("active=1 move_mul=1 skipping=0")
+    assert not amfp_dev.player_in_control("active=1 move_mul=0 skipping=0")   # scripted standstill
+    assert not amfp_dev.player_in_control("active=0 move_mul=1 skipping=0")
+    assert not amfp_dev.player_in_control("active=1 move_mul=1 skipping=1")
