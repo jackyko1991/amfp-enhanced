@@ -1258,17 +1258,18 @@ void cLuxPlayer::DrawContextControls()
 	int lCount = LuxContextPrompts((int)mState, lFocus, vPrompts, kLuxCtxMaxPrompts);
 
 	// Layout in HUD units (800x600 virtual): label, then the key as an icon or keycap.
-	const float fSize = 22, fRowHeight = 32, fIconSize = 26, fGap = 10;
+	// Close to the subtitle size (VoiceTextFontSize 18) so the hints never outshout the story.
+	const float fSize = 17, fRowHeight = 25, fIconSize = 21, fGap = 8;
 	float fRight = gpBase->mvHudVirtualStartPos.x + gpBase->mvHudVirtualSize.x - 18;
 	float fBottom = gpBase->mvHudVirtualStartPos.y + gpBase->mvHudVirtualSize.y - 14;
 	bool bGamepad = gpBase->mpInputHandler->IsGamepadPresent();
 	cGuiSet *pSet = gpBase->mpGameHudSet;
 	if(mpCtxKeyGfx == NULL) mpCtxKeyGfx = gpBase->mpEngine->GetGui()->CreateGfxFilledRect(cColor(1,1), eGuiMaterial_Alpha);
 
-	for(int i=0; i<lCount; ++i)
+	int lRow = 0;
+	for(int i=lCount-1; i>=0; --i)
 	{
 		const char* sAction = LuxCtxActionName(vPrompts[i].mlAction);
-		float fY = fBottom - (lCount - i) * fRowHeight;
 
 		// Gamepad: the game's own button art when a pad is connected.
 		cGuiGfxElement *pIcon = NULL;
@@ -1288,6 +1289,10 @@ void cLuxPlayer::DrawContextControls()
 			}
 		}
 
+		// With a pad connected, show only what the pad can do: never mix keycaps into pad prompts.
+		if(bGamepad && pIcon == NULL) continue;
+		float fY = fBottom - (++lRow) * fRowHeight;
+
 		float fKeyWidth;
 		if(pIcon)
 		{
@@ -1303,7 +1308,7 @@ void cLuxPlayer::DrawContextControls()
 			tWString sKey = kTranslate("AMFP2026", "Key" + cString::ReplaceCharTo(sInput, " ", ""));
 			if(sKey == _W("")) sKey = cString::To16Char(sInput);
 			float fTextW = mpFocusFont->GetLength(cVector2f(fSize), sKey.c_str());
-			fKeyWidth = cMath::Max(fTextW + 14, fIconSize);
+			fKeyWidth = cMath::Max(fTextW + 12, fIconSize);
 			cVector3f vCap(fRight - fKeyWidth, fY - 2, 1.5f); // under screen fades, like the crosshair
 			pSet->DrawGfx(mpCtxKeyGfx, vCap, cVector2f(fKeyWidth, fIconSize), cColor(0.85f, 0.8f, 0.7f, 0.85f));
 			pSet->DrawGfx(mpCtxKeyGfx, vCap + cVector3f(1.5f, 1.5f, 0.05f), cVector2f(fKeyWidth - 3, fIconSize - 3), cColor(0.08f, 0.06f, 0.05f, 0.9f));

@@ -91,12 +91,12 @@ inline int LuxContextPrompts(int alState, int alFocus, cLuxCtxPrompt* apOut, int
 	{
 	case eLuxCtxState_Normal:
 	case eLuxCtxState_HandObject:
+		// Only when something can be interacted with (user decision); the hint / note keys
+		// stay listed in the key config and the journal.
 		if(alFocus >= 0 && alFocus < eLuxCtxFocus_LastEnum)
 		{
 			v[n].mlAction = eLuxCtxAction_Interact; v[n].msLabel = LuxCtxFocusLabel(alFocus); ++n;
 		}
-		v[n].mlAction = eLuxCtxAction_QuestLog;   v[n].msLabel = "CtxLatestHint"; ++n;
-		v[n].mlAction = eLuxCtxAction_RecentText; v[n].msLabel = "CtxLastNote"; ++n;
 		break;
 	case eLuxCtxState_UseItem:
 		v[n].mlAction = eLuxCtxAction_Interact; v[n].msLabel = "CtxUseItem"; ++n;

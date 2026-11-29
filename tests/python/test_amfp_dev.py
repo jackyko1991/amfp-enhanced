@@ -67,6 +67,8 @@ def test_dev_settings_skip_menus_and_enable_bridge():
     assert 'StartLanguage="tchinese.lang"' in out
     assert 'Width="1280" Height="720"' in out and 'FullScreen="false"' in out
     assert '<Dev Bridge="true" />' in out
+    # background test windows must not throttle the game (voices would stall, subtitles linger)
+    assert 'SleepWhenOutOfFocus="false"' in out
     # idempotent
     assert amfp_dev.dev_main_settings(out, language="tchinese.lang", width=1280, height=720) == out
 
@@ -93,3 +95,11 @@ def test_wait_active_survives_a_busy_game(tmp_path):
         assert " active=1 " in amfp_dev.wait_active(bridge, timeout=10)
     finally:
         g.stop.set()
+
+
+def test_extra_settings_are_applied():
+    base = '<Main ShowMenu="true" />\n<Graphics TextureFilter="1" />\n'
+    out = amfp_dev.dev_main_settings(base, extra=["Graphics.TextureFilter=2", "Graphics.SmoothShadows=false"])
+    assert 'TextureFilter="2"' in out and 'SmoothShadows="false"' in out
+    with pytest.raises(ValueError):
+        amfp_dev.dev_main_settings(base, extra=["nonsense"])

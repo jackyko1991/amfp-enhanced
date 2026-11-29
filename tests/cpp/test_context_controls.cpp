@@ -32,20 +32,20 @@ static void Expect(const char* name, const std::string& got, const char* expecte
 
 int main()
 {
-	// Nothing in focus: only the existing hint/note shortcuts (M / N by default).
-	Expect("idle", Prompts(eLuxCtxState_Normal, kLuxCtxNoFocus),
-		   "QuestLog=CtxLatestHint RecentText=CtxLastNote");
-	// Looking at something: what Interact does first, then the shortcuts.
+	// Nothing to interact with: the HUD stays empty (user decision: show buttons only when
+	// something can be interacted with).
+	Expect("idle", Prompts(eLuxCtxState_Normal, kLuxCtxNoFocus), "");
+	// Looking at something: what Interact does with it.
 	Expect("grab", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_Grab),
-		   "Interact=CtxGrab QuestLog=CtxLatestHint RecentText=CtxLastNote");
-	Expect("note", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_Note), "Interact=CtxRead QuestLog=CtxLatestHint RecentText=CtxLastNote");
-	Expect("door", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_LevelDoor), "Interact=CtxEnter QuestLog=CtxLatestHint RecentText=CtxLastNote");
-	Expect("pick", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_Pick), "Interact=CtxPickUp QuestLog=CtxLatestHint RecentText=CtxLastNote");
-	Expect("ladder focus", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_Ladder), "Interact=CtxClimb QuestLog=CtxLatestHint RecentText=CtxLastNote");
-	Expect("push focus", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_Push), "Interact=CtxPush QuestLog=CtxLatestHint RecentText=CtxLastNote");
-	Expect("default focus", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_Default), "Interact=CtxUse QuestLog=CtxLatestHint RecentText=CtxLastNote");
-	Expect("phone", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_PhoneBox), "Interact=CtxUse QuestLog=CtxLatestHint RecentText=CtxLastNote");
-	Expect("lantern in hand", Prompts(eLuxCtxState_HandObject, kLuxCtxNoFocus), "QuestLog=CtxLatestHint RecentText=CtxLastNote");
+		   "Interact=CtxGrab");
+	Expect("note", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_Note), "Interact=CtxRead");
+	Expect("door", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_LevelDoor), "Interact=CtxEnter");
+	Expect("pick", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_Pick), "Interact=CtxPickUp");
+	Expect("ladder focus", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_Ladder), "Interact=CtxClimb");
+	Expect("push focus", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_Push), "Interact=CtxPush");
+	Expect("default focus", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_Default), "Interact=CtxUse");
+	Expect("phone", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_PhoneBox), "Interact=CtxUse");
+	Expect("lantern in hand", Prompts(eLuxCtxState_HandObject, kLuxCtxNoFocus), "");
 
 	// Interaction states: how to operate the thing, no shortcuts (keep the HUD short).
 	Expect("carrying", Prompts(eLuxCtxState_InteractGrab, kLuxCtxNoFocus),
@@ -60,7 +60,7 @@ int main()
 
 	// Robustness: unknown values and a tiny output buffer.
 	Expect("unknown state", Prompts(99, kLuxCtxNoFocus), "");
-	Expect("unknown focus", Prompts(eLuxCtxState_Normal, 99), "QuestLog=CtxLatestHint RecentText=CtxLastNote");
+	Expect("unknown focus", Prompts(eLuxCtxState_Normal, 99), "");
 	cLuxCtxPrompt one[1];
 	if(LuxContextPrompts(eLuxCtxState_InteractGrab, kLuxCtxNoFocus, one, 1) != 1) { std::printf("FAIL capacity\n"); ++gFailures; }
 

@@ -58,6 +58,8 @@
 
 namespace hpl {
 
+	tWString cGraphics::msShaderOverrideDir = _W(""); // AMFP-2026
+
 	//////////////////////////////////////////////////////////////////////////
 	// CONSTRUCTORS
 	//////////////////////////////////////////////////////////////////////////
@@ -137,6 +139,8 @@ namespace hpl {
 
 		////////////////////////////////////////////////
 		//Setup the graphic directories:
+		if(msShaderOverrideDir != _W("") && cPlatform::FolderExists(msShaderOverrideDir))
+			apResources->AddResourceDir(msShaderOverrideDir, false); // AMFP-2026: first dir wins
 		apResources->AddResourceDir(_W("core/shaders"),false);
 		apResources->AddResourceDir(_W("core/textures"),false);
 		apResources->AddResourceDir(_W("core/models"),false);

@@ -106,6 +106,8 @@ void cLuxConfigHandler::LoadMainConfig()
 	mbNativeCJK = gpBase->mpMainConfig->GetBool("Text", "NativeCJK", true);
 	mbDevBridge = gpBase->mpMainConfig->GetBool("Dev", "Bridge", false); // never saved back
 	mbReadableLoadingText = gpBase->mpMainConfig->GetBool("Text", "ReadableLoadingText", true); // AMFP-2026
+	mbSmoothShadows = gpBase->mpMainConfig->GetBool("Graphics", "SmoothShadows", true); // AMFP-2026
+	mbHDShadows = gpBase->mpMainConfig->GetBool("Graphics", "HDShadows", true); // AMFP-2026
 	cLanguageFile::SetNativeUtf8(mbNativeCJK);
 	iFontData::SetNativeCjkWrap(mbNativeCJK);
 	mbRefraction =		gpBase->mpMainConfig->GetBool("Graphics", "Refraction", true);
@@ -193,6 +195,8 @@ void cLuxConfigHandler::SaveMainConfig()
 	gpBase->mpMainConfig->SetBool("Input", "FixMouseScale", mbFixMouseScale); // AMFP-2026
 	gpBase->mpMainConfig->SetBool("Text", "NativeCJK", mbNativeCJK); // AMFP-2026
 	gpBase->mpMainConfig->SetBool("Text", "ReadableLoadingText", mbReadableLoadingText); // AMFP-2026
+	gpBase->mpMainConfig->SetBool("Graphics", "SmoothShadows", mbSmoothShadows); // AMFP-2026
+	gpBase->mpMainConfig->SetBool("Graphics", "HDShadows", mbHDShadows); // AMFP-2026
 	gpBase->mpMainConfig->SetBool("Graphics", "Refraction", mbRefraction);
 	
 	gpBase->mpMainConfig->SetBool("Graphics", "ShadowsActive", mbShadowsActive);

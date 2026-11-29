@@ -28,11 +28,11 @@
 //-----------------------------------------------------------------------
 
 // AMFP-2026: the stock label is dark brown at half alpha on light parchment (contrast
-// ~1.9:1) or plain white on a light menu image (~1.6:1). Draw a light fill inside a dark
-// outline instead, readable on parchment and on black. [Text] ReadableLoadingText="false"
-// restores the stock look.
+// ~1.9:1) or plain white on a light menu image (~1.6:1). On the parchment screens draw solid
+// dark ink (~8.6:1); on the black loading-only screen a light fill inside a thin dark outline
+// (the user's picks). [Text] ReadableLoadingText="false" restores the stock look.
 static void DrawLoadingLabel(cGuiSet *apSet, const tWString& asText, iFontData *apFont, const cVector3f& avPos,
-							 const cVector2f& avSize, const cColor& aStockColor)
+							 const cVector2f& avSize, const cColor& aStockColor, bool abOnParchment)
 {
 	if(gpBase->mpConfigHandler->mbReadableLoadingText == false)
 	{
@@ -42,6 +42,11 @@ static void DrawLoadingLabel(cGuiSet *apSet, const tWString& asText, iFontData *
 	float fAlpha = aStockColor.a > 0 ? cMath::Min(aStockColor.a * 2.0f, 1.0f) : 0;
 	// 25 % larger than stock and a thin outline, so CJK strokes don't crowd together.
 	cVector2f vSize = avSize * 1.25f;
+	if(abOnParchment)
+	{
+		apSet->DrawFont(asText, apFont, avPos, vSize, cColor(0.23f, 0.13f, 0.06f, fAlpha), eFontAlign_Center);
+		return;
+	}
 	float fO = cMath::Max(vSize.y * 0.035f, 0.6f);
 	cColor outline(0.10f, 0.06f, 0.03f, fAlpha * 0.95f);
 	for(int x = -1; x <= 1; ++x)
@@ -291,7 +296,7 @@ void cLuxLoadScreenHandler::DrawMenuScreen()
 	//Draw Text
 	cVector2f vSize(20);
 	cVector3f vPos(400, 530,1);
-	DrawLoadingLabel(pSet, sLoading, mpFontDefault, vPos, vSize, cColor(1,1));
+	DrawLoadingLabel(pSet, sLoading, mpFontDefault, vPos, vSize, cColor(1,1), true);
 
 	gpBase->mpHelpFuncs->DrawSetToScreen();
 
@@ -478,7 +483,7 @@ void cLuxLoadScreenHandler::DrawGameScreen(cGuiSet *apSet)
 		
 		float fLoadAlpha = cMath::Max(0.0f, mfLoadingAlpha);
 
-		DrawLoadingLabel(apSet, sLoading, mpFontDefault, vPos, mvLoadingFontSize, cColor(mLoadingFontColor.r,mLoadingFontColor.g,mLoadingFontColor.b,mLoadingFontColor.a * fLoadAlpha));
+		DrawLoadingLabel(apSet, sLoading, mpFontDefault, vPos, mvLoadingFontSize, cColor(mLoadingFontColor.r,mLoadingFontColor.g,mLoadingFontColor.b,mLoadingFontColor.a * fLoadAlpha), true);
 		//apSet->DrawFont(sContinue, mpFontDefault, vPos, mvLoadingFontSize, cColor(mLoadingFontColor.r,mLoadingFontColor.g,mLoadingFontColor.b,mLoadingFontColor.a * fContinueAlpha), eFontAlign_Center);
 	}
 	//////////////////////
@@ -488,7 +493,7 @@ void cLuxLoadScreenHandler::DrawGameScreen(cGuiSet *apSet)
 		tWString sLoading = kTranslate("General", "Loading");
 		cVector3f vPos(400, 300-mvLoadingFontSize.y/2,1);
 
-		DrawLoadingLabel(apSet, sLoading, mpFontDefault, vPos, mvLoadingFontSize, mLoadingFontColor);
+		DrawLoadingLabel(apSet, sLoading, mpFontDefault, vPos, mvLoadingFontSize, mLoadingFontColor, false);
 	}
 }
 

@@ -69,6 +69,8 @@ namespace hpl {
 
 	eShadowMapQuality iRenderer::mShadowMapQuality	=		eShadowMapQuality_Medium;
 	eShadowMapResolution iRenderer::mShadowMapResolution	=	eShadowMapResolution_High;
+	bool iRenderer::mbSmoothShadowMaps = false; // AMFP-2026, stock = nearest
+	bool iRenderer::mbHDShadowMaps = false; // AMFP-2026
 	eParallaxQuality iRenderer::mParallaxQuality = eParallaxQuality_Low;
 	bool iRenderer::mbParallaxEnabled=true;
 	int iRenderer::mlReflectionSizeDiv = 2;
@@ -707,7 +709,8 @@ namespace hpl {
 		pData->mpTexture->CreateFromRawData(avSize, aFormat, NULL);
 		pData->mpTexture->SetCompareMode(eTextureCompareMode_RToTexture);
 		pData->mpTexture->SetCompareFunc(eTextureCompareFunc_LessOrEqual);
-		pData->mpTexture->SetFilter(eTextureFilter_Nearest);	
+		// AMFP-2026: bilinear on a depth-compare texture = 2x2 hardware PCF per shadow tap.
+		pData->mpTexture->SetFilter(mbSmoothShadowMaps ? eTextureFilter_Bilinear : eTextureFilter_Nearest);
 		pData->mpTexture->SetWrapSTR(eTextureWrap_ClampToEdge);
 
 		//Hack to avoid ATI drier failure:

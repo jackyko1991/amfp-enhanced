@@ -10,6 +10,7 @@
 #include "LuxMap.h"
 #include "LuxPlayer.h"
 #include "LuxEntity.h"
+#include "LuxEffectHandler.h"
 
 #include <cstdio>
 #include <fstream>
@@ -51,7 +52,8 @@ static std::string DevBridgeRun(const cLuxDevCommand& aCmd)
 		   << " active=" << (pPlayer && pPlayer->IsActive() ? 1 : 0)
 		   << " state=" << (pPlayer ? (int)pPlayer->GetCurrentState() : -1)
 		   << " focus=" << (pFocus ? pFocus->GetName() : std::string("-"))
-		   << " pos=" << vPos.x << "," << vPos.y << "," << vPos.z;
+		   << " pos=" << vPos.x << "," << vPos.y << "," << vPos.z
+		   << " " << gpBase->mpEffectHandler->GetPlayVoice()->DebugState();
 		return os.str();
 	}
 

@@ -1903,6 +1903,19 @@ void cLuxEffect_PlayVoice::Update(float afTimeStep)
 
 //-----------------------------------------------------------------------
 
+std::string cLuxEffect_PlayVoice::DebugState()
+{
+	bool bVoice = mpVoiceEntry && mpSoundHandler->IsValid(mpVoiceEntry, mlVoiceEntryID);
+	bool bEffect = mpEffectEntry && mpSoundHandler->IsValid(mpEffectEntry, mlEffectEntryID);
+	char sBuf[256];
+	sprintf(sBuf, "voice_active=%d paused=%d rows=%d queued=%d textq=%d voice_valid=%d effect_valid=%d voice_time=%.2f",
+		(int)mbActive, (int)mbPaused, (int)mvCurrentTextRows.size(), (int)mlstVoices.size(), (int)mvTextEntryQueue.size(),
+		(int)bVoice, (int)bEffect, bVoice ? (float)mpVoiceEntry->GetSoundChannel()->GetElapsedTime() : -1.0f);
+	return sBuf;
+}
+
+//-----------------------------------------------------------------------
+
 void cLuxEffect_PlayVoice::OnDraw(float afFrameTime)
 {
 	if(gpBase->mpMessageHandler->ShowSubtitles()==false) return;

@@ -82,6 +82,10 @@ namespace hpl {
 	class cGraphics : public iUpdateable
 	{
 	public:
+		// AMFP-2026: a folder searched before core/shaders (shader fixes without an exe change).
+		static void SetShaderOverrideDir(const tWString& asDir) { msShaderOverrideDir = asDir; }
+		static tWString msShaderOverrideDir;
+
 		cGraphics(iLowLevelGraphics *apLowLevelGraphics,iLowLevelResources *apLowLevelResources);
 		~cGraphics();
 

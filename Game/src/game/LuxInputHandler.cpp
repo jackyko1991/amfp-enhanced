@@ -266,7 +266,11 @@ static cLuxInput gvLuxInputs[] =
 	cLuxInput("GamepadButton", eGamepadButton_LeftShoulder, eLuxAction_Attack),
 	cLuxInput("GamepadButton", eGamepadButton_RightShoulder, eLuxAction_Interact),
 	cLuxInput("GamepadButton", eGamepadButton_Start, eLuxAction_Exit),
-	cLuxInput("GamepadButton", eGamepadButton_LeftStick, eLuxAction_QuestLog),
+	// AMFP-2026 (Xbox 360 layout): hint and note on the D-pad sides, inventory on Back.
+	// The stock L3 binding for the latest hint was easy to hit by accident.
+	cLuxInput("GamepadButton", eGamepadButton_DpadRight, eLuxAction_QuestLog),
+	cLuxInput("GamepadButton", eGamepadButton_DpadLeft, eLuxAction_RecentText),
+	cLuxInput("GamepadButton", eGamepadButton_Back, eLuxAction_Inventory),
 	cLuxInput("GamepadButton", eGamepadButton_RightStick, eLuxAction_Rotate),
 	cLuxInput("GamepadAxis.Axis LeftTrigger", eGamepadAxisRange_Positive, eLuxAction_Run),
 	cLuxInput("GamepadAxis.Axis RightTrigger", eGamepadAxisRange_Positive, eLuxAction_Lean),

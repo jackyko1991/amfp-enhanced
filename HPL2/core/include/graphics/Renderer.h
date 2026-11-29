@@ -291,6 +291,10 @@ namespace hpl {
 		static eShadowMapQuality GetShadowMapQuality(){ return mShadowMapQuality;}
 
 		static void SetShadowMapResolution(eShadowMapResolution aResolution) { mShadowMapResolution = aResolution;}
+		// AMFP-2026: bilinear (hardware PCF) shadow lookups and a 2048 tier at the High setting.
+		static void SetSmoothShadowMaps(bool abX) { mbSmoothShadowMaps = abX;}
+		static void SetHDShadowMaps(bool abX) { mbHDShadowMaps = abX;}
+		static bool GetHDShadowMaps() { return mbHDShadowMaps;}
 		static eShadowMapResolution GetShadowMapResolution(){ return mShadowMapResolution;}
 
 		static void SetParallaxQuality(eParallaxQuality aQuality) { mParallaxQuality = aQuality;}
@@ -491,6 +495,8 @@ namespace hpl {
         //Static variables
 		static eShadowMapQuality mShadowMapQuality;
 		static eShadowMapResolution mShadowMapResolution;
+		static bool mbSmoothShadowMaps;
+		static bool mbHDShadowMaps;
 		static eParallaxQuality mParallaxQuality;
 		static bool mbParallaxEnabled;
 		static int mlReflectionSizeDiv;

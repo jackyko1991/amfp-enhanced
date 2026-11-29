@@ -1121,6 +1121,10 @@ bool cLuxBase::InitEngine()
 	//renderer variables
 	iRenderer::SetShadowMapQuality((eShadowMapQuality)mpConfigHandler->mlShadowQuality);
 	iRenderer::SetShadowMapResolution((eShadowMapResolution)mpConfigHandler->mlShadowRes);
+	// AMFP-2026: graphics fixes, each with a main config switch for A/B
+	iRenderer::SetSmoothShadowMaps(mpConfigHandler->mbSmoothShadows);
+	iRenderer::SetHDShadowMaps(mpConfigHandler->mbHDShadows);
+	cGraphics::SetShaderOverrideDir(_W("amfp2026/override/core/shaders"));
 	
 	iRenderer::SetParallaxQuality((eParallaxQuality)mpConfigHandler->mlParallaxQuality);
 	iRenderer::SetParallaxEnabled(mpConfigHandler->mbParallaxEnabled);

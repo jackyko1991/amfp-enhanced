@@ -464,6 +464,7 @@ public:
 	 * Returns true if all voices (not effect files) are done playing
 	 */
 	bool VoiceDonePlaying();
+	std::string DebugState(); // AMFP-2026: dev bridge
 
 private:
 	//////////////////////

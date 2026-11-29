@@ -58,6 +58,8 @@ public:
 	bool mbFixMouseScale; // AMFP-2026
 	bool mbNativeCJK; // AMFP-2026
 	bool mbReadableLoadingText; // AMFP-2026
+	bool mbSmoothShadows; // AMFP-2026
+	bool mbHDShadows; // AMFP-2026
 	bool mbDevBridge; // AMFP-2026: dev-only test bridge
 	int mlTextureQuality;
 	int mlTextureFilter;

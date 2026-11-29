@@ -18,6 +18,7 @@
  */
 
 #include "graphics/RendererDeferred.h"
+#include "graphics/ShadowMapSizes.h"
 
 #include "math/Math.h"
 
@@ -360,23 +361,16 @@ namespace hpl {
 		
 		////////////////////////////////////
 		//Create Shadow Textures
-		cVector3l vShadowSize[] = {
-									cVector3l(128, 128,1),
-									cVector3l(256, 256,1),
-									cVector3l(256, 256,1),
-									cVector3l(512, 512,1),
-									cVector3l(1024, 1024,1)
-		};
-		int lStartSize = 2;
-		if(mShadowMapResolution == eShadowMapResolution_Medium)		lStartSize = 1;
-		else if(mShadowMapResolution == eShadowMapResolution_Low)	lStartSize = 0;
-
-        for(int i=0; i<1; ++i)
-			CreateAndAddShadowMap(eShadowMapResolution_High, vShadowSize[lStartSize + eShadowMapResolution_High],ePixelFormat_Depth16);
+		// AMFP-2026: sizes from ShadowMapSizes.h (unit-tested); stock unless HD shadow maps are on.
+		int lSetting = (int)mShadowMapResolution;
+		cVector3l vHigh(ShadowMapSize(lSetting, 2, mbHDShadowMaps)), vMedium(ShadowMapSize(lSetting, 1, mbHDShadowMaps)), vLow(ShadowMapSize(lSetting, 0, mbHDShadowMaps));
+		vHigh.z = vMedium.z = vLow.z = 1;
+		for(int i=0; i<1; ++i)
+			CreateAndAddShadowMap(eShadowMapResolution_High, vHigh, ePixelFormat_Depth16);
 		for(int i=0; i<4; ++i)
-			CreateAndAddShadowMap(eShadowMapResolution_Medium, vShadowSize[lStartSize + eShadowMapResolution_Medium],ePixelFormat_Depth16);
+			CreateAndAddShadowMap(eShadowMapResolution_Medium, vMedium, ePixelFormat_Depth16);
 		for(int i=0; i<6; ++i)
-			CreateAndAddShadowMap(eShadowMapResolution_Low, vShadowSize[lStartSize + eShadowMapResolution_Low],ePixelFormat_Depth16);
+			CreateAndAddShadowMap(eShadowMapResolution_Low, vLow, ePixelFormat_Depth16);
 		
 		
 		// Select samples depending quality and shader model (if dynamic branching is supported)

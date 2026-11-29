@@ -81,7 +81,8 @@ def _set_attr(text: str, element: str, attr: str, value: str) -> str:
     return text[:m.start()] + new + text[m.end():]
 
 
-def dev_main_settings(text: str, language: str | None = None, width: int = 1280, height: int = 720) -> str:
+def dev_main_settings(text: str, language: str | None = None, width: int = 1280, height: int = 720,
+                      extra: list[str] | None = None) -> str:
     """Sandbox main_settings.cfg: no pre-menu or menu, default profile, windowed, bridge on."""
     for attr, value in [("ShowMenu", "false"), ("ShowPreMenu", "false"), ("DefaultProfileName", "dev")]:
         text = _set_attr(text, "Main", attr, value)
@@ -89,6 +90,13 @@ def dev_main_settings(text: str, language: str | None = None, width: int = 1280,
         text = _set_attr(text, "Main", "StartLanguage", language)
     for attr, value in [("Width", str(width)), ("Height", str(height)), ("FullScreen", "false")]:
         text = _set_attr(text, "Screen", attr, value)
+    # A background test window must not throttle the game: voices stall and subtitles linger.
+    text = _set_attr(text, "Engine", "SleepWhenOutOfFocus", "false")
+    for item in extra or []:
+        m = re.fullmatch(r"(\w+)\.(\w+)=(.*)", item)
+        if not m:
+            raise ValueError(f"expected Section.Key=value, got {item!r}")
+        text = _set_attr(text, m.group(1), m.group(2), m.group(3))
     return _set_attr(text, "Dev", "Bridge", "true")
 
 
@@ -118,7 +126,7 @@ def build() -> None:
                    stdout=subprocess.DEVNULL)
 
 
-def stage(language: str | None) -> Path:
+def stage(language: str | None, extra: list[str] | None = None) -> Path:
     kill()  # a running game locks the exe
     time.sleep(0.5)
     shutil.copy2(ROOT / "Game" / "redist" / "aamfp.exe", STAGE / EXE_NAME)
@@ -131,7 +139,7 @@ def stage(language: str | None) -> Path:
     settings = folder / "main_settings.cfg"
     base = settings.read_text(encoding="utf-8") if settings.exists() else \
         (STAGE / "config" / "default_main_settings_sdl2.cfg").read_text(encoding="utf-8")
-    settings.write_text(dev_main_settings(base, language), encoding="utf-8")
+    settings.write_text(dev_main_settings(base, language, extra=extra), encoding="utf-8")
     for name in ("dev_bridge_in.txt", "dev_bridge_out.txt"):
         (folder / name).unlink(missing_ok=True)
     return folder
@@ -182,12 +190,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--settle", type=float, default=1.0, help="seconds to wait before the screenshot")
     ap.add_argument("--shot", help="framebuffer screenshot path (.png)")
     ap.add_argument("--keep", action="store_true", help="leave the game running")
+    ap.add_argument("--set", action="append", default=[], metavar="Section.Key=value",
+                    help="main_settings.cfg value for this run (repeatable)")
     args = ap.parse_args(argv)
 
     t0 = time.monotonic()
     if not args.no_build:
         build()
-    folder = stage(args.lang)
+    folder = stage(args.lang, args.set)
     launch(args.map)
     bridge = Bridge(folder, timeout=15)
     bridge.wait_ready()
