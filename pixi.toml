@@ -45,12 +45,29 @@ pulseaudio-client = "*"   # OpenAL Soft plays through PulseAudio / PipeWire (als
 # current distros, although the package claims glibc >= 2.17; libpulse then fails to load.
 libsystemd0 = "<258"
 
-[target.win-64.tasks]
-build = "cmd /c .\\tools\\build_msvc.cmd"
-test-cpp = "cmd /c .\\tools\\run_cpp_tests.cmd"
+# Windows x64 (CMake "windows" preset): MSVC from a system Visual Studio 2026, Rust from
+# rustup, every library from conda-forge (found under %CONDA_PREFIX%\Library).
+[target.win-64.dependencies]
+cmake = ">=3.25"
+sdl2 = "2.*"
+glew = "*"
+openal-soft = "*"
+libogg = "*"
+libvorbis = "*"
+libtheora = "*"
+zlib = "*"
+libpng = "*"
+libjpeg-turbo = "*"
 
-# Linux / macOS: CMakePresets.json (preset name = platform). Windows moves to the
-# "windows" preset once the CMake build replaces tools/build_msvc.cmd.
+[target.win-64.tasks]
+build = "cmd /c .\\tools\\build_msvc.cmd"   # legacy 32-bit VS2019 build (the shipped exe)
+test-cpp = "cmd /c .\\tools\\run_cpp_tests.cmd"
+configure-x64 = "cmake --preset windows"
+build-x64 = { cmd = "cmake --build --preset windows", depends-on = ["configure-x64"] }
+test-cpp-x64 = { cmd = "cmake --build --preset windows --target amfp_tests && ctest --preset windows", depends-on = ["configure-x64"] }
+
+# Linux / macOS: CMakePresets.json (preset name = platform). Windows x64 uses the
+# "windows" preset (tasks *-x64 above); the 32-bit exe still comes from tools/build_msvc.cmd.
 [target.linux-64.tasks]
 configure = "cmake --preset linux"
 build = { cmd = "cmake --build --preset linux", depends-on = ["configure"] }
