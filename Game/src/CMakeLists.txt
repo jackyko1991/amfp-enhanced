@@ -16,7 +16,13 @@ set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -fno-strict-aliasing")
 endif()
 
 set(EXECUTABLE_OUTPUT_PATH ${CMAKE_CURRENT_BINARY_DIR})
-OPTION(USERDIR_RESOURCES "Allow using local userdirectory resources" ON)
+# AMFP-2026: a Mac / Linux feature; the Windows exe (old vcxproj) never defined it.
+if(WIN32)
+  set(USERDIR_RESOURCES_DEFAULT OFF)
+else()
+  set(USERDIR_RESOURCES_DEFAULT ON)
+endif()
+OPTION(USERDIR_RESOURCES "Allow using local userdirectory resources" ${USERDIR_RESOURCES_DEFAULT})
 option(SYSTEMWIDE_RESOURCES "Allow system-wide installation of game resources" OFF)
 set(MACOSX_BUNDLE_COPYRIGHT "Copyright © 2010-2013 Frictional Games")
 
