@@ -149,7 +149,7 @@ static cLuxInput gvLuxInputs[] =
 	cLuxInput("MouseButton", eMouseButton_Button9, eLuxAction_MouseButton9Click),
 
 #ifdef USE_GAMEPAD
-#if USE_SDL2
+#if USE_SDL2 && !defined(WIN32) // AMFP-2026: Windows remaps the pad to the SDL1 order (GamepadSDL2.cpp)
 	cLuxInput("GamepadButton", eGamepadButton_DpadUp, eLuxAction_UIArrowUp),
 	cLuxInput("GamepadButton", eGamepadButton_DpadDown, eLuxAction_UIArrowDown),
 	cLuxInput("GamepadButton", eGamepadButton_DpadLeft, eLuxAction_UIArrowLeft),
@@ -254,7 +254,7 @@ static cLuxInput gvLuxInputs[] =
 	// Right --> DPAD-Right
 
 #ifdef USE_GAMEPAD
-#if USE_SDL2
+#if USE_SDL2 && !defined(WIN32) // AMFP-2026: Windows remaps the pad to the SDL1 order (GamepadSDL2.cpp)
 	cLuxInput("GamepadAxis.Axis LeftY", eGamepadAxisRange_Negative, eLuxAction_Forward),
 	cLuxInput("GamepadAxis.Axis LeftX", eGamepadAxisRange_Positive, eLuxAction_Right),
 	cLuxInput("GamepadAxis.Axis LeftY", eGamepadAxisRange_Positive, eLuxAction_Backward),
@@ -290,7 +290,9 @@ static cLuxInput gvLuxInputs[] =
 	cLuxInput("GamepadButton", eGamepadButton_4, eLuxAction_Attack),
 	cLuxInput("GamepadButton", eGamepadButton_5, eLuxAction_Interact),
 	cLuxInput("GamepadButton", eGamepadButton_7, eLuxAction_Exit),
-	cLuxInput("GamepadButton", eGamepadButton_8, eLuxAction_QuestLog),
+	// AMFP-2026: hint / note on the D-pad sides (hat 0 on Windows); L3 was easy to hit by accident.
+	cLuxInput("GamepadHat.Hat 0", eGamepadHatState_Right, eLuxAction_QuestLog),
+	cLuxInput("GamepadHat.Hat 0", eGamepadHatState_Left, eLuxAction_RecentText),
 	cLuxInput("GamepadButton", eGamepadButton_9, eLuxAction_Rotate),
 	cLuxInput("GamepadAxis.Axis 2", eGamepadAxisRange_Positive, eLuxAction_Run),
 	cLuxInput("GamepadAxis.Axis 2", eGamepadAxisRange_Negative, eLuxAction_Lean),
@@ -352,6 +354,13 @@ cLuxInputHandler::cLuxInputHandler() : iLuxUpdateable("LuxInputHandler")
 #ifdef USE_GAMEPAD
 	////////////////////////////////////
 	// Set up gamepad
+	// AMFP-2026: dev runs ([Dev] Bridge + VirtualGamepad) use a virtual pad the bridge drives,
+	// so scripted tests do not depend on a real controller being awake.
+	if(gpBase->mpMainConfig->GetBool("Dev", "Bridge", false) && gpBase->mpMainConfig->GetBool("Dev", "VirtualGamepad", false))
+	{
+		iGamepad::mbDevVirtual = true;
+		mpInput->RefreshGamepads();
+	}
 	SetUpGamepad();
 #endif
 
@@ -1322,7 +1331,7 @@ void cLuxInputHandler::UpdateGamePlayerInput()
 	// Gamepad movement and look
 	if(IsGamepadPresent())
 	{
-#if USE_SDL2
+#if USE_SDL2 && !defined(WIN32) // AMFP-2026: Windows remaps the pad to the SDL1 order (GamepadSDL2.cpp)
 		if(mpPad->ButtonIsDown(eGamepadButton_DpadUp) || mpPad->ButtonIsDown(eGamepadButton_DpadDown))
 #else
 		if(mpPad->HatIsInState(eGamepadHat_0, eGamepadHatState_Up) || mpPad->HatIsInState(eGamepadHat_0, eGamepadHatState_Down))
@@ -1344,7 +1353,7 @@ void cLuxInputHandler::UpdateGamePlayerInput()
 
 		//////////////////////////////////////////
 		// Look / Lean
-#if USE_SDL2
+#if USE_SDL2 && !defined(WIN32) // AMFP-2026: Windows remaps the pad to the SDL1 order (GamepadSDL2.cpp)
 		cVector2f vAnalogLookAxis = cVector2f(mpPad->GetAxisValue(eGamepadAxis_RightX), mpPad->GetAxisValue(eGamepadAxis_RightY));
 #else
 		cVector2f vAnalogLookAxis = cVector2f(mpPad->GetAxisValue(eGamepadAxis_4), mpPad->GetAxisValue(eGamepadAxis_3));
@@ -1363,7 +1372,7 @@ void cLuxInputHandler::UpdateGamePlayerInput()
 			{
 				mpPlayer->Scroll(-gpBase->mpEngine->GetFrameTime() * 6.0f * vAnalogLookAxis.y);
 
-#if USE_SDL2
+#if USE_SDL2 && !defined(WIN32) // AMFP-2026: Windows remaps the pad to the SDL1 order (GamepadSDL2.cpp)
 				vAnalogLookAxis = cVector2f(mpPad->GetAxisValue(eGamepadAxis_LeftX), mpPad->GetAxisValue(eGamepadAxis_LeftY)) * 2.0f / 1.5f;
 #else
 				vAnalogLookAxis = cVector2f(mpPad->GetAxisValue(eGamepadAxis_0), mpPad->GetAxisValue(eGamepadAxis_1)) * 2.0f / 1.5f;

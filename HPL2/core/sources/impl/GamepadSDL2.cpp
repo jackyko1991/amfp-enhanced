@@ -39,11 +39,18 @@ namespace hpl {
 
 	//-----------------------------------------------------------------------
 #pragma optimize("", off)
-	cGamepadSDL2::cGamepadSDL2(cLowLevelInputSDL *apLowLevelInputSDL, int alIndex) : iGamepad("SDL Portable Gamepad", alIndex)
+	cGamepadSDL2::cGamepadSDL2(cLowLevelInputSDL *apLowLevelInputSDL, int alIndex, bool abDevVirtual) : iGamepad("SDL Portable Gamepad", alIndex)
 	{
 		mpLowLevelInputSDL = apLowLevelInputSDL;
 
-		mpHandle = SDL_GameControllerOpen(mlIndex);
+		mpHandle = abDevVirtual ? NULL : SDL_GameControllerOpen(mlIndex);
+		if(abDevVirtual) // AMFP-2026: no device; fed by SDL events addressed to kDevVirtualInstance
+		{
+			mlInstance = kDevVirtualInstance;
+			msGamepadName = "AMFP dev virtual gamepad";
+			mvButtonArray.assign(SDL_CONTROLLER_BUTTON_MAX, false);
+			mvAxisArray.assign(SDL_CONTROLLER_AXIS_MAX, 0.0f);
+		}
 
 		if(mpHandle)
 		{

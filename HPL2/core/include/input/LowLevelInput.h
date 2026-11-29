@@ -30,6 +30,7 @@ namespace hpl {
 	{
 	public:
 		virtual ~iLowLevelInput(){}
+		virtual iGamepad* CreateDevVirtualGamepad() { return NULL; } // AMFP-2026
 		
 		/**
 		 * Lock all input to current window.

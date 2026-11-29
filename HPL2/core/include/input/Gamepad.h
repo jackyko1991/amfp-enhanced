@@ -34,6 +34,11 @@ namespace hpl {
 	public:
 		iGamepad(tString asName, int alIndex);
 		virtual ~iGamepad(){}
+
+		// AMFP-2026: dev runs can add a virtual pad (listed first) driven by SDL events sent to
+		// kDevVirtualInstance, so scripted tests behave the same with or without a real pad.
+		static bool mbDevVirtual;
+		static const int kDevVirtualInstance = 0x7ffe0001;
 		
 		/**
 		 * 

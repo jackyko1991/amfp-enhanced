@@ -6,6 +6,7 @@ game state (never on guesses), screenshot as you go, and finish with one contact
 Step file, one step per line, '#' comments:
     pad <button> [xN]          a b x y back guide start ls rs lb rb up down left right
     pad <button> until k=v ... press (max 12) until the state matches, e.g. ui_focus=Options
+    axis <lx|ly|rx|ry|lt|rt> <value>   hold a stick / trigger (-1..1) until set back to 0
     wait key=value ... [timeout=S]   until every key matches the bridge `state` (default 15 s)
     shot <name>                framebuffer -> <out>/<NN>_<name>.png
     sleep <seconds>            only for animations; prefer wait
@@ -81,6 +82,14 @@ def parse_tour(text: str) -> list[Step]:
             if count < 1:
                 raise fail("repeat must be at least 1")
             steps += [Step("pad", n, arg=parts[0]) for _ in range(count)]
+        elif op == "axis":
+            parts = rest.split()
+            if len(parts) != 2 or parts[0] not in {"lx", "ly", "rx", "ry", "lt", "rt"}:
+                raise fail("expected: axis <lx|ly|rx|ry|lt|rt> <value>")
+            try:
+                steps.append(Step("axis", n, arg=f"{parts[0]} {float(parts[1])}"))
+            except ValueError:
+                raise fail("axis value must be a number") from None
         elif op == "wait":
             step = Step("wait", n)
             for tok in rest.split():
@@ -187,6 +196,10 @@ def run_tour(bridge, steps: list[Step], out: Path, poll: float = 0.1, pad_gap: f
             flatten(png)
         elif step.op == "sleep":
             time.sleep(step.seconds)
+        elif step.op == "axis":
+            res = bridge.send("axis", step.arg)
+            if res != "ok":
+                raise TourError(f"line {step.line}: axis {step.arg} -> {res}")
         elif step.op == "exit":
             bridge.send("press", "exit")
         elif step.op == "script":

@@ -37,7 +37,7 @@ namespace hpl {
 	class cGamepadSDL2 : public iGamepad
 	{
 	public:
-		cGamepadSDL2(cLowLevelInputSDL *apLowLevelInputSDL, int alIndex);
+		cGamepadSDL2(cLowLevelInputSDL *apLowLevelInputSDL, int alIndex, bool abDevVirtual = false);
 
 		tString GetGamepadName() { return msGamepadName; }
 

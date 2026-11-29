@@ -66,7 +66,7 @@ def test_dev_settings_skip_menus_and_enable_bridge():
     assert 'DefaultProfileName="dev"' in out
     assert 'StartLanguage="tchinese.lang"' in out
     assert 'Width="1280" Height="720"' in out and 'FullScreen="false"' in out
-    assert '<Dev Bridge="true" />' in out
+    assert 'Bridge="true"' in out and 'VirtualGamepad="true"' in out  # scripted pad for dev runs
     # background test windows must not throttle the game (voices would stall, subtitles linger)
     assert 'SleepWhenOutOfFocus="false"' in out
     # stock fast-load options: about 3 s less per launch

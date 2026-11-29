@@ -54,6 +54,7 @@ namespace hpl {
 		iMouse* CreateMouse();
 		iKeyboard* CreateKeyboard();
 		iGamepad* CreateGamepad(int alIndex);
+		iGamepad* CreateDevVirtualGamepad(); // AMFP-2026
 
 		iLowLevelGraphics* GetLowLevelGraphics() { return mpLowLevelGraphics; }
 

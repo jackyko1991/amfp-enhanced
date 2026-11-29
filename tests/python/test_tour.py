@@ -100,3 +100,12 @@ def test_pad_until_gives_up(tmp_path):
     b = FakeBridge(["ui_focus=Exit"])
     with pytest.raises(tour.TourError, match="never matched"):
         tour.run_tour(b, tour.parse_tour("pad down until ui_focus=Options"), tmp_path, poll=0.0, pad_gap=0.0)
+
+
+def test_axis_step():
+    steps = tour.parse_tour("axis rx 1\naxis rx 0")
+    assert [(s.op, s.arg) for s in steps] == [("axis", "rx 1.0"), ("axis", "rx 0.0")]
+    with pytest.raises(tour.TourError, match="line 1"):
+        tour.parse_tour("axis zz 1")
+    with pytest.raises(tour.TourError, match="line 1"):
+        tour.parse_tour("axis rx fast")

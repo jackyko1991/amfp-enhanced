@@ -482,7 +482,7 @@ bool cLuxPlayerState_InteractGrab::OnAddPitch(float afAmount)
 		{
 			/////////////
 			// Check which one of them was used for the input this frame
-#if USE_SDL2
+#if USE_SDL2 && !defined(WIN32) // AMFP-2026: Windows remaps the pad to the SDL1 order (GamepadSDL2.cpp)
 			if(cMath::Abs(gpBase->mpInputHandler->GetGamepad()->GetAxisValue(eGamepadAxis_RightY)) > 0.0f)
 #else
 			if(cMath::Abs(gpBase->mpInputHandler->GetGamepad()->GetAxisValue(eGamepadAxis_3)) > 0.0f)

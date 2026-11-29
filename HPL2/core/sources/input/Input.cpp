@@ -221,6 +221,12 @@ namespace hpl
 		mpLowLevelInput->DropGamepadSupport();
 		mpLowLevelInput->InitGamepadSupport();
 #endif
+		// AMFP-2026: the dev virtual pad comes first, so GetGamepad(0) is the scripted one.
+		if(iGamepad::mbDevVirtual)
+		{
+			iGamepad* pVirtual = mpLowLevelInput->CreateDevVirtualGamepad();
+			if(pVirtual) { mlstGamepads.push_back(pVirtual); mlstInputDevices.push_back(pVirtual); }
+		}
 		for(int i=0; i<mpLowLevelInput->GetPluggedGamepadNum(); ++i)
 		{
 			iGamepad* pGamepad = mpLowLevelInput->CreateGamepad(i);

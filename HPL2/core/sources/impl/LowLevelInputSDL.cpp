@@ -269,6 +269,17 @@ namespace hpl {
 	
 	//-----------------------------------------------------------------------
 
+	iGamepad* cLowLevelInputSDL::CreateDevVirtualGamepad()
+	{
+#if USE_SDL2
+		return hplNew( cGamepadSDL2, (this, 0, true) );
+#else
+		return NULL;
+#endif
+	}
+
+	//-----------------------------------------------------------------------
+
     bool cLowLevelInputSDL::isQuitMessagePosted()
     {
         return mbQuitMessagePosted;

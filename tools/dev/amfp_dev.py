@@ -100,6 +100,7 @@ def dev_main_settings(text: str, language: str | None = None, width: int = 1280,
         if not m:
             raise ValueError(f"expected Section.Key=value, got {item!r}")
         text = _set_attr(text, m.group(1), m.group(2), m.group(3))
+    text = _set_attr(text, "Dev", "VirtualGamepad", "true")  # scripted pad; a real one may sleep
     return _set_attr(text, "Dev", "Bridge", "true")
 
 
