@@ -295,7 +295,7 @@ Done, committed locally on `amfp2026/msvc-build` (nothing pushed):
 - TC repo: `2026` target, subtitle spacing fix (stock), pre-broken subtitles, fonts per the user's picks (menu/header GenRyuMin2 TW Heavy 85 %), OFL texts, fork UI strings drafted in the private translation repo (review pending).
 
 Design rules (maintainer, 2026-11-29):
-- Options tab "2026": preset box Original / Modern / Custom (LuxPresets.h). Default Modern; scripted camera effects Reduced under Modern and adjustable on their own; any single change shows Custom.
+- Options tab "Enhanced": preset box Original / Modern / Custom (LuxPresets.h). Default Modern; scripted camera effects Reduced under Modern and adjustable on their own; any single change shows Custom.
 - Story first: the skip prompt is hidden during story scenes and appears only after the player presses Esc (keyboard) or B (gamepad).
 
 Open:

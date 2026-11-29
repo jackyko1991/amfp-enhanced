@@ -376,8 +376,8 @@ void cLuxMainMenu_Options::AddGameOptions(cWidgetTab* apTab)
 void cLuxMainMenu_Options::Add2026Options(cWidgetTab* apTab)
 {
 	float fBorderSize = 15;
-	cVector3f vPos(fBorderSize, 6 + fBorderSize + 10, 0.1f);
-	float fRow = 15;
+	cVector3f vPos(fBorderSize, 6 + fBorderSize + 4, 0.1f);
+	float fRow = 10; // tighter than the stock tabs: leaves room for the two-line tooltip strip
 
 	cWidgetLabel* pLabel = mpGuiSet->CreateWidgetLabel(vPos, -1, kTranslate("AMFP2026","Preset"), apTab);
 	mpCBPreset = mpGuiSet->CreateWidgetComboBox(vPos + cVector3f(pLabel->GetSize().x + 5,-2,0), cVector2f(150,25), _W(""), apTab);
