@@ -327,3 +327,12 @@ Open:
   the same names. The game switches to the game folder when started from bin directly.
 - Checked before dropping 32-bit: physics parity (tools/dev/physics_check.py), scripts, FBX,
   menu / HUD tours, launcher and install layout in a replica game folder.
+
+### Guidance vs. the original mood (decision 2026-11-29)
+- No map and no objective markers: the game ships no map art, and knowing exactly where you
+  are works against its mood. Puzzle hint steps (new per-puzzle text) are also out for now.
+- Objective reminder: when a hint is added, the HUD briefly shows its first line; holding View
+  shows the current objective line, then it fades. Only the game's own hint text.
+- Stuck nudge: after a few minutes without progress, one quiet line pointing to the journal
+  hint (D-pad right).
+- Both are Enhanced options, on under Modern, off under Original, each with its own switch.
