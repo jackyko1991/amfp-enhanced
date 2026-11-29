@@ -40,6 +40,10 @@ libjpeg-turbo = "*"
 [target.linux-64.dependencies]
 libgl-devel = "*"
 libglu = "*"
+pulseaudio-client = "*"   # OpenAL Soft plays through PulseAudio / PipeWire (also WSLg)
+# systemd >= 258 builds call removexattrat, missing from glibc on Ubuntu 24.04 and other
+# current distros, although the package claims glibc >= 2.17; libpulse then fails to load.
+libsystemd0 = "<258"
 
 [target.win-64.tasks]
 build = "cmd /c .\\tools\\build_msvc.cmd"

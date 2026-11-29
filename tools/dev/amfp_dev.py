@@ -23,8 +23,13 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-STAGE = ROOT / "_stage"
-EXE_NAME = "aamfp_enhanced.exe"
+IS_WINDOWS = sys.platform == "win32"
+# Linux: the sandbox lives on the native file system and links to the game's data folders.
+STAGE = ROOT / "_stage" if IS_WINDOWS else Path.home() / "amfp_stage"
+EXE_NAME = "aamfp_enhanced.exe" if IS_WINDOWS else "AmnesiaAMFP"
+# Where the game's own files are (read-only use). Linux under WSL: the Windows Steam copy.
+GAME_DIR = Path(os.environ.get("AMFP_GAME_DIR", r"D:\SteamLibrary\steamapps\common\Machine for Pigs" if IS_WINDOWS
+                               else "/mnt/d/SteamLibrary/steamapps/common/Machine for Pigs"))
 
 
 # ----------------------------------------------------------------------------- bridge
@@ -111,6 +116,9 @@ def launch_args(map_file: str | None) -> list[str]:
 
 # ------------------------------------------------------------------------------ paths
 def documents_dir() -> Path:
+    """Parent of the game's Amnesia/<save folder> (Windows: Documents; Linux: ~/.frictionalgames)."""
+    if not IS_WINDOWS:
+        return Path.home() / ".frictionalgames"
     buf = ctypes.create_unicode_buffer(260)
     ctypes.windll.shell32.SHGetFolderPathW(None, 5, None, 0, buf)  # CSIDL_PERSONAL
     return Path(buf.value)
@@ -126,35 +134,48 @@ def save_folder() -> Path:
 
 # ------------------------------------------------------------------------------ cycle
 def build() -> None:
-    subprocess.run(["cmd", "/c", str(ROOT / "tools" / "build_msvc.cmd")], check=True,
-                   stdout=subprocess.DEVNULL)
+    if IS_WINDOWS:
+        subprocess.run(["cmd", "/c", str(ROOT / "tools" / "build_msvc.cmd")], check=True,
+                       stdout=subprocess.DEVNULL)
+    else:
+        subprocess.run(["cmake", "--build", "--preset", "linux"], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
 
 
-def stage(language: str | None, extra: list[str] | None = None) -> Path:
-    kill()  # a running game locks the exe
-    time.sleep(0.5)
-    if not (STAGE / "amfp_enhanced" / "main_init.cfg").exists():
-        # the sandbox mirrors a player install (sandbox save folder), else Enhanced strings are missing
-        subprocess.run([sys.executable, str(ROOT / "tools" / "install_enhanced.py"), "--game", str(STAGE),
-                        "--no-shortcuts", "--save-folder", "AMFP2026_test"], check=True, stdout=subprocess.DEVNULL)
-    shutil.copy2(ROOT / "Game" / "redist" / "aamfp.exe", STAGE / EXE_NAME)
-    lang_dir = STAGE / "amfp_enhanced" / "lang"
-    lang_dir.mkdir(parents=True, exist_ok=True)
-    for f in (ROOT / "overlay" / "amfp_enhanced" / "lang").glob("*.lang"):
-        shutil.copy2(f, lang_dir / f.name)
-    folder = save_folder()
-    folder.mkdir(parents=True, exist_ok=True)
-    settings = folder / "main_settings.cfg"
-    base = settings.read_text(encoding="utf-8") if settings.exists() else \
-        (STAGE / "config" / "default_main_settings_sdl2.cfg").read_text(encoding="utf-8")
-    settings.write_text(dev_main_settings(base, language, extra=extra), encoding="utf-8")
-    for name in ("dev_bridge_in.txt", "dev_bridge_out.txt"):
-        (folder / name).unlink(missing_ok=True)
-    return folder
+def built_exe() -> Path:
+    return ROOT / "Game" / "redist" / "aamfp.exe" if IS_WINDOWS else ROOT / "build" / "linux" / "Game" / "src" / EXE_NAME
+
+
+def stage_linux() -> None:
+    """~/amfp_stage: links to the game's data folders, its own Enhanced config (test profile)."""
+    STAGE.mkdir(parents=True, exist_ok=True)
+    skip = {"amfp_enhanced"}
+    for entry in GAME_DIR.iterdir():
+        if entry.name in skip or entry.suffix.lower() in {".exe", ".dll"}:
+            continue
+        link = STAGE / entry.name
+        if not link.exists() and not link.is_symlink():
+            link.symlink_to(entry)
+    enhanced = STAGE / "amfp_enhanced"
+    if not (enhanced / "main_init.cfg").exists():
+        # the Windows sandbox holds a full Enhanced install with the test profile; reuse it
+        src = ROOT / "_stage" / "amfp_enhanced"
+        if not (src / "main_init.cfg").exists():
+            raise SystemExit("run `pixi run dev` once on Windows first (it creates _stage/amfp_enhanced)")
+        shutil.copytree(src, enhanced, dirs_exist_ok=True)
 
 
 def kill() -> None:
-    subprocess.run(["taskkill", "/IM", EXE_NAME, "/F"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    """Force-close the game (it ignores a polite stop)."""
+    cmd = ["taskkill", "/IM", EXE_NAME, "/F"] if IS_WINDOWS else ["pkill", "-9", "-x", EXE_NAME]
+    subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def start_watchdog(seconds: float) -> None:
+    """Hard limit for a run: the game is force-closed after this many seconds, whatever it is doing."""
+    import threading
+    t = threading.Timer(seconds, kill)
+    t.daemon = True
+    t.start()
 
 
 def launch(map_file: str | None) -> subprocess.Popen:
@@ -230,6 +251,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--settle", type=float, default=1.0, help="seconds to wait before the screenshot")
     ap.add_argument("--shot", help="framebuffer screenshot path (.png)")
     ap.add_argument("--keep", action="store_true", help="leave the game running")
+    ap.add_argument("--max-seconds", type=float, default=None,
+                    help="force-close the game after this long (default: 120, or none with --keep)")
     ap.add_argument("--menu", action="store_true", help="open at the title menu (dev profile already chosen)")
     ap.add_argument("--tour", help="step file to run (tools/dev/tour.py); implies --menu unless --map; "
                                    "shots and sheet.png go to _tour/<name>/")
@@ -244,6 +267,9 @@ def main(argv: list[str] | None = None) -> int:
         build()
     folder = stage(args.lang, args.set)
     launch(args.map)
+    limit = args.max_seconds if args.max_seconds is not None else (None if args.keep else 120.0)
+    if limit:
+        start_watchdog(limit)
     bridge = Bridge(folder, timeout=15)
     bridge.wait_ready()
     print(f"[{time.monotonic() - t0:5.1f}s] bridge ready")

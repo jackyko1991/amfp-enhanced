@@ -383,7 +383,10 @@ namespace hpl {
 		// If none of the above worked, then we are pretty much screwed
 		if(mbInitialized==false)
 		{
-			FatalError("Failed! Check your OpenAL installation\n");
+			// AMFP-2026: say what is wrong (stock: "Failed! Check your OpenAL installation").
+			FatalError("No audio output could be opened.\n\n"
+				"Check that a sound device is connected and enabled.\n"
+				"Linux: PulseAudio or PipeWire must be running.\n");
 			return;
 		}
 
