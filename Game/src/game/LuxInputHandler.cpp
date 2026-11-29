@@ -431,6 +431,14 @@ void cLuxInputHandler::LoadUserConfig()
 		ApplyPadLayoutToKeyConfig(mlPadLayout);
 		gpBase->mpUserKeyConfig->Save();
 		gpBase->mpUserConfig->SetInt("Input", "GamepadLayout", mlPadLayout);
+		gpBase->mpUserConfig->SetInt("Input", "GamepadLayoutRevision", kLuxPadLayoutRevision);
+	}
+	// A layout changed since this profile got it (LuxPadLayout.h): give it the new bindings once.
+	else if(gpBase->mpUserConfig->GetInt("Input", "GamepadLayoutRevision", 1) < kLuxPadLayoutRevision)
+	{
+		ApplyPadLayoutToKeyConfig(mlPadLayout);
+		gpBase->mpUserKeyConfig->Save();
+		gpBase->mpUserConfig->SetInt("Input", "GamepadLayoutRevision", kLuxPadLayoutRevision);
 	}
 #endif
 
@@ -515,8 +523,13 @@ void cLuxInputHandler::AddPadLayoutAliases()
 #ifdef USE_GAMEPAD
 	// AMFP-2026: Modern extras, added after the saved two slots so they are never written back.
 	if(mlPadLayout != eLuxPadLayout_Modern) return;
-	mpInput->GetAction(eLuxAction_QuestLog)->AddGamepadButton(0, eGamepadButton_3);                 // Y: latest hint
+#ifdef WIN32 // Windows reads the pad in the SDL1 order: View = button 6, D-pad = hat 0
+	mpInput->GetAction(eLuxAction_Journal)->AddGamepadButton(0, eGamepadButton_6);                  // View: journal (Y too)
 	mpInput->GetAction(eLuxAction_Lantern)->AddGamepadHat(0, eGamepadHat_0, eGamepadHatState_Up);  // D-pad up: lantern
+#else
+	mpInput->GetAction(eLuxAction_Journal)->AddGamepadButton(0, eGamepadButton_Back);
+	mpInput->GetAction(eLuxAction_Lantern)->AddGamepadButton(0, eGamepadButton_DpadUp);
+#endif
 #endif
 }
 
@@ -575,6 +588,7 @@ void cLuxInputHandler::SaveUserConfig()
 	gpBase->mpUserConfig->SetBool("Input", "GamepadLookAccel", mbPadLookAccel);
 	gpBase->mpUserConfig->SetFloat("Input", "GamepadDeadZone", mfPadDeadZone);
 	gpBase->mpUserConfig->SetInt("Input", "GamepadLayout", mlPadLayout);
+	gpBase->mpUserConfig->SetInt("Input", "GamepadLayoutRevision", kLuxPadLayoutRevision);
 #endif
 
 	//////////////////////////////////////////////////
@@ -1126,8 +1140,16 @@ void cLuxInputHandler::UpdateGameInput()
 	////////////////////
 	// AMFP-2026: story scenes. Nothing shows until Esc / B; press once for the prompt, again
 	// within a few seconds to fast-forward (LuxStorySkip.h). Elsewhere Esc works as before.
+	// Story scene: no control, a scripted standstill, or a silent scripted crawl (LuxStorySkip.h),
+	// so a skip does not stop while the intro still has the world muted.
+	float fScriptWorldVolume = 1.0f;
+	{
+		cMultipleSettingsHandler::cGSEntry *pScriptVol = gpBase->mpEngine->GetSound()->GetSoundHandler()->
+			GetGlobalVolumeSettingsHandler()->GetEntry(eLuxGlobalVolumeType_Script, false);
+		if(pScriptVol) fScriptWorldVolume = pScriptVol->GetVal();
+	}
 	bool bStoryScene = gpBase->mpPlayer->IsDead() == false && gpBase->mpMessageHandler->IsPauseMessageActive() == false &&
-					   (gpBase->mpPlayer->IsActive() == false || gpBase->mpPlayer->GetScriptMoveSpeedMul() <= 0.001f);
+					   LuxIsStoryScene(gpBase->mpPlayer->IsActive(), gpBase->mpPlayer->GetScriptMoveSpeedMul(), fScriptWorldVolume);
 	bool bPadB = false;
 #ifdef USE_GAMEPAD
 	if(mpPad)

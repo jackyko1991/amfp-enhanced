@@ -325,6 +325,22 @@ static std::string DevBridgeRun(const cLuxDevCommand& aCmd)
 		return os.str();
 	}
 
+	if(aCmd.msName == "sound") // global volumes (world / gui), every volume slot, sounds playing
+	{
+		cSoundHandler *pSnd = gpBase->mpEngine->GetSound()->GetSoundHandler();
+		std::ostringstream os;
+		os << "world=" << pSnd->GetGlobalVolume(eSoundEntryType_World) << " gui=" << pSnd->GetGlobalVolume(eSoundEntryType_Gui)
+		   << " master=" << gpBase->mpEngine->GetSound()->GetLowLevel()->GetVolume() << " slots=";
+		cMultipleSettingsHandler *pSlots = pSnd->GetGlobalVolumeSettingsHandler();
+		for(int i = 0; i <= 40; ++i)
+		{
+			cMultipleSettingsHandler::cGSEntry *pEntry = pSlots->GetEntry(i, false);
+			if(pEntry) os << i << ":" << pEntry->GetVal() << ",";
+		}
+		os << " entries=" << pSnd->GetEntryList()->size();
+		return os.str();
+	}
+
 	if(aCmd.msName == "body") // body <entity>: x y z  fx fy fz  ux uy uz  vx vy vz
 	{
 		iPhysicsBody *pBody = DevMainBody(aCmd.msArgs);

@@ -39,11 +39,12 @@ int main()
 			{ std::printf("FAIL named input %s\n", sIn); ++gFailures; }
 		}
 
-	// Modern (user approved): RT interact, LT lean, RB throw, View journal, L3 sprint toggle.
+	// Modern (user approved): RT interact, LT lean, RB throw, Y journal, L3 sprint toggle.
 	Expect("modern interact RT", Pad(eLuxPadLayout_Modern, "Interact") == std::string(LUX_PAD_RT));
 	Expect("modern lean LT", Pad(eLuxPadLayout_Modern, "Lean") == std::string(LUX_PAD_LT));
 	Expect("modern throw RB", Pad(eLuxPadLayout_Modern, "Attack") == std::string(LUX_PAD_RB));
-	Expect("modern journal View", Pad(eLuxPadLayout_Modern, "Journal") == std::string(LUX_PAD_VIEW));
+	Expect("modern journal Y (user decision; View too, as an alias)", Pad(eLuxPadLayout_Modern, "Journal") == std::string(LUX_PAD_Y));
+	Expect("layout revision", kLuxPadLayoutRevision >= 2);
 	Expect("modern run is the L3 toggle", Pad(eLuxPadLayout_Modern, "Run") == "" && LuxPadLayoutSprintToggle(eLuxPadLayout_Modern));
 	Expect("classic run is held", !LuxPadLayoutSprintToggle(eLuxPadLayout_Classic));
 	Expect("same jump / crouch / lantern", Pad(eLuxPadLayout_Modern, "Jump") == std::string(LUX_PAD_A)

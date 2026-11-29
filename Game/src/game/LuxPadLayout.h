@@ -3,8 +3,8 @@
  * each listed action in the profile's user_keys.cfg; keyboard / mouse bindings are kept.
  * Pure data and string logic, unit tested in tests/cpp/test_pad_layout.cpp.
  *
- * Modern (user approved): RT interact, LT lean, RB throw, View journal, L3 sprint toggle,
- * plus aliases added at load (not saved): Y latest hint, D-pad up lantern.
+ * Modern (user approved): RT interact, LT lean, RB throw, Y journal, L3 sprint toggle,
+ * plus aliases added at load (not saved): View journal, D-pad up lantern.
  */
 #ifndef LUX_PAD_LAYOUT_H
 #define LUX_PAD_LAYOUT_H
@@ -58,7 +58,7 @@ static const cLuxPadBinding gvLuxPadClassic[] = {
 static const cLuxPadBinding gvLuxPadModern[] = {
 	LUX_PAD_MOVE,
 	{ "Jump", LUX_PAD_A },        { "Crouch", LUX_PAD_B },
-	{ "Lantern", LUX_PAD_X },     { "Journal", LUX_PAD_VIEW },
+	{ "Lantern", LUX_PAD_X },     { "Journal", LUX_PAD_Y },
 	{ "Interact", LUX_PAD_RT },   { "Attack", LUX_PAD_RB },
 	{ "Run", "" },                { "Lean", LUX_PAD_LT },   // sprint: L3 click (LuxPadLayoutSprintToggle)
 	{ "Rotate", LUX_PAD_R3 },
@@ -67,6 +67,10 @@ static const cLuxPadBinding gvLuxPadModern[] = {
 };
 
 #undef LUX_PAD_MOVE
+
+/** Bumped when a layout changes, so profiles on that layout get it again once.
+ *  2: Modern journal moved from View to Y (View stays, as an alias). */
+static const int kLuxPadLayoutRevision = 2;
 
 inline int LuxPadLayoutCount(int alLayout)
 {

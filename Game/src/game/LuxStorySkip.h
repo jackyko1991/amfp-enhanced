@@ -18,6 +18,15 @@ enum eLuxSkipResult
 	eLuxSkipResult_Cancel,
 };
 
+/** A story scene the skip can fast-forward: the player has no control, is held still by a
+ *  script, or crawls in silence (slow walk while the level script has the world sound off,
+ *  like waking up in the intro). Slow walking with sound on is gameplay. */
+inline bool LuxIsStoryScene(bool abPlayerActive, float afMoveSpeedMul, float afScriptWorldVolume)
+{
+	if(abPlayerActive == false || afMoveSpeedMul <= 0.001f) return true;
+	return afMoveSpeedMul < 0.3f && afScriptWorldVolume < 0.2f;
+}
+
 class cLuxStorySkip
 {
 public:

@@ -70,6 +70,15 @@ int main()
 		Expect("alpha in range", a > 0.0f && a <= 1.0f);
 	}
 
+	// What counts as a story scene: no control, a scripted standstill, or a scripted silent
+	// crawl (slow walk while the level script has muted the world, e.g. waking up in the intro).
+	Expect("no control", LuxIsStoryScene(false, 1.0f, 1.0f));
+	Expect("standstill", LuxIsStoryScene(true, 0.0f, 1.0f));
+	Expect("silent crawl", LuxIsStoryScene(true, 0.05f, 0.0f) && LuxIsStoryScene(true, 0.2f, 0.1f));
+	Expect("slow walk with sound is gameplay", !LuxIsStoryScene(true, 0.2f, 1.0f));
+	Expect("normal walk while muted is gameplay", !LuxIsStoryScene(true, 0.6f, 0.0f));
+	Expect("normal play", !LuxIsStoryScene(true, 1.0f, 1.0f));
+
 	if(gFailures == 0) std::printf("test_story_skip: all passed\n");
 	return gFailures == 0 ? 0 : 1;
 }
