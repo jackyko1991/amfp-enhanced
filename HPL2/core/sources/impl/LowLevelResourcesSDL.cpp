@@ -22,6 +22,9 @@
 #ifndef HPL_NO_FBX
 #include "impl/MeshLoaderFBX.h"
 #endif
+#ifdef HPL_USE_UFBX
+#include "impl/MeshLoaderUfbx.h"
+#endif
 #include "impl/MeshLoaderCollada.h"
 #include "impl/VideoStreamTheora.h"
 #include "impl/XmlDocumentTiny.h"
@@ -77,6 +80,9 @@ namespace hpl {
 		apHandler->AddLoader(hplNew( cMeshLoaderCollada,(mpLowLevelGraphics, pLoaderMSH, true)));
 #ifndef HPL_NO_FBX
 		apHandler->AddLoader(hplNew( cMeshLoaderFBX,(mpLowLevelGraphics, pLoaderMSH, true)));
+#endif
+#ifdef HPL_USE_UFBX // AMFP-2026: .FBX through ufbx (MeshLoaderUfbx.h)
+		apHandler->AddLoader(hplNew( cMeshLoaderUfbx,(mpLowLevelGraphics, pLoaderMSH, true)));
 #endif
 	}
 

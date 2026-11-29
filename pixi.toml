@@ -49,6 +49,7 @@ libsystemd0 = "<258"
 # rustup, every library from conda-forge (found under %CONDA_PREFIX%\Library).
 [target.win-64.dependencies]
 cmake = ">=3.25"
+ninja = "*"   # CI: builds with whatever MSVC the runner has (preset windows-ci)
 sdl2 = "2.*"
 glew = "*"
 openal-soft = "*"

@@ -4,6 +4,10 @@
 #include "LuxDevBridge.h"
 #include "LuxDevBridgeParse.h"
 #include "LuxFsPath.h"
+#include "impl/MeshLoaderUfbx.h"
+#include "impl/MeshLoaderMSH.h"
+#include <cmath>
+#include <map>
 
 #include "LuxBase.h"
 #include "LuxConfigHandler.h"
@@ -111,6 +115,71 @@ static std::string DevFocusName()
 	return s;
 }
 
+// Compares the ufbx loader with the original FBX SDK loader's cached .anm for each FBX path in
+// a list file (one path per line, relative to the game folder); writes <list>.out.
+static std::string DevFbxCheck(const std::string& asListFile)
+{
+	std::ifstream fList(asListFile.c_str());
+	if(!fList) return "error cannot read list";
+	std::ofstream fOut((asListFile + ".out").c_str());
+	iLowLevelGraphics *pLowGfx = gpBase->mpEngine->GetGraphics()->GetLowLevel();
+	cMeshLoaderMSH loaderMsh(pLowGfx);
+	cMeshLoaderUfbx loaderFbx(pLowGfx, &loaderMsh, false);
+
+	int lFiles = 0, lClose = 0;
+	std::string sLine;
+	while(std::getline(fList, sLine))
+	{
+		if(!sLine.empty() && sLine[sLine.size() - 1] == '\r') sLine.erase(sLine.size() - 1);
+		if(sLine.empty()) continue;
+		++lFiles;
+		tWString sFbx = cString::To16Char(sLine);
+		cAnimation *pNew = loaderFbx.LoadAnimationFromFbx(sFbx);
+		cAnimation *pOld = loaderMsh.LoadAnimation(cString::SetFileExtW(sFbx, _W("anm")));
+		if(pNew == NULL || pOld == NULL)
+		{
+			fOut << sLine << " ERROR new=" << (pNew ? 1 : 0) << " old=" << (pOld ? 1 : 0) << "\n";
+			if(pNew) hplDelete(pNew);
+			if(pOld) hplDelete(pOld);
+			continue;
+		}
+		std::map<std::string, cAnimationTrack*> mapOld;
+		for(int i = 0; i < pOld->GetTrackNum(); ++i) mapOld[pOld->GetTrack(i)->GetName()] = pOld->GetTrack(i);
+		int lMissing = 0, lKeyCount = 0;
+		float fMaxDt = 0, fMaxTrans = 0, fMaxAngle = 0;
+		for(int i = 0; i < pNew->GetTrackNum(); ++i)
+		{
+			cAnimationTrack *pA = pNew->GetTrack(i);
+			std::map<std::string, cAnimationTrack*>::iterator it = mapOld.find(pA->GetName());
+			if(it == mapOld.end()) { ++lMissing; continue; }
+			cAnimationTrack *pB = it->second;
+			mapOld.erase(it);
+			if(pA->GetKeyFrameNum() != pB->GetKeyFrameNum()) { ++lKeyCount; continue; }
+			for(int k = 0; k < pA->GetKeyFrameNum(); ++k)
+			{
+				cKeyFrame *a = pA->GetKeyFrame(k), *b = pB->GetKeyFrame(k);
+				fMaxDt = cMath::Max(fMaxDt, std::fabs(a->time - b->time));
+				fMaxTrans = cMath::Max(fMaxTrans, (a->trans - b->trans).Length());
+				float fDot = std::fabs(a->rotation.w * b->rotation.w + a->rotation.v.x * b->rotation.v.x +
+									   a->rotation.v.y * b->rotation.v.y + a->rotation.v.z * b->rotation.v.z);
+				fMaxAngle = cMath::Max(fMaxAngle, 2.0f * std::acos(cMath::Min(fDot, 1.0f)) * 57.29578f);
+			}
+		}
+		lMissing += (int)mapOld.size();
+		bool bClose = lMissing == 0 && lKeyCount == 0 && fMaxDt < 0.002f && fMaxTrans < 0.01f && fMaxAngle < 0.5f;
+		if(bClose) ++lClose;
+		fOut << sLine << (bClose ? " OK" : " DIFF") << " tracks=" << pNew->GetTrackNum() << "/" << pOld->GetTrackNum()
+			 << " missing=" << lMissing << " keycount_diff=" << lKeyCount << " max_dt=" << fMaxDt
+			 << " max_trans=" << fMaxTrans << " max_angle_deg=" << fMaxAngle
+			 << " length=" << pNew->GetLength() << "/" << pOld->GetLength() << "\n";
+		hplDelete(pNew);
+		hplDelete(pOld);
+	}
+	std::ostringstream os;
+	os << "files=" << lFiles << " close=" << lClose;
+	return os.str();
+}
+
 static std::string DevBridgeRun(const cLuxDevCommand& aCmd)
 {
 	if(aCmd.msName == "ping") return "pong";
@@ -208,6 +277,8 @@ static std::string DevBridgeRun(const cLuxDevCommand& aCmd)
 		}
 		return os.str();
 	}
+
+	if(aCmd.msName == "fbxcheck") return DevFbxCheck(aCmd.msArgs); // AMFP-2026: ufbx vs original .anm
 
 	if(aCmd.msName == "perf")
 	{

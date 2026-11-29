@@ -98,6 +98,7 @@ file(GLOB impl_sources RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}
     sources/impl/OpenAL*
     # mesh loader
     sources/impl/MeshLoaderCollada.cpp
+    sources/impl/MeshLoaderUfbx.cpp # AMFP-2026: .FBX through ufbx
     sources/impl/MeshLoaderColladaHelpers.cpp
     sources/impl/MeshLoaderColladaLoader.cpp
     sources/impl/MeshLoaderMSH.cpp
@@ -193,8 +194,9 @@ endif()
 find_package(GLEW REQUIRED)
 
 # setup HPL2 compile target
-# AMFP-2026: the Autodesk FBX SDK loader is compiled out until the ufbx loader replaces it.
-add_compile_definitions(HPL_NO_FBX)
+# AMFP-2026: the Autodesk FBX SDK loader is compiled out; ufbx reads .FBX on every platform.
+add_compile_definitions(HPL_NO_FBX HPL_USE_UFBX)
+include(BundledUfbx)
 
 add_library(HPL2 STATIC
     ${common_sources}
@@ -240,6 +242,7 @@ if(WIN32)
 endif()
 
 target_link_libraries(HPL2
+  ufbx # AMFP-2026
   OALWrapper # also pulls in ogg,vorbis,SDL
   AngelScript
   Newton

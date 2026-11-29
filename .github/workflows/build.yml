@@ -22,28 +22,53 @@ jobs:
             preset: linux
             experimental: false
           - name: macOS Apple Silicon (experimental)
-            os: macos-14
+            os: macos-15
             preset: macos
             experimental: true
+          - name: Windows x64
+            os: windows-2025
+            preset: windows-ci
+            experimental: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
 
-      - uses: prefix-dev/setup-pixi@v0.8.1
+      - uses: prefix-dev/setup-pixi@v0.11.3
         with:
           cache: true
 
+      # Windows: the runner's Visual Studio (2022) through Ninja; locally the "windows" preset uses VS 2026.
+      - name: MSVC environment (Windows)
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1.13.0
+        with:
+          arch: x64
+
       - name: Build
-        run: pixi run build
+        shell: bash
+        run: |
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            pixi run cmake --preset ${{ matrix.preset }} && pixi run cmake --build --preset ${{ matrix.preset }}
+          else
+            pixi run build
+          fi
 
       - name: C++ unit tests
-        run: pixi run test-cpp
+        shell: bash
+        run: |
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            pixi run cmake --build --preset ${{ matrix.preset }} --target amfp_tests && pixi run ctest --preset ${{ matrix.preset }}
+          else
+            pixi run test-cpp
+          fi
 
       - name: Rust tests
         run: pixi run test-rust
 
       - name: Upload build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: amfp-enhanced-${{ matrix.preset }}
-          path: build/${{ matrix.preset }}/Game/src/AmnesiaAMFP*
+          path: |
+            build/${{ matrix.preset }}/Game/src/AmnesiaAMFP*
+            build/${{ matrix.preset }}/Game/src/*.dll
           if-no-files-found: warn
