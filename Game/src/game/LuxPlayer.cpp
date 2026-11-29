@@ -18,6 +18,7 @@
  */
 
 #include "LuxPlayer.h"
+#include "LuxScriptedMotion.h"
 
 #include "LuxMap.h"
 #include "LuxInventory.h"
@@ -57,6 +58,8 @@
 
 cLuxPlayer::cLuxPlayer() : iLuxUpdateable("LuxPlayer"), iLuxCollideCallbackContainer()
 {
+	mlScriptedMotion = eLuxScriptedMotion_Full; // AMFP-2026: until the profile's user config loads
+
 	//////////////////////////////////
 	// Init data pointers
 	mpCharBody = NULL;
@@ -454,10 +457,18 @@ void cLuxPlayer::OnDraw(float afFrameTime)
 
 //-----------------------------------------------------------------------
 
+float cLuxPlayer::GetScriptedMotionScale()
+{
+	return LuxScriptedMotionScale(mlScriptedMotion);
+}
+
+//-----------------------------------------------------------------------
+
 void cLuxPlayer::LoadUserConfig()
 {
 	mbShowCrossHair = gpBase->mpUserConfig->GetBool("Game", "ShowCrossHair", true);
 	mFocusIconStyle = StringToFocusIconStyle(gpBase->mpUserConfig->GetString("Game", "FocusIconStyle", "Default"));
+	mlScriptedMotion = LuxScriptedMotionFromString(gpBase->mpUserConfig->GetString("Game", "ScriptedMotion", "Full").c_str());
 
 	RunHelperLuxMessage(eLuxUpdateableMessage_LoadUserConfig,0);
 }
@@ -466,6 +477,7 @@ void cLuxPlayer::SaveUserConfig()
 {
 	gpBase->mpUserConfig->SetBool("Game", "ShowCrossHair", mbShowCrossHair);
 	gpBase->mpUserConfig->SetString("Game", "FocusIconStyle", FocusIconStyleToString(mFocusIconStyle));
+	gpBase->mpUserConfig->SetString("Game", "ScriptedMotion", LuxScriptedMotionToString(mlScriptedMotion));
 
 	RunHelperLuxMessage(eLuxUpdateableMessage_SaveUserConfig,0);
 }

@@ -331,6 +331,16 @@ void cLuxMainMenu_Options::AddGameOptions(cWidgetTab* apTab)
 	mpCBFocusIconStyle->AddItem(kTranslate("OptionsMenu", "FocusIconStyleSimple"));
 	vPos.y += pLabel->GetSize().y + 15;
 
+	///////////////////////////////////////////////
+	// AMFP-2026: Scripted camera effects (motion sickness) Combobox
+	pLabel = mpGuiSet->CreateWidgetLabel(vPos, -1, kTranslate("AMFP2026","ScriptedMotion"), apTab);
+	mpCBScriptedMotion = mpGuiSet->CreateWidgetComboBox(vPos + cVector3f(pLabel->GetSize().x + 5,-2,0), cVector2f(150, 25), _W(""), apTab);
+	SetUpInput(pLabel, mpCBScriptedMotion, false, kTranslate("AMFP2026", "ScriptedMotionTip"));
+	mpCBScriptedMotion->AddItem(kTranslate("AMFP2026", "ScriptedMotionFull"));
+	mpCBScriptedMotion->AddItem(kTranslate("AMFP2026", "ScriptedMotionReduced"));
+	mpCBScriptedMotion->AddItem(kTranslate("AMFP2026", "ScriptedMotionOff"));
+	vPos.y += pLabel->GetSize().y + 15;
+
 	// Populate languages
 	PopulateLanguageList();
 
@@ -347,9 +357,10 @@ void cLuxMainMenu_Options::AddGameOptions(cWidgetTab* apTab)
 	//mpChBShowDeathHints->SetFocusNavigation(eUIArrow_Down, mpChBShowCrosshair);
 	mpChBShowCrosshair->SetFocusNavigation(eUIArrow_Down, mpCBFocusIconStyle);
 
-	mpCBFocusIconStyle->SetFocusNavigation(eUIArrow_Down, mpBOK);
+	mpCBFocusIconStyle->SetFocusNavigation(eUIArrow_Down, mpCBScriptedMotion);
+	mpCBScriptedMotion->SetFocusNavigation(eUIArrow_Down, mpBOK);
 
-	pLastWidget = mpCBFocusIconStyle;
+	pLastWidget = mpCBScriptedMotion;
 
 	apTab->SetUserData(pLastWidget);
 	apTab->GetTabLabel()->SetUserData(mpCBLanguage);
@@ -361,6 +372,7 @@ void cLuxMainMenu_Options::AddGameOptions(cWidgetTab* apTab)
 	//mpChBShowDeathHints->SetFocusNavigation(eUIArrow_Up, mpChBShowHints);
 	mpChBShowCrosshair->SetFocusNavigation(eUIArrow_Up, mpChBShowHints);
 	mpCBFocusIconStyle->SetFocusNavigation(eUIArrow_Up, mpChBShowCrosshair);
+	mpCBScriptedMotion->SetFocusNavigation(eUIArrow_Up, mpCBFocusIconStyle);
 }
 
 //-----------------------------------------------------------------------
@@ -1021,6 +1033,9 @@ void cLuxMainMenu_Options::SetInputValues(cResourceVarsObject& aObj)
 		mpCBFocusIconStyle->SetSelectedItem(aObj.GetVarInt("FocusIconStyle"), false, false);
 		if(mpCBFocusIconStyle->GetSelectedItem()==-1)
 			mpCBFocusIconStyle->SetSelectedItem(0, false, true);
+		mpCBScriptedMotion->SetSelectedItem(aObj.GetVarInt("ScriptedMotion"), false, false);
+		if(mpCBScriptedMotion->GetSelectedItem()==-1)
+			mpCBScriptedMotion->SetSelectedItem(0, false, true);
 
 		// Language
 		{
@@ -1351,6 +1366,7 @@ void cLuxMainMenu_Options::ApplyChanges()
 		gpBase->mpPlayer->SetShowCrosshair(mpChBShowCrosshair->IsChecked());
 
 		gpBase->mpPlayer->SetFocusIconStyle((eLuxFocusIconStyle)mpCBFocusIconStyle->GetSelectedItem());
+		gpBase->mpPlayer->SetScriptedMotion(mpCBScriptedMotion->GetSelectedItem());
 	}
 
 	
@@ -1657,6 +1673,7 @@ void cLuxMainMenu_Options::DumpInitialValues(cResourceVarsObject &aObj)
 
 		aObj.AddVarBool("ShowCrosshair", gpBase->mpPlayer->GetShowCrosshair());
 		aObj.AddVarInt("FocusIconStyle", gpBase->mpPlayer->GetFocusIconStyle());
+		aObj.AddVarInt("ScriptedMotion", gpBase->mpPlayer->GetScriptedMotion());
 
 		// Language
 		aObj.AddVarString("Language", gpBase->mpConfigHandler->msLangFile);
@@ -1752,6 +1769,7 @@ void cLuxMainMenu_Options::DumpCurrentValues(cResourceVarsObject &aObj)
 
 		aObj.AddVarBool("ShowCrosshair",	mpChBShowCrosshair->IsChecked());
 		aObj.AddVarInt("FocusIconStyle",	mpCBFocusIconStyle->GetSelectedItem());
+		aObj.AddVarInt("ScriptedMotion",	mpCBScriptedMotion->GetSelectedItem());
 
 		aObj.AddVarString("Language",		cString::To8Char(mvLangFiles[mpCBLanguage->GetSelectedItem()]));
 	}

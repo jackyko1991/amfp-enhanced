@@ -276,6 +276,10 @@ public:
 	void SetShowCrosshair(bool abX) { mbShowCrossHair = abX; }
 
 	eLuxFocusIconStyle GetFocusIconStyle() { return mFocusIconStyle; }
+	// AMFP-2026: strength of script-triggered camera effects (LuxScriptedMotion.h)
+	int GetScriptedMotion() { return mlScriptedMotion; }
+	void SetScriptedMotion(int alX) { mlScriptedMotion = alX; }
+	float GetScriptedMotionScale();
 	void SetFocusIconStyle(eLuxFocusIconStyle aX) { mFocusIconStyle = aX; }
 
 	int GetRandomEscapeFailCount() { return mlRandomEscapeFailCount--; }
@@ -437,6 +441,7 @@ private:
 	bool mbScriptShowFocusIconAndCrossHair;
 
 	eLuxFocusIconStyle mFocusIconStyle;
+	int mlScriptedMotion;
 
 	std::list<float> mlstPrevSpeeds;
 	int mlMaxPrevSpeeds;

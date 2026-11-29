@@ -1498,6 +1498,21 @@ void cLuxBase::SetCustomStory(cLuxCustomStorySettings* apCustomStory)
 
 //-----------------------------------------------------------------------
 
+void cLuxBase::LoadAmfp2026Language(const tString& asGameFileName)
+{
+	cResources *pResources = mpEngine->GetResources();
+	tString vFiles[2] = { asGameFileName, "english.lang" };
+	for(int i = 0; i < 2; ++i)
+	{
+		if(i == 1 && vFiles[1] == vFiles[0]) break;
+		tString sPath = msBaseLanguageFolder + "amfp2026_" + vFiles[i];
+		if(cPlatform::FileExists(cString::To16Char(sPath)))
+			pResources->AddLanguageFile(sPath, false);
+	}
+}
+
+//-----------------------------------------------------------------------
+
 bool cLuxBase::LoadLanguage(const tString& asName, bool abForceReload)
 {
 	cResources *pResources = mpEngine->GetResources();
@@ -1559,6 +1574,10 @@ bool cLuxBase::LoadLanguage(const tString& asName, bool abForceReload)
 								,msUserResourceDir
 #endif
 								);
+
+	// AMFP-2026: the fork's own UI strings (category AMFP2026), kept out of the binary.
+	// amfp2026_<lang>.lang next to the base files, English filling in missing entries.
+	LoadAmfp2026Language(sGameFileName);
 
     
 	////////////////////////////////////////////

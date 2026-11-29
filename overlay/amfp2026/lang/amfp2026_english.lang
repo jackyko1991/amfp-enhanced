@@ -1,0 +1,10 @@
+<LANGUAGE>
+  <RESOURCES />
+  <CATEGORY Name="AMFP2026">
+    <Entry Name="ScriptedMotion">Scripted camera effects:</Entry>
+    <Entry Name="ScriptedMotionTip">Strength of the screen shake, roll, zoom, blur and trail effects that the story triggers. Lower it if the game makes you feel unwell.</Entry>
+    <Entry Name="ScriptedMotionFull">Full</Entry>
+    <Entry Name="ScriptedMotionReduced">Reduced</Entry>
+    <Entry Name="ScriptedMotionOff">Off</Entry>
+  </CATEGORY>
+</LANGUAGE>

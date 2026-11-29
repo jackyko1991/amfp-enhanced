@@ -270,6 +270,7 @@
     <ClInclude Include="LuxArea_ColorGrading.h" />
     <ClInclude Include="LuxBase.h" />
     <ClInclude Include="LuxGuiAspect.h" />
+    <ClInclude Include="LuxScriptedMotion.h" />
     <ClInclude Include="LuxInitConfigPath.h" />
     <ClInclude Include="LuxMouseLook.h" />
     <ClInclude Include="LuxVideoModeList.h" />

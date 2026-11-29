@@ -180,6 +180,7 @@ public:
 	void InitOver();
 
 	
+	void LoadAmfp2026Language(const tString& asGameFileName); // AMFP-2026
 	bool LoadLanguage(const tString& asName, bool abForceReload=false);
 
 	iLuxUpdateable *AddModule(iLuxUpdateable *apModule, const tString& asContainer);

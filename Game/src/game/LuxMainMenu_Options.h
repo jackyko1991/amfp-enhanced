@@ -142,6 +142,7 @@ private:
 	//cWidgetCheckBox *mpChBShowDeathHints;
 	cWidgetCheckBox *mpChBShowCrosshair;
 	cWidgetComboBox *mpCBFocusIconStyle;
+	cWidgetComboBox *mpCBScriptedMotion; // AMFP-2026
 	
 	// Graphics;
 	cWidgetDummy	*mpDBasicGfxOptions;
