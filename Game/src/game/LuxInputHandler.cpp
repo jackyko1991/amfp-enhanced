@@ -18,6 +18,7 @@
  */
 
 #include "LuxInputHandler.h"
+#include "LuxMouseLook.h"
 
 #include "LuxPlayer.h"
 #include "LuxPlayerState.h"
@@ -1226,9 +1227,12 @@ void cLuxInputHandler::UpdateGamePlayerInput()
 
 	// Mouse
 	cVector2l vMouseRelPos = mpInput->GetMouse()->GetRelPosition();
-	cVector2f vMouseRelPosFloat = cVector2f(vMouseRelPos.x, vMouseRelPos.y)*mfMouseSensitivity*mfPointerSpeed*(mpPlayer->IsAtMaxInfectionLevel() ? mfSensitivityDropAtMaxLevel : 1.0f )*mfEventSensitivityModifier;
-	cVector2l vAbsRel = cMath::RoundToInt(vMouseRelPosFloat);
-	cVector2f vRelPos = cVector2f((float)vAbsRel.x,(float)vAbsRel.y) / (1.7f * mpGraphics->GetLowLevel()->GetScreenSizeFloat().y );
+	float fMouseMul = mfMouseSensitivity*mfPointerSpeed*(mpPlayer->IsAtMaxInfectionLevel() ? mfSensitivityDropAtMaxLevel : 1.0f )*mfEventSensitivityModifier;
+	// AMFP-2026: resolution-independent look speed, no rounding (LuxMouseLook.h).
+	// Main config [Input] FixMouseScale="false" restores the stock behaviour.
+	cVector2f vRelPos;
+	LuxMouseLookDelta(vMouseRelPos.x, vMouseRelPos.y, fMouseMul, mpGraphics->GetLowLevel()->GetScreenSizeFloat().y,
+					  gpBase->mpConfigHandler->mbFixMouseScale, vRelPos.x, vRelPos.y);
 	cVector2f vFinalPos;
 	//Check if position should be smoothed.
 

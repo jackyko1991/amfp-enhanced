@@ -55,6 +55,7 @@ public:
 	bool mbVSync;
 	bool mbAdaptiveVSync;
 	bool mbFixGuiAspect; // AMFP-2026
+	bool mbFixMouseScale; // AMFP-2026
 	int mlTextureQuality;
 	int mlTextureFilter;
 	float mfTextureAnisotropy;

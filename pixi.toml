@@ -20,4 +20,6 @@ build = "cmd /c .\\tools\\build_msvc.cmd"
 test-cpp = "cmd /c .\\tools\\run_cpp_tests.cmd"
 test-rust = "cargo test --workspace"
 lint = "cargo clippy --workspace --all-targets -- -D warnings"
+test-build = "pytest -q tests/build"
 test = { depends-on = ["test-cpp", "test-rust"] }
+check = { depends-on = ["build", "test-build", "test-cpp"] }

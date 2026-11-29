@@ -18,6 +18,7 @@
  */
 
 #include "LuxMainMenu_Options.h"
+#include "LuxVideoModeList.h"
 
 #include "LuxMap.h"
 #include "LuxMapHandler.h"
@@ -1052,35 +1053,8 @@ void cLuxMainMenu_Options::SetInputValues(cResourceVarsObject& aObj)
 			cVector2f vCurrentResf = aObj.GetVarVector2f("Resolution");
 			cVideoMode vCurrentRes = cVideoMode(aObj.GetVarInt("Display"), cVector2l((int)vCurrentResf.x, (int)vCurrentResf.y), -1, -1);
 
-			/////////////////
-			// Remove duplicates
-			for(size_t i=0;i<vVidModes.size();++i)
-			{
-				int lRemove = 0;
-				int lRefreshRate = vVidModes[i].mlRefreshRate;
-
-				//////////////
-				// Move forward until there are no more matches
-				for(size_t j=i+1;j<vVidModes.size();++j)
-				{
-					if(vVidModes[i].mvScreenSize == vVidModes[j].mvScreenSize)
-					{
-						lRemove++;
-						lRefreshRate = cMath::Max(lRefreshRate, vVidModes[i].mlRefreshRate);
-					}
-					else break;
-				}
-
-				//////////////
-				// Remove dupilcates and get the one with the highest refreshrate
-				for(size_t j = i + lRemove; j < vVidModes.size(); j++)
-				{
-					vVidModes[j-lRemove] = vVidModes[j];
-				}
-				vVidModes[i].mlRefreshRate = lRefreshRate;
-
-				while(lRemove--) vVidModes.pop_back();
-			}
+			// AMFP-2026: unit-tested de-duplication (LuxVideoModeList.h)
+			LuxDedupVideoModes(vVidModes);
 
 			mpCBResolution->ClearItems();
 			for(size_t i=0;i<vVidModes.size();++i)

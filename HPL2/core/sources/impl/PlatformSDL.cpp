@@ -121,7 +121,7 @@ namespace hpl {
                                    d,
                                    cVector2l(mode.w, mode.h),
                                    SDL_BITSPERPIXEL(mode.format),
-                                   1
+                                   mode.refresh_rate // AMFP-2026: was hard-coded 1
                                    );
                 uniqVideoModes.insert(vidMode);
             }
