@@ -18,6 +18,7 @@
  */
 
 #include "LuxHintHandler.h"
+#include "LuxPlayer.h" // AMFP-2026: HUD text size
 
 #include "LuxHelpFuncs.h"
 #include "input/Gamepad.h"
@@ -38,7 +39,7 @@ cLuxHintHandler::cLuxHintHandler() : iLuxUpdateable("LuxHintHandler")
 	mpFont = NULL;
 
 	mfYPos = gpBase->mpMenuCfg->GetFloat("Hints","YPos",0);
-	mvFontSize = gpBase->mpMenuCfg->GetVector2f("Hints","FontSize",0);
+	mvBaseFontSize = gpBase->mpMenuCfg->GetVector2f("Hints","FontSize",0);
 
 	mfTextDurationMul = gpBase->mpMenuCfg->GetFloat("Hints","TextDurationMul",0);
 
@@ -184,29 +185,30 @@ void cLuxHintHandler::OnDraw(float afFrameTime)
 
 void cLuxHintHandler::DrawHintText(float afFrameTime, cGuiSet *apGuiSet)
 {
+	const cVector2f vFontSize = mvBaseFontSize * (gpBase->mpPlayer ? gpBase->mpPlayer->GetHudTextScale() : 1.0f); // AMFP-2026
 	if(gpBase->mbPTestActivated) return;
 
 	if(mbActive==false || mfAlpha<=0) return;
 
 	float fX = mHintOscill.val*0.5;
 	cColor hintCol(1,fX,fX, mfAlpha);
-	apGuiSet->DrawFont(mpFont, cVector3f(400,mfYPos,20),mvFontSize,hintCol, eFontAlign_Center, eGuiMaterial_FontNormal,
+	apGuiSet->DrawFont(mpFont, cVector3f(400,mfYPos,20),vFontSize,hintCol, eFontAlign_Center, eGuiMaterial_FontNormal,
 		_W(" %ls"), kTranslate("Hints", "HINT:").c_str());
 
 	tWStringVec vRows;
 	float fMaxWidth = 680;
-	float fStartY = mfYPos + mvFontSize.y + 3.0f;
-	mpFont->GetWordWrapRows(fMaxWidth,15, mvFontSize, msCurrentText, &vRows);
+	float fStartY = mfYPos + vFontSize.y + 3.0f;
+	mpFont->GetWordWrapRows(fMaxWidth,15, vFontSize, msCurrentText, &vRows);
     if(vRows.size()==1)
 	{
-		apGuiSet->DrawFont(mpFont, cVector3f(400,fStartY,20),mvFontSize,cColor(1,mfAlpha), eFontAlign_Center, eGuiMaterial_FontNormal,
+		apGuiSet->DrawFont(mpFont, cVector3f(400,fStartY,20),vFontSize,cColor(1,mfAlpha), eFontAlign_Center, eGuiMaterial_FontNormal,
 							_W(" %ls"), msCurrentText.c_str());
 	}
 	else
 	{
 		for(size_t i=0; i<vRows.size(); ++i)
 		{
-			apGuiSet->DrawFont(mpFont, cVector3f(400-fMaxWidth*0.5f, fStartY + (float)i* (mvFontSize.y+2.0f), 20),mvFontSize,cColor(1,mfAlpha), eFontAlign_Left, eGuiMaterial_FontNormal,
+			apGuiSet->DrawFont(mpFont, cVector3f(400-fMaxWidth*0.5f, fStartY + (float)i* (vFontSize.y+2.0f), 20),vFontSize,cColor(1,mfAlpha), eFontAlign_Left, eGuiMaterial_FontNormal,
 								_W(" %ls"), vRows[i].c_str());
 		}
 	}
@@ -318,6 +320,7 @@ void cLuxHintHandler::UnBlock(const tString &asName)
 #ifdef USE_GAMEPAD
 void cLuxHintHandler::ParseStringForGamepadIcons()
 {
+	const cVector2f vFontSize = mvBaseFontSize * (gpBase->mpPlayer ? gpBase->mpPlayer->GetHudTextScale() : 1.0f); // AMFP-2026
 	mvHintIcons.clear();
 
 	tWString sOutput=_W("");
@@ -385,8 +388,8 @@ void cLuxHintHandler::ParseStringForGamepadIcons()
 		// Get the correct size and position for each icon
 		tWStringVec vRows;
 		float fMaxWidth = 680;
-		float fStartY = mfYPos + mvFontSize.y + 3.0f;
-		mpFont->GetWordWrapRows(fMaxWidth,15, mvFontSize, msCurrentText, &vRows);
+		float fStartY = mfYPos + vFontSize.y + 3.0f;
+		mpFont->GetWordWrapRows(fMaxWidth,15, vFontSize, msCurrentText, &vRows);
 		wchar_t sRowText[1024];
 
 		for(size_t i=0; i<vRows.size(); ++i)
@@ -401,11 +404,11 @@ void cLuxHintHandler::ParseStringForGamepadIcons()
 			if(vRows.size()==1)
 			{
 				vPos = cVector3f(400,fStartY,20);
-				vPos.x -= mpFont->GetLength(mvFontSize, sRowText)/2;
+				vPos.x -= mpFont->GetLength(vFontSize, sRowText)/2;
 			}
 			else
 			{
-				vPos = cVector3f(400-fMaxWidth*0.5f, fStartY + (float)i* (mvFontSize.y+2.0f), 20);
+				vPos = cVector3f(400-fMaxWidth*0.5f, fStartY + (float)i* (vFontSize.y+2.0f), 20);
 			}
 
 			//////////////////////////////////////////////////////
@@ -429,8 +432,8 @@ void cLuxHintHandler::ParseStringForGamepadIcons()
 
 				if(pGlyph)
 				{
-					cVector2f vSize(pGlyph->mvSize * mvFontSize);
-					vPos.x += pGlyph->mfAdvance*mvFontSize.x; 
+					cVector2f vSize(pGlyph->mvSize * vFontSize);
+					vPos.x += pGlyph->mfAdvance*vFontSize.x; 
 				}
 
 				if(lPosition == mvHintIcons[lIconIdx].mlCharacterPosition)
@@ -442,7 +445,7 @@ void cLuxHintHandler::ParseStringForGamepadIcons()
 					// Set the size and aspect ratio
 					mvHintIcons[lIconIdx].mvSize = mvHintIcons[lIconIdx].mpGuiIcon->GetImageSize();
 					mvHintIcons[lIconIdx].mvSize /= mvHintIcons[lIconIdx].mvSize.y;
-					mvHintIcons[lIconIdx].mvSize *= mvFontSize;
+					mvHintIcons[lIconIdx].mvSize *= vFontSize;
 
 					if(++lIconIdx == mvHintIcons.size())
 					{

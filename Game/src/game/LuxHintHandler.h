@@ -82,7 +82,7 @@ private:
 	iFontData *mpFont;
 
 	float mfYPos;
-	cVector2f mvFontSize;
+	cVector2f mvBaseFontSize; // AMFP-2026: menu.cfg; drawn times the HUD text size
 
 	float mfTextDurationMul;
 	

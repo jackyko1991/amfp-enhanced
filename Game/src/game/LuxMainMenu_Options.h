@@ -155,6 +155,7 @@ private:
 	cWidgetCheckBox *mpChBReduceHeadBob;
 	cWidgetCheckBox *mpChBJournalToast; // AMFP-2026: brief new hint / note rows
 	cWidgetCheckBox *mpChBObjectiveReminder; // AMFP-2026: LuxGuidance.h
+	cWidgetComboBox *mpCBHudTextSize; // AMFP-2026: LuxPresets.h
 	cWidgetCheckBox *mpChBStuckNudge;
 	// AMFP-2026: gamepad column in the Input tab
 	cWidgetComboBox *mpCBPadLayout;

@@ -25,6 +25,7 @@
 #include "LuxBase.h"
 #include "LuxJournalToast.h"
 #include "LuxGuidance.h"
+#include "LuxPresets.h"
 
 //----------------------------------------------
 
@@ -297,6 +298,9 @@ public:
 	void SetObjectiveReminder(bool abX) { mbObjectiveReminder = abX; }
 	bool GetStuckNudge() { return mbStuckNudge; }
 	void SetStuckNudge(bool abX) { mbStuckNudge = abX; }
+	int GetHudTextSize() { return mlHudTextSize; }
+	void SetHudTextSize(int alX) { mlHudTextSize = alX; }
+	float GetHudTextScale() { return LuxHudTextScale(mlHudTextSize); } // AMFP-2026: LuxPresets.h
 	void SetScriptedMotion(int alX) { mlScriptedMotion = alX; }
 	float GetScriptedMotionScale();
 	void SetFocusIconStyle(eLuxFocusIconStyle aX) { mFocusIconStyle = aX; }
@@ -470,6 +474,7 @@ private:
 	cLuxJournalToast mJournalToast;
 	bool mbObjectiveReminder;
 	bool mbStuckNudge;
+	int mlHudTextSize;
 	cLuxStuckTimer mStuckTimer;
 	float mfObjectiveTime;
 	bool mbObjectiveIsNudge;

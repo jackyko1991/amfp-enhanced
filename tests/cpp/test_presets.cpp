@@ -56,6 +56,13 @@ int main()
 	c = m; c.mbStuckNudge = false;
 	Expect("nudge off makes custom", LuxDetectPreset(c) == eLuxPreset_Custom);
 
+	// HUD text size: Normal (as shipped) under Original, Large under Modern; scale factors.
+	Expect("hud text sizes", o.mlHudTextSize == eLuxHudText_Normal && m.mlHudTextSize == eLuxHudText_Large);
+	Expect("scales", LuxHudTextScale(eLuxHudText_Normal) == 1.0f && LuxHudTextScale(eLuxHudText_Large) == 1.2f
+		&& LuxHudTextScale(eLuxHudText_Larger) == 1.4f && LuxHudTextScale(99) == 1.0f && LuxHudTextScale(-1) == 1.0f);
+	c = m; c.mlHudTextSize = eLuxHudText_Larger;
+	Expect("text size change makes custom", LuxDetectPreset(c) == eLuxPreset_Custom);
+
 	// New players start on Modern.
 	Expect("default is modern", kLuxDefaultPreset == eLuxPreset_Modern);
 

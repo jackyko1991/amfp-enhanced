@@ -396,6 +396,13 @@ void cLuxMainMenu_Options::Add2026Options(cWidgetTab* apTab)
 	mpCBPreset->AddItem(kTranslate("AMFP2026", "PresetModern"));
 	mpCBPreset->AddItem(kTranslate("AMFP2026", "PresetCustom"));
 	mpCBPreset->AddCallback(eGuiMessage_SelectionChange, this, kGuiCallback(Preset_OnChange));
+	// HUD text size, on the preset row (hints, control prompts, objective line)
+	cWidgetLabel* pSizeLabel = mpGuiSet->CreateWidgetLabel(vPos + cVector3f(pLabel->GetSize().x + 5 + 160, 0, 0), -1, kTranslate("AMFP2026","HudTextSize"), apTab);
+	mpCBHudTextSize = mpGuiSet->CreateWidgetComboBox(pSizeLabel->GetLocalPosition() + cVector3f(pSizeLabel->GetSize().x + 5,-2,0), cVector2f(110,25), _W(""), apTab);
+	SetUpInput(pSizeLabel, mpCBHudTextSize, false, kTranslate("AMFP2026", "HudTextSizeTip"));
+	mpCBHudTextSize->AddItem(kTranslate("AMFP2026", "HudTextNormal"));
+	mpCBHudTextSize->AddItem(kTranslate("AMFP2026", "HudTextLarge"));
+	mpCBHudTextSize->AddItem(kTranslate("AMFP2026", "HudTextLarger"));
 	vPos.y += mpCBPreset->GetSize().y + fRow + 6;
 
 	pLabel = mpGuiSet->CreateWidgetLabel(vPos, -1, kTranslate("AMFP2026","ScriptedMotion"), apTab);
@@ -419,6 +426,9 @@ void cLuxMainMenu_Options::Add2026Options(cWidgetTab* apTab)
 	}
 
 	// Navigation, top to bottom
+	mpCBPreset->SetFocusNavigation(eUIArrow_Right, mpCBHudTextSize);
+	mpCBHudTextSize->SetFocusNavigation(eUIArrow_Left, mpCBPreset);
+	mpCBHudTextSize->SetFocusNavigation(eUIArrow_Down, mpCBScriptedMotion);
 	iWidget* vOrder[] = { mpCBPreset, mpCBScriptedMotion, mpChBReduceHeadBob, mpChBShowControlsHud, mpChBJournalToast,
 						  mpChBObjectiveReminder, mpChBStuckNudge, mpChBFixMouseScale,
 						  mpChBReadableLoadingText, mpChBFixGuiAspect, mpChBSmoothShadows, mpChBHDShadows };
@@ -446,6 +456,7 @@ cLuxPresetValues cLuxMainMenu_Options::GetCurrentPresetValues()
 	v.mbJournalToast = mpChBJournalToast->IsChecked();
 	v.mbObjectiveReminder = mpChBObjectiveReminder->IsChecked();
 	v.mbStuckNudge = mpChBStuckNudge->IsChecked();
+	v.mlHudTextSize = mpCBHudTextSize->GetSelectedItem();
 	v.mbPadLookAccel = mpChBPadLookAccel ? mpChBPadLookAccel->IsChecked() : true;
 	v.mlScriptedMotion = mpCBScriptedMotion->GetSelectedItem();
 	if(mpCBTextureFilter) v.mlTextureFilter = mpCBTextureFilter->GetSelectedItem();
@@ -472,6 +483,7 @@ void cLuxMainMenu_Options::ApplyPreset(int alPreset)
 	mpChBJournalToast->SetChecked(v.mbJournalToast, true);
 	mpChBObjectiveReminder->SetChecked(v.mbObjectiveReminder, true);
 	mpChBStuckNudge->SetChecked(v.mbStuckNudge, true);
+	mpCBHudTextSize->SetSelectedItem(v.mlHudTextSize, false, true);
 	if(mpChBPadLookAccel) mpChBPadLookAccel->SetChecked(v.mbPadLookAccel, true);
 	mpCBScriptedMotion->SetSelectedItem(v.mlScriptedMotion, false, true);
 	if(mpCBTextureFilter) mpCBTextureFilter->SetSelectedItem(v.mlTextureFilter, false, true);
@@ -1228,6 +1240,7 @@ void cLuxMainMenu_Options::SetInputValues(cResourceVarsObject& aObj)
 		mpChBJournalToast->SetChecked(aObj.GetVarBool("JournalToast"), false);
 		mpChBObjectiveReminder->SetChecked(aObj.GetVarBool("ObjectiveReminder"), false);
 		mpChBStuckNudge->SetChecked(aObj.GetVarBool("StuckNudge"), false);
+		mpCBHudTextSize->SetSelectedItem(aObj.GetVarInt("HudTextSize"), false, false);
 		mpChBFixGuiAspect->SetChecked(aObj.GetVarBool("FixGuiAspect"), false);
 		mpChBFixMouseScale->SetChecked(aObj.GetVarBool("FixMouseScale"), false);
 		mpChBReadableLoadingText->SetChecked(aObj.GetVarBool("ReadableLoadingText"), false);
@@ -1578,6 +1591,7 @@ void cLuxMainMenu_Options::ApplyChanges()
 		gpBase->mpPlayer->SetShowJournalToast(mpChBJournalToast->IsChecked());
 		gpBase->mpPlayer->SetObjectiveReminder(mpChBObjectiveReminder->IsChecked());
 		gpBase->mpPlayer->SetStuckNudge(mpChBStuckNudge->IsChecked());
+		gpBase->mpPlayer->SetHudTextSize(mpCBHudTextSize->GetSelectedItem());
 		cLuxConfigHandler *pCfg = gpBase->mpConfigHandler;
 		pCfg->mbFixGuiAspect = mpChBFixGuiAspect->IsChecked();
 		pCfg->mbFixMouseScale = mpChBFixMouseScale->IsChecked();
@@ -1903,6 +1917,7 @@ void cLuxMainMenu_Options::DumpInitialValues(cResourceVarsObject &aObj)
 		aObj.AddVarBool("JournalToast", gpBase->mpPlayer->GetShowJournalToast());
 		aObj.AddVarBool("ObjectiveReminder", gpBase->mpPlayer->GetObjectiveReminder());
 		aObj.AddVarBool("StuckNudge", gpBase->mpPlayer->GetStuckNudge());
+		aObj.AddVarInt("HudTextSize", gpBase->mpPlayer->GetHudTextSize());
 		aObj.AddVarBool("FixGuiAspect", gpBase->mpConfigHandler->mbFixGuiAspect);
 		aObj.AddVarBool("FixMouseScale", gpBase->mpConfigHandler->mbFixMouseScale);
 		aObj.AddVarBool("ReadableLoadingText", gpBase->mpConfigHandler->mbReadableLoadingText);
@@ -2013,6 +2028,7 @@ void cLuxMainMenu_Options::DumpCurrentValues(cResourceVarsObject &aObj)
 		aObj.AddVarBool("JournalToast",	mpChBJournalToast->IsChecked());
 		aObj.AddVarBool("ObjectiveReminder",	mpChBObjectiveReminder->IsChecked());
 		aObj.AddVarBool("StuckNudge",	mpChBStuckNudge->IsChecked());
+		aObj.AddVarInt("HudTextSize",	mpCBHudTextSize->GetSelectedItem());
 		aObj.AddVarBool("FixGuiAspect",	mpChBFixGuiAspect->IsChecked());
 		aObj.AddVarBool("FixMouseScale",	mpChBFixMouseScale->IsChecked());
 		aObj.AddVarBool("ReadableLoadingText",	mpChBReadableLoadingText->IsChecked());

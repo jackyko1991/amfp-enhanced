@@ -4,6 +4,11 @@
     <Entry Name="OptionsTab">Enhanced</Entry>
     <Entry Name="Preset">Preset:</Entry>
     <Entry Name="PresetTip">Original: the game as shipped. Modern: all fixes on. Any single change makes it Custom.</Entry>
+    <Entry Name="HudTextSize">Text:</Entry>
+    <Entry Name="HudTextSizeTip">Size of hints, control prompts and the objective line. Subtitles keep their size.</Entry>
+    <Entry Name="HudTextNormal">Normal</Entry>
+    <Entry Name="HudTextLarge">Large</Entry>
+    <Entry Name="HudTextLarger">Larger</Entry>
     <Entry Name="PresetOriginal">Original</Entry>
     <Entry Name="PresetModern">Modern</Entry>
     <Entry Name="PresetCustom">Custom</Entry>
