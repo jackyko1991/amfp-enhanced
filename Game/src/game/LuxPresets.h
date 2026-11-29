@@ -1,0 +1,83 @@
+/*
+ * AMFP-2026: Original / Modern presets for the 2026 options tab. Pure data, unit tested in
+ * tests/cpp/test_presets.cpp. The preset box only reflects the current values: picking a preset
+ * fills them in, changing any one of them afterwards shows Custom.
+ */
+#ifndef LUX_PRESETS_H
+#define LUX_PRESETS_H
+
+#include "LuxScriptedMotion.h"
+
+enum eLuxPreset
+{
+	eLuxPreset_Original,
+	eLuxPreset_Modern,
+	eLuxPreset_Custom,
+	eLuxPreset_LastEnum
+};
+
+// New players start on Modern (user decision).
+static const int kLuxDefaultPreset = eLuxPreset_Modern;
+
+struct cLuxPresetValues
+{
+	bool mbFixGuiAspect;
+	bool mbFixMouseScale;
+	bool mbReadableLoadingText;
+	bool mbSmoothShadows;
+	bool mbHDShadows;
+	bool mbControlsHud;
+	bool mbReduceHeadBob;
+	bool mbSmoothMouse;
+	int mlScriptedMotion;
+	int mlTextureFilter;
+	float mfAnisotropy;
+	int mlShadowQuality;
+	int mlParallaxQuality;
+	int mlSSAOSamples;
+};
+
+inline cLuxPresetValues LuxPresetValues(int alPreset)
+{
+	cLuxPresetValues v;
+	bool bModern = alPreset == eLuxPreset_Modern;
+	// Fixes and comfort: all on for Modern, stock for Original.
+	v.mbFixGuiAspect = bModern;
+	v.mbFixMouseScale = bModern;
+	v.mbReadableLoadingText = bModern;
+	v.mbSmoothShadows = bModern;
+	v.mbHDShadows = bModern;
+	v.mbControlsHud = bModern;
+	v.mbReduceHeadBob = bModern;
+	v.mbSmoothMouse = !bModern;  // stock smoothing lags the camera
+	v.mlScriptedMotion = bModern ? eLuxScriptedMotion_Reduced : eLuxScriptedMotion_Full;
+	// Graphics: stock defaults (LuxConfigHandler fallbacks) vs. the 2026 batch.
+	v.mlTextureFilter = bModern ? 2 : 1;           // trilinear : bilinear
+	v.mfAnisotropy = bModern ? 16.0f : 1.0f;
+	v.mlShadowQuality = bModern ? 2 : 1;           // high : medium
+	v.mlParallaxQuality = bModern ? 1 : 0;         // relief : simple
+	v.mlSSAOSamples = bModern ? 16 : 8;
+	return v;
+}
+
+inline bool LuxPresetMatches(const cLuxPresetValues& a, const cLuxPresetValues& p, float afMaxAnisotropy)
+{
+	float fWantAniso = p.mfAnisotropy < afMaxAnisotropy ? p.mfAnisotropy : afMaxAnisotropy;
+	return a.mbFixGuiAspect == p.mbFixGuiAspect && a.mbFixMouseScale == p.mbFixMouseScale
+		&& a.mbReadableLoadingText == p.mbReadableLoadingText && a.mbSmoothShadows == p.mbSmoothShadows
+		&& a.mbHDShadows == p.mbHDShadows && a.mbControlsHud == p.mbControlsHud
+		&& a.mbReduceHeadBob == p.mbReduceHeadBob && a.mbSmoothMouse == p.mbSmoothMouse
+		&& a.mlScriptedMotion == p.mlScriptedMotion && a.mlTextureFilter == p.mlTextureFilter
+		&& a.mfAnisotropy == fWantAniso && a.mlShadowQuality == p.mlShadowQuality
+		&& a.mlParallaxQuality == p.mlParallaxQuality && a.mlSSAOSamples == p.mlSSAOSamples;
+}
+
+/** afMaxAnisotropy: the highest anisotropy this GPU offers (Modern asks for 16x). */
+inline int LuxDetectPreset(const cLuxPresetValues& aV, float afMaxAnisotropy = 16.0f)
+{
+	if(LuxPresetMatches(aV, LuxPresetValues(eLuxPreset_Modern), afMaxAnisotropy)) return eLuxPreset_Modern;
+	if(LuxPresetMatches(aV, LuxPresetValues(eLuxPreset_Original), afMaxAnisotropy)) return eLuxPreset_Original;
+	return eLuxPreset_Custom;
+}
+
+#endif

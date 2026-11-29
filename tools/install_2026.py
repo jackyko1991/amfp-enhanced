@@ -53,6 +53,8 @@ def make_main_init(text: str, save_folder: str = SAVE_FOLDER) -> str:
         ("MainSaveFolder", save_folder),
     ]:
         text = _set_cfg_value(text, key, value)
+    if re.search(r"DefaultUserSettings\s*=", text):
+        text = _set_cfg_value(text, "DefaultUserSettings", f"{DIR}/default_user_settings.cfg")
     return text
 
 
@@ -95,6 +97,18 @@ def patch_default_main_settings(text: str) -> str:
     return text
 
 
+USER_DEFAULTS = [  # Modern preset for new profiles (LuxPresets.h)
+    ("Input", "SmoothMouse", "false"), ("Game", "ScriptedMotion", "Reduced"),
+    ("Game", "ShowControlsHud", "true"), ("Game", "ReduceHeadBob", "true"),
+]
+
+
+def patch_default_user_settings(text: str) -> str:
+    for element, attr, value in USER_DEFAULTS:
+        text = _set_attr(text, element, attr, value)
+    return text
+
+
 def make_resources(text: str) -> str:
     line = '  <Directory Path="/amfp2026/override" AddSubDirs="true" />\n'
     i = text.index("<Resources>") + len("<Resources>")
@@ -118,6 +132,8 @@ def _planned(game: Path, payload: Path, save_folder: str = SAVE_FOLDER) -> dict[
         f"{DIR}/default_user_keys_sdl2.cfg": enc(patch_user_keys(read(cfg / "default_user_keys_sdl2.cfg"))),
         f"{DIR}/default_main_settings_sdl2.cfg": enc(patch_default_main_settings(read(cfg / "default_main_settings_sdl2.cfg"))),
     }
+    if (cfg / "default_user_settings.cfg").is_file():
+        files[f"{DIR}/default_user_settings.cfg"] = enc(patch_default_user_settings(read(cfg / "default_user_settings.cfg")))
     # Files another mod put into config/ (e.g. the TC mod's stock build) are not stock; that
     # mod's own 2026 build installs its versions into amfp2026/.
     foreign = set()

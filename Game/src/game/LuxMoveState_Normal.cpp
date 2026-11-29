@@ -609,6 +609,9 @@ void cLuxMoveState_Normal::UpdateHeadBob(float afTimeStep)
 		mvBobMaxGoal =0;
 	}
 
+	// AMFP-2026: "Reduce head bob" (Modern preset) keeps 30 % of the bob.
+	if(mpPlayer->GetReduceHeadBob()) mvBobMaxGoal *= 0.3f;
+
     float exhaustion_factor = mpPlayer->GetExhaustionFactor();
 	mvBobMaxGoal *=  ( 1.0f - exhaustion_factor ) + exhaustion_factor * mfExhaustionBobMultiplier;
 	

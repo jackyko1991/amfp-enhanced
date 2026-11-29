@@ -18,6 +18,7 @@
  */
 
 #include "LuxMainMenu_Options.h"
+#include "LuxPresets.h"
 #include "LuxVideoModeList.h"
 
 #include "LuxMap.h"
@@ -128,6 +129,8 @@ cLuxMainMenu_Options::cLuxMainMenu_Options(cGuiSet *apGuiSet, cGuiSkin *apGuiSki
 	mfVolumeMax = 1.0f;
 
 	mbSettingInitialValues = false;
+	mbApplyingPreset = false;
+	mpCBPreset = NULL;
 
 	mbKeyConfigOpen = false;
 }
@@ -230,6 +233,7 @@ void cLuxMainMenu_Options::CreateMainGui()
 	mpTabInput = pTabFrame->AddTab(kTranslate("MainMenu","OptionsInput"));
 	mpTabSound = pTabFrame->AddTab(kTranslate("MainMenu","OptionsSound"));
 #endif
+	mpTab2026 = pTabFrame->AddTab(kTranslate("AMFP2026","OptionsTab")); // AMFP-2026
 
 #if USE_GAMEPAD
 	///////////////////
@@ -260,6 +264,7 @@ void cLuxMainMenu_Options::CreateMainGui()
 #ifndef USE_ONLIVE
 	AddGraphicsOptions(mpTabGraphics);
 	AddSoundOptions(mpTabSound);
+	Add2026Options(mpTab2026);
 #endif
 	AddGameOptions(mpTabGame);
 	AddInputOptions(mpTabInput);
@@ -331,20 +336,6 @@ void cLuxMainMenu_Options::AddGameOptions(cWidgetTab* apTab)
 	mpCBFocusIconStyle->AddItem(kTranslate("OptionsMenu", "FocusIconStyleSimple"));
 	vPos.y += pLabel->GetSize().y + 15;
 
-	///////////////////////////////////////////////
-	// AMFP-2026: Scripted camera effects (motion sickness) Combobox
-	pLabel = mpGuiSet->CreateWidgetLabel(vPos, -1, kTranslate("AMFP2026","ScriptedMotion"), apTab);
-	mpCBScriptedMotion = mpGuiSet->CreateWidgetComboBox(vPos + cVector3f(pLabel->GetSize().x + 5,-2,0), cVector2f(150, 25), _W(""), apTab);
-	SetUpInput(pLabel, mpCBScriptedMotion, false, kTranslate("AMFP2026", "ScriptedMotionTip"));
-	mpCBScriptedMotion->AddItem(kTranslate("AMFP2026", "ScriptedMotionFull"));
-	mpCBScriptedMotion->AddItem(kTranslate("AMFP2026", "ScriptedMotionReduced"));
-	mpCBScriptedMotion->AddItem(kTranslate("AMFP2026", "ScriptedMotionOff"));
-	vPos.y += pLabel->GetSize().y + 15;
-
-	// AMFP-2026: control hints Checkbox
-	mpChBShowControlsHud = mpGuiSet->CreateWidgetCheckBox(vPos, 0, kTranslate("AMFP2026", "ShowControlsHud"), apTab);
-	SetUpInput(NULL, mpChBShowControlsHud, false, kTranslate("AMFP2026", "ShowControlsHudTip"));
-	vPos.y += mpChBShowControlsHud->GetSize().y + 15;
 
 	// Populate languages
 	PopulateLanguageList();
@@ -362,11 +353,9 @@ void cLuxMainMenu_Options::AddGameOptions(cWidgetTab* apTab)
 	//mpChBShowDeathHints->SetFocusNavigation(eUIArrow_Down, mpChBShowCrosshair);
 	mpChBShowCrosshair->SetFocusNavigation(eUIArrow_Down, mpCBFocusIconStyle);
 
-	mpCBFocusIconStyle->SetFocusNavigation(eUIArrow_Down, mpCBScriptedMotion);
-	mpCBScriptedMotion->SetFocusNavigation(eUIArrow_Down, mpChBShowControlsHud);
-	mpChBShowControlsHud->SetFocusNavigation(eUIArrow_Down, mpBOK);
+	mpCBFocusIconStyle->SetFocusNavigation(eUIArrow_Down, mpBOK);
 
-	pLastWidget = mpChBShowControlsHud;
+	pLastWidget = mpCBFocusIconStyle;
 
 	apTab->SetUserData(pLastWidget);
 	apTab->GetTabLabel()->SetUserData(mpCBLanguage);
@@ -378,9 +367,122 @@ void cLuxMainMenu_Options::AddGameOptions(cWidgetTab* apTab)
 	//mpChBShowDeathHints->SetFocusNavigation(eUIArrow_Up, mpChBShowHints);
 	mpChBShowCrosshair->SetFocusNavigation(eUIArrow_Up, mpChBShowHints);
 	mpCBFocusIconStyle->SetFocusNavigation(eUIArrow_Up, mpChBShowCrosshair);
-	mpCBScriptedMotion->SetFocusNavigation(eUIArrow_Up, mpCBFocusIconStyle);
-	mpChBShowControlsHud->SetFocusNavigation(eUIArrow_Up, mpCBScriptedMotion);
 }
+
+//-----------------------------------------------------------------------
+
+// AMFP-2026: Original / Modern presets (LuxPresets.h). The preset box only shows which preset
+// the current values match; picking one fills them in, any single change shows Custom.
+void cLuxMainMenu_Options::Add2026Options(cWidgetTab* apTab)
+{
+	float fBorderSize = 15;
+	cVector3f vPos(fBorderSize, 6 + fBorderSize + 10, 0.1f);
+	float fRow = 15;
+
+	cWidgetLabel* pLabel = mpGuiSet->CreateWidgetLabel(vPos, -1, kTranslate("AMFP2026","Preset"), apTab);
+	mpCBPreset = mpGuiSet->CreateWidgetComboBox(vPos + cVector3f(pLabel->GetSize().x + 5,-2,0), cVector2f(150,25), _W(""), apTab);
+	SetUpInput(pLabel, mpCBPreset, false, kTranslate("AMFP2026", "PresetTip"));
+	mpCBPreset->AddItem(kTranslate("AMFP2026", "PresetOriginal"));
+	mpCBPreset->AddItem(kTranslate("AMFP2026", "PresetModern"));
+	mpCBPreset->AddItem(kTranslate("AMFP2026", "PresetCustom"));
+	mpCBPreset->AddCallback(eGuiMessage_SelectionChange, this, kGuiCallback(Preset_OnChange));
+	vPos.y += mpCBPreset->GetSize().y + fRow + 6;
+
+	pLabel = mpGuiSet->CreateWidgetLabel(vPos, -1, kTranslate("AMFP2026","ScriptedMotion"), apTab);
+	mpCBScriptedMotion = mpGuiSet->CreateWidgetComboBox(vPos + cVector3f(pLabel->GetSize().x + 5,-2,0), cVector2f(150, 25), _W(""), apTab);
+	SetUpInput(pLabel, mpCBScriptedMotion, false, kTranslate("AMFP2026", "ScriptedMotionTip"));
+	mpCBScriptedMotion->AddItem(kTranslate("AMFP2026", "ScriptedMotionFull"));
+	mpCBScriptedMotion->AddItem(kTranslate("AMFP2026", "ScriptedMotionReduced"));
+	mpCBScriptedMotion->AddItem(kTranslate("AMFP2026", "ScriptedMotionOff"));
+	vPos.y += mpCBScriptedMotion->GetSize().y + fRow;
+
+	cWidgetCheckBox** vBoxes[] = { &mpChBReduceHeadBob, &mpChBShowControlsHud, &mpChBFixMouseScale, &mpChBReadableLoadingText,
+								   &mpChBFixGuiAspect, &mpChBSmoothShadows, &mpChBHDShadows };
+	const char* vKeys[] = { "ReduceHeadBob", "ShowControlsHud", "FixMouseScale", "ReadableLoadingText",
+							"FixGuiAspect", "SmoothShadows", "HDShadows" };
+	bool vRestart[] = { false, false, false, false, true, true, true };
+	for(int i = 0; i < 7; ++i)
+	{
+		*vBoxes[i] = mpGuiSet->CreateWidgetCheckBox(vPos, 0, kTranslate("AMFP2026", vKeys[i]), apTab);
+		SetUpInput(NULL, *vBoxes[i], vRestart[i], kTranslate("AMFP2026", tString(vKeys[i]) + "Tip"));
+		vPos.y += (*vBoxes[i])->GetSize().y + fRow;
+	}
+
+	// Navigation, top to bottom
+	iWidget* vOrder[] = { mpCBPreset, mpCBScriptedMotion, mpChBReduceHeadBob, mpChBShowControlsHud, mpChBFixMouseScale,
+						  mpChBReadableLoadingText, mpChBFixGuiAspect, mpChBSmoothShadows, mpChBHDShadows };
+	const int lNum = 9;
+	for(int i = 0; i < lNum; ++i)
+	{
+		vOrder[i]->SetFocusNavigation(eUIArrow_Down, i + 1 < lNum ? vOrder[i + 1] : (iWidget*)mpBOK);
+		if(i > 0) vOrder[i]->SetFocusNavigation(eUIArrow_Up, vOrder[i - 1]);
+	}
+	apTab->SetUserData(vOrder[lNum - 1]);
+	apTab->GetTabLabel()->SetUserData(mpCBPreset);
+}
+
+cLuxPresetValues cLuxMainMenu_Options::GetCurrentPresetValues()
+{
+	cLuxPresetValues v = LuxPresetValues(eLuxPreset_Original);
+	v.mbFixGuiAspect = mpChBFixGuiAspect->IsChecked();
+	v.mbFixMouseScale = mpChBFixMouseScale->IsChecked();
+	v.mbReadableLoadingText = mpChBReadableLoadingText->IsChecked();
+	v.mbSmoothShadows = mpChBSmoothShadows->IsChecked();
+	v.mbHDShadows = mpChBHDShadows->IsChecked();
+	v.mbControlsHud = mpChBShowControlsHud->IsChecked();
+	v.mbReduceHeadBob = mpChBReduceHeadBob->IsChecked();
+	v.mbSmoothMouse = mpChBSmoothMouse->IsChecked();
+	v.mlScriptedMotion = mpCBScriptedMotion->GetSelectedItem();
+	if(mpCBTextureFilter) v.mlTextureFilter = mpCBTextureFilter->GetSelectedItem();
+	if(mpCBAnisotropy) v.mfAnisotropy = GetAnisotropyFromIndex(mpCBAnisotropy->GetSelectedItem());
+	if(mpCBShadowQuality) v.mlShadowQuality = mpCBShadowQuality->GetSelectedItem();
+	if(mpCBParallaxQuality) v.mlParallaxQuality = mpCBParallaxQuality->GetSelectedItem();
+	if(mpCBSSAOSamples) v.mlSSAOSamples = GetSSAOSamplesFromIndex(mpCBSSAOSamples->GetSelectedItem());
+	return v;
+}
+
+void cLuxMainMenu_Options::ApplyPreset(int alPreset)
+{
+	if(alPreset != eLuxPreset_Original && alPreset != eLuxPreset_Modern) return;
+	cLuxPresetValues v = LuxPresetValues(alPreset);
+	mbApplyingPreset = true;
+	mpChBFixGuiAspect->SetChecked(v.mbFixGuiAspect, true);
+	mpChBFixMouseScale->SetChecked(v.mbFixMouseScale, true);
+	mpChBReadableLoadingText->SetChecked(v.mbReadableLoadingText, true);
+	mpChBSmoothShadows->SetChecked(v.mbSmoothShadows, true);
+	mpChBHDShadows->SetChecked(v.mbHDShadows, true);
+	mpChBShowControlsHud->SetChecked(v.mbControlsHud, true);
+	mpChBReduceHeadBob->SetChecked(v.mbReduceHeadBob, true);
+	mpChBSmoothMouse->SetChecked(v.mbSmoothMouse, true);
+	mpCBScriptedMotion->SetSelectedItem(v.mlScriptedMotion, false, true);
+	if(mpCBTextureFilter) mpCBTextureFilter->SetSelectedItem(v.mlTextureFilter, false, true);
+	if(mpCBAnisotropy)
+	{
+		int lIdx = GetIndexFromAnisotropy(v.mfAnisotropy);
+		if(lIdx > mpCBAnisotropy->GetItemNum() - 1) lIdx = mpCBAnisotropy->GetItemNum() - 1;
+		mpCBAnisotropy->SetSelectedItem(lIdx, false, true);
+	}
+	if(mpCBShadowQuality) mpCBShadowQuality->SetSelectedItem(v.mlShadowQuality, false, true);
+	if(mpCBParallaxQuality) mpCBParallaxQuality->SetSelectedItem(v.mlParallaxQuality, false, true);
+	if(mpCBSSAOSamples) mpCBSSAOSamples->SetSelectedItem(GetIndexFromSSAOSamples(v.mlSSAOSamples), false, true);
+	mbApplyingPreset = false;
+	UpdatePresetBox();
+}
+
+void cLuxMainMenu_Options::UpdatePresetBox()
+{
+	if(mpCBPreset == NULL) return;
+	float fMaxAniso = mpCBAnisotropy ? GetAnisotropyFromIndex(mpCBAnisotropy->GetItemNum() - 1) : 16.0f;
+	mpCBPreset->SetSelectedItem(LuxDetectPreset(GetCurrentPresetValues(), fMaxAniso), false, false);
+}
+
+bool cLuxMainMenu_Options::Preset_OnChange(iWidget* apWidget, const cGuiMessageData& aData)
+{
+	if(mbSettingInitialValues || mbApplyingPreset) return true;
+	ApplyPreset(mpCBPreset->GetSelectedItem());
+	return true;
+}
+kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_Options, Preset_OnChange);
 
 //-----------------------------------------------------------------------
 
@@ -1044,6 +1146,12 @@ void cLuxMainMenu_Options::SetInputValues(cResourceVarsObject& aObj)
 		if(mpCBScriptedMotion->GetSelectedItem()==-1)
 			mpCBScriptedMotion->SetSelectedItem(0, false, true);
 		mpChBShowControlsHud->SetChecked(aObj.GetVarBool("ShowControlsHud"), false);
+		mpChBReduceHeadBob->SetChecked(aObj.GetVarBool("ReduceHeadBob"), false);
+		mpChBFixGuiAspect->SetChecked(aObj.GetVarBool("FixGuiAspect"), false);
+		mpChBFixMouseScale->SetChecked(aObj.GetVarBool("FixMouseScale"), false);
+		mpChBReadableLoadingText->SetChecked(aObj.GetVarBool("ReadableLoadingText"), false);
+		mpChBSmoothShadows->SetChecked(aObj.GetVarBool("SmoothShadows"), false);
+		mpChBHDShadows->SetChecked(aObj.GetVarBool("HDShadows"), false);
 
 		// Language
 		{
@@ -1294,6 +1402,7 @@ void cLuxMainMenu_Options::SetInputValues(cResourceVarsObject& aObj)
 #endif
 
 	mbSettingInitialValues = false;
+	UpdatePresetBox(); // AMFP-2026
 }
 
 //-----------------------------------------------------------------------
@@ -1376,6 +1485,13 @@ void cLuxMainMenu_Options::ApplyChanges()
 		gpBase->mpPlayer->SetFocusIconStyle((eLuxFocusIconStyle)mpCBFocusIconStyle->GetSelectedItem());
 		gpBase->mpPlayer->SetScriptedMotion(mpCBScriptedMotion->GetSelectedItem());
 		gpBase->mpPlayer->SetShowControlsHud(mpChBShowControlsHud->IsChecked());
+		gpBase->mpPlayer->SetReduceHeadBob(mpChBReduceHeadBob->IsChecked());
+		cLuxConfigHandler *pCfg = gpBase->mpConfigHandler;
+		pCfg->mbFixGuiAspect = mpChBFixGuiAspect->IsChecked();
+		pCfg->mbFixMouseScale = mpChBFixMouseScale->IsChecked();
+		pCfg->mbReadableLoadingText = mpChBReadableLoadingText->IsChecked();
+		pCfg->mbSmoothShadows = mpChBSmoothShadows->IsChecked();
+		pCfg->mbHDShadows = mpChBHDShadows->IsChecked();
 	}
 
 	
@@ -1684,6 +1800,12 @@ void cLuxMainMenu_Options::DumpInitialValues(cResourceVarsObject &aObj)
 		aObj.AddVarInt("FocusIconStyle", gpBase->mpPlayer->GetFocusIconStyle());
 		aObj.AddVarInt("ScriptedMotion", gpBase->mpPlayer->GetScriptedMotion());
 		aObj.AddVarBool("ShowControlsHud", gpBase->mpPlayer->GetShowControlsHud());
+		aObj.AddVarBool("ReduceHeadBob", gpBase->mpPlayer->GetReduceHeadBob());
+		aObj.AddVarBool("FixGuiAspect", gpBase->mpConfigHandler->mbFixGuiAspect);
+		aObj.AddVarBool("FixMouseScale", gpBase->mpConfigHandler->mbFixMouseScale);
+		aObj.AddVarBool("ReadableLoadingText", gpBase->mpConfigHandler->mbReadableLoadingText);
+		aObj.AddVarBool("SmoothShadows", gpBase->mpConfigHandler->mbSmoothShadows);
+		aObj.AddVarBool("HDShadows", gpBase->mpConfigHandler->mbHDShadows);
 
 		// Language
 		aObj.AddVarString("Language", gpBase->mpConfigHandler->msLangFile);
@@ -1781,6 +1903,12 @@ void cLuxMainMenu_Options::DumpCurrentValues(cResourceVarsObject &aObj)
 		aObj.AddVarInt("FocusIconStyle",	mpCBFocusIconStyle->GetSelectedItem());
 		aObj.AddVarInt("ScriptedMotion",	mpCBScriptedMotion->GetSelectedItem());
 		aObj.AddVarBool("ShowControlsHud",	mpChBShowControlsHud->IsChecked());
+		aObj.AddVarBool("ReduceHeadBob",	mpChBReduceHeadBob->IsChecked());
+		aObj.AddVarBool("FixGuiAspect",	mpChBFixGuiAspect->IsChecked());
+		aObj.AddVarBool("FixMouseScale",	mpChBFixMouseScale->IsChecked());
+		aObj.AddVarBool("ReadableLoadingText",	mpChBReadableLoadingText->IsChecked());
+		aObj.AddVarBool("SmoothShadows",	mpChBSmoothShadows->IsChecked());
+		aObj.AddVarBool("HDShadows",	mpChBHDShadows->IsChecked());
 
 		aObj.AddVarString("Language",		cString::To8Char(mvLangFiles[mpCBLanguage->GetSelectedItem()]));
 	}
@@ -1992,6 +2120,7 @@ bool cLuxMainMenu_Options::Option_OnChangeValue(iWidget* apWidget, const cGuiMes
 		if(pData->mbNeedsRestart)
 			gpBase->mpConfigHandler->SetGameNeedsRestart();
 	}
+	if(mbApplyingPreset == false && apWidget != mpCBPreset) UpdatePresetBox(); // AMFP-2026
 	return true;
 }
 kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_Options, Option_OnChangeValue);

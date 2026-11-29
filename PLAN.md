@@ -294,6 +294,10 @@ Done, committed locally on `amfp2026/msvc-build` (nothing pushed):
 - Build, widescreen GUI fix, modern-display fixes, override folder, native CJK (crate + engine), scripted-motion setting, control-hints HUD (interact-only, keycaps / pad icons), working "last note" key, Xbox 360 defaults (hint D-pad ▶, note D-pad ◀, inventory Back), readable loading label, graphics batch (PCF shadows, 2048 tier, shader override dir, new-player defaults), side-by-side installer (`pixi run install-2026`), dev bridge + `pixi run dev`.
 - TC repo: `2026` target, subtitle spacing fix (stock), pre-broken subtitles, fonts per the user's picks (menu/header GenRyuMin2 TW Heavy 85 %), OFL texts, fork UI strings drafted in the private translation repo (review pending).
 
+Design rules (maintainer, 2026-11-29):
+- Options tab "2026": preset box Original / Modern / Custom (LuxPresets.h). Default Modern; scripted camera effects Reduced under Modern and adjustable on their own; any single change shows Custom.
+- Story first: the skip prompt is hidden during story scenes and appears only after the player presses Esc (keyboard) or B (gamepad).
+
 Open:
 - In-game HUD check from a save past the intro (the intro disables interaction).
 - Same-spot A/B screenshots for the graphics batch (use the dev bridge `TeleportPlayer` / `StartPlayerLookAt`).

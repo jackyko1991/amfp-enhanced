@@ -66,8 +66,9 @@ static_assert((int)eLuxFocusCrosshair_Note == (int)eLuxCtxFocus_Note && (int)eLu
 
 cLuxPlayer::cLuxPlayer() : iLuxUpdateable("LuxPlayer"), iLuxCollideCallbackContainer()
 {
-	mlScriptedMotion = eLuxScriptedMotion_Full; // AMFP-2026: until the profile's user config loads
+	mlScriptedMotion = eLuxScriptedMotion_Reduced; // AMFP-2026: Modern until the profile's user config loads
 	mbShowControlsHud = true;
+	mbReduceHeadBob = true;
 	mpCtxKeyGfx = NULL;
 
 	//////////////////////////////////
@@ -478,8 +479,9 @@ void cLuxPlayer::LoadUserConfig()
 {
 	mbShowCrossHair = gpBase->mpUserConfig->GetBool("Game", "ShowCrossHair", true);
 	mFocusIconStyle = StringToFocusIconStyle(gpBase->mpUserConfig->GetString("Game", "FocusIconStyle", "Default"));
-	mlScriptedMotion = LuxScriptedMotionFromString(gpBase->mpUserConfig->GetString("Game", "ScriptedMotion", "Full").c_str());
+	mlScriptedMotion = LuxScriptedMotionFromString(gpBase->mpUserConfig->GetString("Game", "ScriptedMotion", "Reduced").c_str());
 	mbShowControlsHud = gpBase->mpUserConfig->GetBool("Game", "ShowControlsHud", true);
+	mbReduceHeadBob = gpBase->mpUserConfig->GetBool("Game", "ReduceHeadBob", true);
 
 	RunHelperLuxMessage(eLuxUpdateableMessage_LoadUserConfig,0);
 }
@@ -490,6 +492,7 @@ void cLuxPlayer::SaveUserConfig()
 	gpBase->mpUserConfig->SetString("Game", "FocusIconStyle", FocusIconStyleToString(mFocusIconStyle));
 	gpBase->mpUserConfig->SetString("Game", "ScriptedMotion", LuxScriptedMotionToString(mlScriptedMotion));
 	gpBase->mpUserConfig->SetBool("Game", "ShowControlsHud", mbShowControlsHud);
+	gpBase->mpUserConfig->SetBool("Game", "ReduceHeadBob", mbReduceHeadBob);
 
 	RunHelperLuxMessage(eLuxUpdateableMessage_SaveUserConfig,0);
 }

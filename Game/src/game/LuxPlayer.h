@@ -280,6 +280,8 @@ public:
 	int GetScriptedMotion() { return mlScriptedMotion; }
 	// AMFP-2026: bottom-right control hints (LuxContextControls.h)
 	bool GetShowControlsHud() { return mbShowControlsHud; }
+	bool GetReduceHeadBob() { return mbReduceHeadBob; }
+	void SetReduceHeadBob(bool abX) { mbReduceHeadBob = abX; }
 	void SetShowControlsHud(bool abX) { mbShowControlsHud = abX; }
 	void SetScriptedMotion(int alX) { mlScriptedMotion = alX; }
 	float GetScriptedMotionScale();
@@ -448,6 +450,7 @@ private:
 	eLuxFocusIconStyle mFocusIconStyle;
 	int mlScriptedMotion;
 	bool mbShowControlsHud;
+	bool mbReduceHeadBob;
 
 	std::list<float> mlstPrevSpeeds;
 	int mlMaxPrevSpeeds;

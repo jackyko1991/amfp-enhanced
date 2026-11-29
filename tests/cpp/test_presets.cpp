@@ -1,0 +1,50 @@
+// Unit tests for the Original / Modern presets. Build and run: pixi run test-cpp
+#include "../../Game/src/game/LuxPresets.h"
+#include <cstdio>
+
+static int gFailures = 0;
+static void Expect(const char* name, bool ok)
+{
+	if(!ok) { std::printf("FAIL %s\n", name); ++gFailures; }
+}
+
+int main()
+{
+	cLuxPresetValues o = LuxPresetValues(eLuxPreset_Original);
+	cLuxPresetValues m = LuxPresetValues(eLuxPreset_Modern);
+
+	// Original = stock behaviour and stock graphics defaults.
+	Expect("original fixes off", !o.mbFixGuiAspect && !o.mbFixMouseScale && !o.mbReadableLoadingText
+		&& !o.mbSmoothShadows && !o.mbHDShadows && !o.mbControlsHud && !o.mbReduceHeadBob);
+	Expect("original stock motion", o.mlScriptedMotion == eLuxScriptedMotion_Full && o.mbSmoothMouse);
+	Expect("original stock graphics", o.mlTextureFilter == 1 && o.mfAnisotropy == 1.0f && o.mlShadowQuality == 1
+		&& o.mlParallaxQuality == 0 && o.mlSSAOSamples == 8);
+
+	// Modern = every fix on, scripted camera effects Reduced (user decision), comfort on.
+	Expect("modern fixes on", m.mbFixGuiAspect && m.mbFixMouseScale && m.mbReadableLoadingText
+		&& m.mbSmoothShadows && m.mbHDShadows && m.mbControlsHud && m.mbReduceHeadBob);
+	Expect("modern motion", m.mlScriptedMotion == eLuxScriptedMotion_Reduced && !m.mbSmoothMouse);
+	Expect("modern graphics", m.mlTextureFilter == 2 && m.mfAnisotropy == 16.0f && m.mlShadowQuality == 2
+		&& m.mlParallaxQuality == 1 && m.mlSSAOSamples == 16);
+
+	// The box shows whichever preset the current values match, else Custom.
+	Expect("detect original", LuxDetectPreset(o) == eLuxPreset_Original);
+	Expect("detect modern", LuxDetectPreset(m) == eLuxPreset_Modern);
+	cLuxPresetValues c = m; c.mlScriptedMotion = eLuxScriptedMotion_Off;
+	Expect("one change makes custom", LuxDetectPreset(c) == eLuxPreset_Custom);
+	c = m; c.mbControlsHud = false;
+	Expect("hud off makes custom", LuxDetectPreset(c) == eLuxPreset_Custom);
+	c.mbControlsHud = true;
+	Expect("changing it back is modern again", LuxDetectPreset(c) == eLuxPreset_Modern);
+
+	// A GPU whose anisotropy tops out below 16x still counts as Modern at its maximum.
+	c = m; c.mfAnisotropy = 8.0f;
+	Expect("aniso capped by gpu", LuxDetectPreset(c, 8.0f) == eLuxPreset_Modern);
+	Expect("aniso below gpu max is custom", LuxDetectPreset(c, 16.0f) == eLuxPreset_Custom);
+
+	// New players start on Modern.
+	Expect("default is modern", kLuxDefaultPreset == eLuxPreset_Modern);
+
+	if(gFailures == 0) std::printf("test_presets: all passed\n");
+	return gFailures == 0 ? 0 : 1;
+}

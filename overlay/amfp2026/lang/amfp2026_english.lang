@@ -1,6 +1,24 @@
 <LANGUAGE>
   <RESOURCES />
   <CATEGORY Name="AMFP2026">
+    <Entry Name="OptionsTab">2026</Entry>
+    <Entry Name="Preset">Preset:</Entry>
+    <Entry Name="PresetTip">Original: the game as it shipped. Modern: all 2026 fixes. Change any one setting to make it Custom.</Entry>
+    <Entry Name="PresetOriginal">Original</Entry>
+    <Entry Name="PresetModern">Modern</Entry>
+    <Entry Name="PresetCustom">Custom</Entry>
+    <Entry Name="ReduceHeadBob">Reduce head bob</Entry>
+    <Entry Name="ReduceHeadBobTip">Keeps a little of the walking bob instead of the full sway.</Entry>
+    <Entry Name="FixMouseScale">Same mouse speed at every resolution</Entry>
+    <Entry Name="FixMouseScaleTip">Without this, turning gets slower the higher the resolution.</Entry>
+    <Entry Name="ReadableLoadingText">Readable loading text</Entry>
+    <Entry Name="ReadableLoadingTextTip">Draws the loading label so it stands out from the loading picture.</Entry>
+    <Entry Name="FixGuiAspect">Correct text width on widescreens</Entry>
+    <Entry Name="FixGuiAspectTip">The original squeezes menus and text by about 8 % on 16:9 screens.</Entry>
+    <Entry Name="SmoothShadows">Smooth shadow edges</Entry>
+    <Entry Name="SmoothShadowsTip">Filters shadow edges instead of showing hard steps.</Entry>
+    <Entry Name="HDShadows">Sharper shadows</Entry>
+    <Entry Name="HDShadowsTip">Doubles shadow resolution when Shadow resolution is High.</Entry>
     <Entry Name="ScriptedMotion">Scripted camera effects:</Entry>
     <Entry Name="ScriptedMotionTip">Strength of the screen shake, roll, zoom, blur and trail effects that the story triggers. Lower it if the game makes you feel unwell.</Entry>
     <Entry Name="ScriptedMotionFull">Full</Entry>

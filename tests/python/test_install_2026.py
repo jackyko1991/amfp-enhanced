@@ -138,3 +138,19 @@ def test_skips_files_the_stock_tc_mod_installed(game, payload):
     assert not (game / "amfp2026" / "lang" / "base_tchinese.lang").exists()
     assert not (game / "amfp2026" / "lang_main" / "tchinese.lang").exists()
     assert (game / "amfp2026" / "lang" / "base_english.lang").exists()
+
+
+def test_new_profiles_start_on_the_modern_preset(game, payload):
+    (game / "config" / "default_user_settings.cfg").write_text(
+        '<Input InvertMouse="false" SmoothMouse="true" MouseSensitivity="1.0" />\n<Game ShowCrossHair="true" />\n',
+        encoding="utf-8")
+    text = (game / "config" / "main_init.cfg").read_text(encoding="utf-8").replace(
+        "\tDefaultUserKeysSDL2", '\tDefaultUserSettings = "config/default_user_settings.cfg"\n\tDefaultUserKeysSDL2')
+    (game / "config" / "main_init.cfg").write_text(text, encoding="utf-8")
+    inst.install(game, payload)
+    init = (game / "amfp2026" / "main_init.cfg").read_text(encoding="utf-8")
+    assert 'DefaultUserSettings = "amfp2026/default_user_settings.cfg"' in init
+    user = (game / "amfp2026" / "default_user_settings.cfg").read_text(encoding="utf-8")
+    assert 'SmoothMouse="false"' in user
+    for attr in ['ScriptedMotion="Reduced"', 'ShowControlsHud="true"', 'ReduceHeadBob="true"']:
+        assert attr in user

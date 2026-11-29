@@ -128,6 +128,7 @@ private:
 	cWidgetTab *mpTabGraphics;
 	cWidgetTab *mpTabInput;
 	cWidgetTab *mpTabSound;
+	cWidgetTab *mpTab2026; // AMFP-2026
 
 	cWidgetButton* mpBOK;
 	cWidgetButton* mpBCancel;
@@ -144,6 +145,20 @@ private:
 	cWidgetComboBox *mpCBFocusIconStyle;
 	cWidgetComboBox *mpCBScriptedMotion; // AMFP-2026
 	cWidgetCheckBox *mpChBShowControlsHud; // AMFP-2026
+	cWidgetComboBox *mpCBPreset;
+	cWidgetCheckBox *mpChBFixGuiAspect;
+	cWidgetCheckBox *mpChBFixMouseScale;
+	cWidgetCheckBox *mpChBReadableLoadingText;
+	cWidgetCheckBox *mpChBSmoothShadows;
+	cWidgetCheckBox *mpChBHDShadows;
+	cWidgetCheckBox *mpChBReduceHeadBob;
+	bool mbApplyingPreset;
+	void Add2026Options(cWidgetTab* apTab);
+	struct cLuxPresetValues GetCurrentPresetValues();
+	void ApplyPreset(int alPreset);
+	void UpdatePresetBox();
+	bool Preset_OnChange(iWidget* apWidget, const cGuiMessageData& aData);
+	kGuiCallbackDeclarationEnd(Preset_OnChange);
 	
 	// Graphics;
 	cWidgetDummy	*mpDBasicGfxOptions;
