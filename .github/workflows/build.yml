@@ -1,22 +1,49 @@
-name: CI
+name: Build
 
-on: [push, pull_request]
+# Every push and pull request: build and unit-test each platform with the same pixi
+# environment and CMake preset a developer uses locally (pixi run build / test-cpp).
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    # macOS (Apple Silicon) is still being ported; its result is shown but does not fail the run.
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux x86-64
+            os: ubuntu-24.04
+            preset: linux
+            experimental: false
+          - name: macOS Apple Silicon (experimental)
+            os: macos-14
+            preset: macos
+            experimental: true
     steps:
-      - name: Checkout
-        uses: actions/checkout@v2
-      - name: Install dependencies
-        run: |
-          sudo apt-get install cmake libdevil-dev mesa-common-dev libtheora-dev
-          sudo apt-get install libvorbis-dev libopenal-dev libsdl2-dev libglew-dev
-      - name: Configure
-        run: |
-          mkdir $GITHUB_WORKSPACE/build && cd $GITHUB_WORKSPACE/build
-          cmake $GITHUB_WORKSPACE/Game/src
+      - uses: actions/checkout@v4
+
+      - uses: prefix-dev/setup-pixi@v0.8.1
+        with:
+          cache: true
+
       - name: Build
-        run: |
-          cd $GITHUB_WORKSPACE/build
-          make
+        run: pixi run build
+
+      - name: C++ unit tests
+        run: pixi run test-cpp
+
+      - name: Rust tests
+        run: pixi run test-rust
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: amfp-enhanced-${{ matrix.preset }}
+          path: build/${{ matrix.preset }}/Game/src/AmnesiaAMFP*
+          if-no-files-found: warn

@@ -55,7 +55,7 @@ Platform status
 | Platform | Status |
 |---|---|
 | Windows (32-bit) | Playable. This is the build in use today. |
-| Linux (x86-64) | Building from the shared CMake setup; not playable yet. |
+| Linux (x86-64) | Runs: reaches the first map with graphics and sound. Gameplay testing in progress; no installer yet. |
 | macOS (Apple Silicon) | Planned, after Linux. |
 | Windows (64-bit) | Planned; will replace the 32-bit build once it passes the same tests. |
 
