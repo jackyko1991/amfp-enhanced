@@ -19,6 +19,7 @@
 
 #include "LuxBase.h"
 #include "LuxGuiAspect.h"
+#include "LuxInitConfigPath.h"
 
 #include "LuxInputHandler.h"
 
@@ -651,6 +652,11 @@ bool cLuxBase::StartCustomStory()
 
 //-----------------------------------------------------------------------
 
+static bool LuxInitFileExists(const wchar_t* asPath)
+{
+	return cPlatform::FileExists(asPath);
+}
+
 bool cLuxBase::ParseCommandLine(const tString &asCommandline)
 {
 	if(asCommandline == "ptest")
@@ -675,7 +681,8 @@ bool cLuxBase::ParseCommandLine(const tString &asCommandline)
 	// TODO: Parse the command line better?
 	msCommandLineMapFile = asCommandline;
 	msCommandLineMapFile = cString::Sub(msCommandLineMapFile, 5);
-	if(msInitConfigFile==_W("")) msInitConfigFile = _W("config/main_init.cfg");
+	// AMFP-2026: prefer amfp2026/main_init.cfg so the install's config/ is never edited.
+	if(msInitConfigFile==_W("")) msInitConfigFile = LuxChooseInitConfig(LuxInitFileExists);
 
 	return true;
 }

@@ -83,7 +83,7 @@ Follow-ups: move to CMake with presets (Windows branch plus corrosion for Rust),
   aamfp_2026.exe                               (ours)
   amfp2026\main_init.cfg, game.cfg, resources.cfg, lang\, gui\, objectives\
 ```
-- **The exe hard-codes `config/main_init.cfg`** (`LuxBase.cpp:690`, no command-line option). Our exe will read `amfp2026/main_init.cfg` instead. That file points to our `game.cfg` and to our `resources.cfg`, which lists `/amfp2026/override` **first**. `cFileSearcher` keeps the first path it registers (`FileSearcher.cpp:90-99`), so our files win without editing the install. This still needs to be verified in game.
+- **The exe hard-codes `config/main_init.cfg`** (`LuxBase.cpp:690`, no command-line option). Our exe will read `amfp2026/main_init.cfg` instead. That file points to our `game.cfg` and to our `resources.cfg`, which lists `/amfp2026/override` **first**. `cFileSearcher` keeps the first path it registers (`FileSearcher.cpp:90-99`), so our files win without editing the install. **Verified in game (2026-11-29):** the exe picks `amfp2026/main_init.cfg` when present (`LuxInitConfigPath.h`, unit-tested) and otherwise falls back to `config/main_init.cfg`. In `_stage`, a marker in `amfp2026/lang/base_english.lang` showed on the gamma screen, and `amfp2026/override/welcome_bg05.jpg` replaced the stock background. `amfp2026/game.cfg` loaded cleanly. Caveat: that test used a filename-only lookup. Lookups that include a path (`GetFilePath` with dirs) choose by directory match, so mirror the stock sub-folder names inside `override/` when overriding those.
 - Use a separate `MainSaveFolder` (e.g. `Pig2026`) at first, so a crash or new save fields can't corrupt vanilla saves. Offer save import later.
 - Runtime needs: the stock DLLs already in the folder, plus the VC++ 2015–2022 **x86** redistributable (most PCs have it, and this one does).
 - Steam: players can set the launch option to `aamfp_2026.exe` (`"…\aamfp_2026.exe" %command%`) or use a shortcut.
@@ -183,6 +183,11 @@ Phase 2, exe:
 | Context-controls logic: (state, focus, holding, lantern) → action list | HUD drawing, key names, glyphs |
 | Comfort presets, settings parse/validate, effect multipliers | Options widgets, applying values to the engine |
 | Skip and fast-forward state machine (hold timing) | Input polling, engine step loop |
+
+**Design rules (maintainer review, 2026-11-29):**
+- **BMP only.** `tWString` is 16-bit `wchar_t` and BMFont lookups are per code unit. The decoder maps code points above U+FFFF (4-byte UTF-8, e.g. CJK Extension B) to U+FFFD and reports a warning, never a surrogate pair. Line breaking therefore can never split a pair. The TC build fails validation on such characters.
+- **Fixed-width FFI types.** The same workspace builds i686 (game) and x86_64 (PyO3). Every exported struct field and parameter uses `u8/u16/u32/i32` (and pointers). No `usize`/`isize`/`bool` in `#[repr(C)]` structs; lengths cross the ABI as `u32`. A layout test asserts `size_of`/`align_of` for each exported struct.
+- **No text in binaries.** All new UI strings (comfort menu, HUD, objectives) live in external `amfp2026/lang/*.lang`. Never `include_str!` or hard-code translation text in the exe or crates. This keeps the GPL code and the private translation a clean aggregate.
 
 **Risks:** debugging across the boundary (keep the boundary tiny, mixed PDBs work in VS); build complexity (one script, later CMake + corrosion); i686 is Tier 1 and fine; crate licences (allow MIT/Apache/BSD/Zlib, check with `cargo-deny`; all compatible with GPL-3.0).
 
