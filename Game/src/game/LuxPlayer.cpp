@@ -19,6 +19,12 @@
 
 #include "LuxPlayer.h"
 #include "LuxScriptedMotion.h"
+#include "LuxContextControls.h"
+#include "LuxInputHandler.h"
+
+// The HUD table mirrors these engine enums.
+static_assert((int)eLuxPlayerState_Ladder == (int)eLuxCtxState_Ladder && (int)eLuxPlayerState_LastEnum == (int)eLuxCtxState_LastEnum, "eLuxCtxState out of sync");
+static_assert((int)eLuxFocusCrosshair_Note == (int)eLuxCtxFocus_Note && (int)eLuxFocusCrosshair_LastEnum == (int)eLuxCtxFocus_LastEnum, "eLuxCtxFocus out of sync");
 
 #include "LuxMap.h"
 #include "LuxInventory.h"
@@ -59,6 +65,7 @@
 cLuxPlayer::cLuxPlayer() : iLuxUpdateable("LuxPlayer"), iLuxCollideCallbackContainer()
 {
 	mlScriptedMotion = eLuxScriptedMotion_Full; // AMFP-2026: until the profile's user config loads
+	mbShowControlsHud = true;
 
 	//////////////////////////////////
 	// Init data pointers
@@ -469,6 +476,7 @@ void cLuxPlayer::LoadUserConfig()
 	mbShowCrossHair = gpBase->mpUserConfig->GetBool("Game", "ShowCrossHair", true);
 	mFocusIconStyle = StringToFocusIconStyle(gpBase->mpUserConfig->GetString("Game", "FocusIconStyle", "Default"));
 	mlScriptedMotion = LuxScriptedMotionFromString(gpBase->mpUserConfig->GetString("Game", "ScriptedMotion", "Full").c_str());
+	mbShowControlsHud = gpBase->mpUserConfig->GetBool("Game", "ShowControlsHud", true);
 
 	RunHelperLuxMessage(eLuxUpdateableMessage_LoadUserConfig,0);
 }
@@ -478,6 +486,7 @@ void cLuxPlayer::SaveUserConfig()
 	gpBase->mpUserConfig->SetBool("Game", "ShowCrossHair", mbShowCrossHair);
 	gpBase->mpUserConfig->SetString("Game", "FocusIconStyle", FocusIconStyleToString(mFocusIconStyle));
 	gpBase->mpUserConfig->SetString("Game", "ScriptedMotion", LuxScriptedMotionToString(mlScriptedMotion));
+	gpBase->mpUserConfig->SetBool("Game", "ShowControlsHud", mbShowControlsHud);
 
 	RunHelperLuxMessage(eLuxUpdateableMessage_SaveUserConfig,0);
 }
@@ -1221,6 +1230,39 @@ void cLuxPlayer::DrawHud(float afFrameTime)
 
 		for(size_t i=0; i<vRows.size(); ++i)
 			gpBase->mpGameHudSet->DrawFont(vRows[i],mpFocusFont,cVector3f(400, fFocusTextY+i*24,1),28,cColor(1,mfFocusTextAlpha),	eFontAlign_Center);
+	}
+
+	DrawContextControls();
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxPlayer::DrawContextControls()
+{
+	if(mbShowControlsHud==false || mbActive==false || IsDead()) return;
+	if(gpBase->mpMessageHandler->IsPauseMessageActive() || mbScriptShowFocusIconAndCrossHair==false) return;
+
+	// Same focus test as the crosshair.
+	int lFocus = kLuxCtxNoFocus;
+	if(mpEntityInFocus && mpBodyInFocus && mpEntityInFocus->GetInteractionDisabled()==false &&
+	   mpEntityInFocus->CanInteract(mpBodyInFocus) && mfCurrentFocusDistance <= mpEntityInFocus->GetMaxFocusDistance())
+	{
+		eLuxFocusCrosshair crossHair = mpEntityInFocus->GetFocusCrosshair(mpBodyInFocus, mpBodyInFocus->GetWorldPosition());
+		lFocus = crossHair == eLuxFocusCrosshair_LastEnum ? (int)eLuxFocusCrosshair_Default : (int)crossHair;
+	}
+
+	cLuxCtxPrompt vPrompts[kLuxCtxMaxPrompts];
+	int lCount = LuxContextPrompts((int)mState, lFocus, vPrompts, kLuxCtxMaxPrompts);
+
+	const float fSize = 16, fRowHeight = 19;
+	float fRight = gpBase->mvHudVirtualStartPos.x + gpBase->mvHudVirtualSize.x - 14;
+	float fBottom = gpBase->mvHudVirtualStartPos.y + gpBase->mvHudVirtualSize.y - 12;
+	for(int i=0; i<lCount; ++i)
+	{
+		tWString sKey = gpBase->mpInputHandler->GetInputName(LuxCtxActionName(vPrompts[i].mlAction));
+		tWString sText = kTranslate("AMFP2026", vPrompts[i].msLabel) + _W("  [") + sKey + _W("]");
+		float fY = fBottom - (lCount - i) * fRowHeight;
+		gpBase->mpGameHudSet->DrawFont(sText, mpFocusFont, cVector3f(fRight, fY, 2), fSize, cColor(0.85f, 0.6f), eFontAlign_Right);
 	}
 }
 

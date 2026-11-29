@@ -341,6 +341,11 @@ void cLuxMainMenu_Options::AddGameOptions(cWidgetTab* apTab)
 	mpCBScriptedMotion->AddItem(kTranslate("AMFP2026", "ScriptedMotionOff"));
 	vPos.y += pLabel->GetSize().y + 15;
 
+	// AMFP-2026: control hints Checkbox
+	mpChBShowControlsHud = mpGuiSet->CreateWidgetCheckBox(vPos, 0, kTranslate("AMFP2026", "ShowControlsHud"), apTab);
+	SetUpInput(NULL, mpChBShowControlsHud, false, kTranslate("AMFP2026", "ShowControlsHudTip"));
+	vPos.y += mpChBShowControlsHud->GetSize().y + 15;
+
 	// Populate languages
 	PopulateLanguageList();
 
@@ -358,9 +363,10 @@ void cLuxMainMenu_Options::AddGameOptions(cWidgetTab* apTab)
 	mpChBShowCrosshair->SetFocusNavigation(eUIArrow_Down, mpCBFocusIconStyle);
 
 	mpCBFocusIconStyle->SetFocusNavigation(eUIArrow_Down, mpCBScriptedMotion);
-	mpCBScriptedMotion->SetFocusNavigation(eUIArrow_Down, mpBOK);
+	mpCBScriptedMotion->SetFocusNavigation(eUIArrow_Down, mpChBShowControlsHud);
+	mpChBShowControlsHud->SetFocusNavigation(eUIArrow_Down, mpBOK);
 
-	pLastWidget = mpCBScriptedMotion;
+	pLastWidget = mpChBShowControlsHud;
 
 	apTab->SetUserData(pLastWidget);
 	apTab->GetTabLabel()->SetUserData(mpCBLanguage);
@@ -373,6 +379,7 @@ void cLuxMainMenu_Options::AddGameOptions(cWidgetTab* apTab)
 	mpChBShowCrosshair->SetFocusNavigation(eUIArrow_Up, mpChBShowHints);
 	mpCBFocusIconStyle->SetFocusNavigation(eUIArrow_Up, mpChBShowCrosshair);
 	mpCBScriptedMotion->SetFocusNavigation(eUIArrow_Up, mpCBFocusIconStyle);
+	mpChBShowControlsHud->SetFocusNavigation(eUIArrow_Up, mpCBScriptedMotion);
 }
 
 //-----------------------------------------------------------------------
@@ -1036,6 +1043,7 @@ void cLuxMainMenu_Options::SetInputValues(cResourceVarsObject& aObj)
 		mpCBScriptedMotion->SetSelectedItem(aObj.GetVarInt("ScriptedMotion"), false, false);
 		if(mpCBScriptedMotion->GetSelectedItem()==-1)
 			mpCBScriptedMotion->SetSelectedItem(0, false, true);
+		mpChBShowControlsHud->SetChecked(aObj.GetVarBool("ShowControlsHud"), false);
 
 		// Language
 		{
@@ -1367,6 +1375,7 @@ void cLuxMainMenu_Options::ApplyChanges()
 
 		gpBase->mpPlayer->SetFocusIconStyle((eLuxFocusIconStyle)mpCBFocusIconStyle->GetSelectedItem());
 		gpBase->mpPlayer->SetScriptedMotion(mpCBScriptedMotion->GetSelectedItem());
+		gpBase->mpPlayer->SetShowControlsHud(mpChBShowControlsHud->IsChecked());
 	}
 
 	
@@ -1674,6 +1683,7 @@ void cLuxMainMenu_Options::DumpInitialValues(cResourceVarsObject &aObj)
 		aObj.AddVarBool("ShowCrosshair", gpBase->mpPlayer->GetShowCrosshair());
 		aObj.AddVarInt("FocusIconStyle", gpBase->mpPlayer->GetFocusIconStyle());
 		aObj.AddVarInt("ScriptedMotion", gpBase->mpPlayer->GetScriptedMotion());
+		aObj.AddVarBool("ShowControlsHud", gpBase->mpPlayer->GetShowControlsHud());
 
 		// Language
 		aObj.AddVarString("Language", gpBase->mpConfigHandler->msLangFile);
@@ -1770,6 +1780,7 @@ void cLuxMainMenu_Options::DumpCurrentValues(cResourceVarsObject &aObj)
 		aObj.AddVarBool("ShowCrosshair",	mpChBShowCrosshair->IsChecked());
 		aObj.AddVarInt("FocusIconStyle",	mpCBFocusIconStyle->GetSelectedItem());
 		aObj.AddVarInt("ScriptedMotion",	mpCBScriptedMotion->GetSelectedItem());
+		aObj.AddVarBool("ShowControlsHud",	mpChBShowControlsHud->IsChecked());
 
 		aObj.AddVarString("Language",		cString::To8Char(mvLangFiles[mpCBLanguage->GetSelectedItem()]));
 	}

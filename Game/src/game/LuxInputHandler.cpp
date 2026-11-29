@@ -18,6 +18,7 @@
  */
 
 #include "LuxInputHandler.h"
+#include "LuxDevBridge.h"
 #include "LuxMouseLook.h"
 
 #include "LuxPlayer.h"
@@ -82,7 +83,7 @@ static cLuxAction gvLuxActions[] =
 //	cLuxAction("Inventory",eLuxAction_Inventory,	true, eLuxActionCategory_Misc),
     cLuxAction("Journal",eLuxAction_Journal,		true, eLuxActionCategory_Misc),
 	cLuxAction("QuestLog",eLuxAction_QuestLog,		true, eLuxActionCategory_Misc),
-//	cLuxAction("RecentText", eLuxAction_RecentText, true, eLuxActionCategory_Misc),
+	cLuxAction("RecentText", eLuxAction_RecentText, true, eLuxActionCategory_Misc), // AMFP-2026: re-enabled (was commented out)
 	cLuxAction("CrosshairToggle", eLuxAction_CrosshairToggle, true, eLuxActionCategory_Misc),
 	
 	cLuxAction("Forward",eLuxAction_Forward,	true, eLuxActionCategory_Movement),
@@ -199,7 +200,7 @@ static cLuxInput gvLuxInputs[] =
 //	cLuxInput("Keyboard", eKey_Tab, eLuxAction_Inventory),
   	cLuxInput("Keyboard", eKey_J, eLuxAction_Journal),
 	cLuxInput("Keyboard", eKey_M, eLuxAction_QuestLog),
-//	cLuxInput("Keyboard", eKey_N, eLuxAction_RecentText),
+	cLuxInput("Keyboard", eKey_N, eLuxAction_RecentText), // AMFP-2026
 	cLuxInput("Keyboard", eKey_X, eLuxAction_CrosshairToggle),
 
 	cLuxInput("Keyboard", eKey_W, eLuxAction_Forward),
@@ -754,6 +755,8 @@ void cLuxInputHandler::AppDeviceWasRemoved()
 
 void cLuxInputHandler::UpdateGlobalInput()
 {
+	LuxDevBridgeUpdate(); // AMFP-2026: no-op unless [Dev] Bridge
+
 	/////////////////
 	// ScreenShot
 	if(mpInput->BecameTriggerd(eLuxAction_ScreenShot))

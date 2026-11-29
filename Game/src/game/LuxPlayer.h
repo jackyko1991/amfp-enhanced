@@ -278,6 +278,9 @@ public:
 	eLuxFocusIconStyle GetFocusIconStyle() { return mFocusIconStyle; }
 	// AMFP-2026: strength of script-triggered camera effects (LuxScriptedMotion.h)
 	int GetScriptedMotion() { return mlScriptedMotion; }
+	// AMFP-2026: bottom-right control hints (LuxContextControls.h)
+	bool GetShowControlsHud() { return mbShowControlsHud; }
+	void SetShowControlsHud(bool abX) { mbShowControlsHud = abX; }
 	void SetScriptedMotion(int alX) { mlScriptedMotion = alX; }
 	float GetScriptedMotionScale();
 	void SetFocusIconStyle(eLuxFocusIconStyle aX) { mFocusIconStyle = aX; }
@@ -318,6 +321,7 @@ public:
 
 private:
 	bool CanDrawCrossHair();
+	void DrawContextControls(); // AMFP-2026
 	void DrawHud(float afFrameTime);
 
 	void UpdateHeadPosAdd(float afTimeStep);
@@ -442,6 +446,7 @@ private:
 
 	eLuxFocusIconStyle mFocusIconStyle;
 	int mlScriptedMotion;
+	bool mbShowControlsHud;
 
 	std::list<float> mlstPrevSpeeds;
 	int mlMaxPrevSpeeds;

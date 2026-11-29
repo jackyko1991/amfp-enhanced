@@ -16,6 +16,7 @@ maturin = ">=1.7,<2"
 pip = "*"            # maturin develop installs through pip
 pytest = ">=8,<10"
 "ruamel.yaml" = ">=0.18,<0.20"   # TC tooling, for the parity test
+pillow = "*"                     # dev driver screenshots
 
 [tasks]
 build = "cmd /c .\\tools\\build_msvc.cmd"
@@ -23,6 +24,7 @@ test-cpp = "cmd /c .\\tools\\run_cpp_tests.cmd"
 test-rust = "cargo test"   # default members; the PyO3 crate is tested via test-py
 lint = "cargo clippy --workspace --all-targets -- -D warnings"
 test-build = "pytest -q tests/build"
+dev = "python tools/dev/amfp_dev.py"   # build, stage, launch into the game, drive via the dev bridge
 develop-py = "maturin develop --release -m crates/hpl-cjk-text-py/Cargo.toml"
 test-py = { cmd = "pytest -q tests/python", depends-on = ["develop-py"] }
 test = { depends-on = ["test-cpp", "test-rust", "test-py"] }

@@ -6,5 +6,28 @@
     <Entry Name="ScriptedMotionFull">Full</Entry>
     <Entry Name="ScriptedMotionReduced">Reduced</Entry>
     <Entry Name="ScriptedMotionOff">Off</Entry>
+    <Entry Name="ShowControlsHud">Show control hints</Entry>
+    <Entry Name="ShowControlsHudTip">Shows the keys for what you can do right now in the bottom-right corner, including the latest hint and the last note you read.</Entry>
+    <Entry Name="CtxUse">Use</Entry>
+    <Entry Name="CtxGrab">Grab</Entry>
+    <Entry Name="CtxPush">Push</Entry>
+    <Entry Name="CtxPickUp">Pick up</Entry>
+    <Entry Name="CtxEnter">Enter</Entry>
+    <Entry Name="CtxClimb">Climb</Entry>
+    <Entry Name="CtxRead">Read</Entry>
+    <Entry Name="CtxUseItem">Use item</Entry>
+    <Entry Name="CtxHoldToCarry">Hold to carry</Entry>
+    <Entry Name="CtxThrow">Throw</Entry>
+    <Entry Name="CtxRotate">Rotate</Entry>
+    <Entry Name="CtxLetGo">Let go</Entry>
+    <Entry Name="CtxHoldAndMove">Hold and move the mouse</Entry>
+    <Entry Name="CtxClimbUp">Climb up</Entry>
+    <Entry Name="CtxClimbDown">Climb down</Entry>
+    <Entry Name="CtxLatestHint">Latest hint</Entry>
+    <Entry Name="CtxLastNote">Last note</Entry>
+  </CATEGORY>
+  <CATEGORY Name="Actions">
+    <Entry Name="RecentText">Last note</Entry>
+    <Entry Name="RecentTextTooltip">Reopens the last note, hint or diary you read.</Entry>
   </CATEGORY>
 </LANGUAGE>

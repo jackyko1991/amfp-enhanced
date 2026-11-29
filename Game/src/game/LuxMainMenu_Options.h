@@ -143,6 +143,7 @@ private:
 	cWidgetCheckBox *mpChBShowCrosshair;
 	cWidgetComboBox *mpCBFocusIconStyle;
 	cWidgetComboBox *mpCBScriptedMotion; // AMFP-2026
+	cWidgetCheckBox *mpChBShowControlsHud; // AMFP-2026
 	
 	// Graphics;
 	cWidgetDummy	*mpDBasicGfxOptions;

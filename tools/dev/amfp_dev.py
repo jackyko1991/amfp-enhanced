@@ -1,0 +1,210 @@
+"""AMFP-2026 dev cycle driver: stage the build into _stage, launch straight into a map
+(no logos, profile screen or main menu), and drive the game through the dev bridge
+(Game/src/game/LuxDevBridge.cpp) instead of mouse clicks.
+
+    pixi run dev -- --map 00_rainy_hall.map --wait-active --shot out.png
+    pixi run dev -- --no-build --script "GiveHint(\\"a\\", \\"Hints\\", \\"x\\", 0);" --shot out.png
+
+Everything runs in the _stage sandbox with its own save folder; the Steam install is never
+written to.
+"""
+from __future__ import annotations
+
+import argparse
+import ctypes
+import itertools
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+STAGE = ROOT / "_stage"
+EXE_NAME = "aamfp_2026.exe"
+
+
+# ----------------------------------------------------------------------------- bridge
+class Bridge:
+    """Writes "<id> <name> <args>" to dev_bridge_in.txt, waits for "<id> <result>"."""
+
+    _ids = itertools.count(int(time.time() * 1000) % 1_000_000_000)
+
+    def __init__(self, folder: Path, timeout: float = 10.0):
+        self.folder, self.timeout = Path(folder), timeout
+        self.inp = self.folder / "dev_bridge_in.txt"
+        self.out = self.folder / "dev_bridge_out.txt"
+
+    def send(self, name: str, args: str = "") -> str:
+        cid = next(self._ids)
+        line = f"{cid} {name} {args}".rstrip() + "\n"
+        deadline = time.monotonic() + self.timeout
+        while self.inp.exists():  # previous command not consumed yet
+            if time.monotonic() > deadline:
+                raise TimeoutError(f"bridge busy: {self.inp} not consumed")
+            time.sleep(0.02)
+        tmp = self.inp.with_suffix(".tmp")
+        tmp.write_text(line, encoding="utf-8")
+        os.replace(tmp, self.inp)
+        prefix = f"{cid} "
+        while time.monotonic() < deadline:
+            if self.out.exists():
+                for got in self.out.read_text(encoding="utf-8", errors="replace").splitlines():
+                    if got.startswith(prefix):
+                        return got[len(prefix):]
+            time.sleep(0.05)
+        raise TimeoutError(f"no answer to {name!r} within {self.timeout}s")
+
+    def wait_ready(self, timeout: float = 90.0) -> None:
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            try:
+                if Bridge(self.folder, timeout=2).send("ping") == "pong":
+                    return
+            except TimeoutError:
+                self.inp.unlink(missing_ok=True)
+        raise TimeoutError("game did not answer ping")
+
+
+# --------------------------------------------------------------------------- settings
+def _set_attr(text: str, element: str, attr: str, value: str) -> str:
+    m = re.search(rf"<{element}\b[^>]*?/?>", text)
+    if not m:
+        return text.rstrip("\n") + f'\n<{element} {attr}="{value}" />\n'
+    tag = m.group(0)
+    if re.search(rf'\b{attr}="[^"]*"', tag):
+        new = re.sub(rf'\b{attr}="[^"]*"', f'{attr}="{value}"', tag)
+    else:
+        new = tag.replace(f"<{element}", f'<{element} {attr}="{value}"', 1)
+    return text[:m.start()] + new + text[m.end():]
+
+
+def dev_main_settings(text: str, language: str | None = None, width: int = 1280, height: int = 720) -> str:
+    """Sandbox main_settings.cfg: no pre-menu or menu, default profile, windowed, bridge on."""
+    for attr, value in [("ShowMenu", "false"), ("ShowPreMenu", "false"), ("DefaultProfileName", "dev")]:
+        text = _set_attr(text, "Main", attr, value)
+    if language:
+        text = _set_attr(text, "Main", "StartLanguage", language)
+    for attr, value in [("Width", str(width)), ("Height", str(height)), ("FullScreen", "false")]:
+        text = _set_attr(text, "Screen", attr, value)
+    return _set_attr(text, "Dev", "Bridge", "true")
+
+
+def launch_args(map_file: str | None) -> list[str]:
+    # LuxBase::ParseCommandLine takes the command line minus its first 5 characters.
+    return [f"-map {map_file}"] if map_file else []
+
+
+# ------------------------------------------------------------------------------ paths
+def documents_dir() -> Path:
+    buf = ctypes.create_unicode_buffer(260)
+    ctypes.windll.shell32.SHGetFolderPathW(None, 5, None, 0, buf)  # CSIDL_PERSONAL
+    return Path(buf.value)
+
+
+def save_folder() -> Path:
+    init = STAGE / "amfp2026" / "main_init.cfg"
+    if not init.exists():
+        init = STAGE / "config" / "main_init.cfg"
+    m = re.search(r'MainSaveFolder\s*=\s*"([^"]*)"', init.read_text(encoding="utf-8", errors="replace"))
+    return documents_dir() / "Amnesia" / (m.group(1) if m else "AMFP2026_test")
+
+
+# ------------------------------------------------------------------------------ cycle
+def build() -> None:
+    subprocess.run(["cmd", "/c", str(ROOT / "tools" / "build_msvc.cmd")], check=True,
+                   stdout=subprocess.DEVNULL)
+
+
+def stage(language: str | None) -> Path:
+    shutil.copy2(ROOT / "Game" / "redist" / "aamfp.exe", STAGE / EXE_NAME)
+    lang_dir = STAGE / "amfp2026" / "lang"
+    lang_dir.mkdir(parents=True, exist_ok=True)
+    for f in (ROOT / "overlay" / "amfp2026" / "lang").glob("*.lang"):
+        shutil.copy2(f, lang_dir / f.name)
+    folder = save_folder()
+    folder.mkdir(parents=True, exist_ok=True)
+    settings = folder / "main_settings.cfg"
+    base = settings.read_text(encoding="utf-8") if settings.exists() else \
+        (STAGE / "config" / "default_main_settings_sdl2.cfg").read_text(encoding="utf-8")
+    settings.write_text(dev_main_settings(base, language), encoding="utf-8")
+    for name in ("dev_bridge_in.txt", "dev_bridge_out.txt"):
+        (folder / name).unlink(missing_ok=True)
+    return folder
+
+
+def kill() -> None:
+    subprocess.run(["taskkill", "/IM", EXE_NAME, "/F"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def launch(map_file: str | None) -> subprocess.Popen:
+    kill()
+    return subprocess.Popen([str(STAGE / EXE_NAME), *launch_args(map_file)], cwd=STAGE)
+
+
+def flatten_screenshot(path: Path) -> None:
+    """The framebuffer's alpha is 0 in most of the scene; keep RGB only so viewers show it."""
+    from PIL import Image
+    with Image.open(path) as im:
+        if im.mode == "RGB":
+            return
+        rgb = im.convert("RGB")
+    rgb.save(path)
+
+
+def wait_active(bridge: Bridge, timeout: float) -> str:
+    end = time.monotonic() + timeout
+    state = ""
+    while time.monotonic() < end:
+        state = bridge.send("state")
+        if " active=1 " in state:
+            return state
+        time.sleep(0.5)
+    raise TimeoutError(f"player never became active: {state}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--no-build", action="store_true", help="skip the MSBuild step")
+    ap.add_argument("--map", help="map file to start in, e.g. 00_rainy_hall.map")
+    ap.add_argument("--lang", help="StartLanguage, e.g. tchinese.lang")
+    ap.add_argument("--wait-active", type=float, nargs="?", const=180.0, default=None,
+                    help="wait until the player can move (seconds, default 180)")
+    ap.add_argument("--script", action="append", default=[], help="AngelScript line to run (repeatable)")
+    ap.add_argument("--settle", type=float, default=1.0, help="seconds to wait before the screenshot")
+    ap.add_argument("--shot", help="framebuffer screenshot path (.png)")
+    ap.add_argument("--keep", action="store_true", help="leave the game running")
+    args = ap.parse_args(argv)
+
+    t0 = time.monotonic()
+    if not args.no_build:
+        build()
+    folder = stage(args.lang)
+    launch(args.map)
+    bridge = Bridge(folder, timeout=15)
+    bridge.wait_ready()
+    print(f"[{time.monotonic() - t0:5.1f}s] bridge ready")
+    if args.wait_active is not None:
+        print(f"[{time.monotonic() - t0:5.1f}s] {wait_active(bridge, args.wait_active)}")
+    for line in args.script:
+        print(f"[{time.monotonic() - t0:5.1f}s] script -> {bridge.send('script', line)}")
+    if args.shot:
+        time.sleep(args.settle)
+        shot = Path(args.shot).resolve()
+        print(f"[{time.monotonic() - t0:5.1f}s] screenshot -> {bridge.send('screenshot', str(shot))} {shot}")
+        flatten_screenshot(shot)
+    print(f"[{time.monotonic() - t0:5.1f}s] {bridge.send('state')}")
+    if not args.keep:
+        try:
+            bridge.send("quit")
+        except TimeoutError:
+            pass
+        time.sleep(2)
+        kill()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

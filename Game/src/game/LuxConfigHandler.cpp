@@ -104,6 +104,7 @@ void cLuxConfigHandler::LoadMainConfig()
 	// AMFP-2026: full UTF-8 in .lang files and CJK/kinsoku line breaking. Set before any
 	// language file loads; [Text] NativeCJK="false" restores the stock behaviour.
 	mbNativeCJK = gpBase->mpMainConfig->GetBool("Text", "NativeCJK", true);
+	mbDevBridge = gpBase->mpMainConfig->GetBool("Dev", "Bridge", false); // never saved back
 	cLanguageFile::SetNativeUtf8(mbNativeCJK);
 	iFontData::SetNativeCjkWrap(mbNativeCJK);
 	mbRefraction =		gpBase->mpMainConfig->GetBool("Graphics", "Refraction", true);

@@ -1,0 +1,77 @@
+"""Tests for the dev-cycle driver (tools/dev/amfp_dev.py), with a fake game on the bridge."""
+import sys
+import threading
+import time
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "dev"))
+import amfp_dev  # noqa: E402
+
+
+class FakeGame(threading.Thread):
+    """Plays the game's side of the bridge: consume dev_bridge_in.txt, append results."""
+
+    def __init__(self, folder: Path, handler):
+        super().__init__(daemon=True)
+        self.folder, self.handler, self.stop = folder, handler, threading.Event()
+
+    def run(self):
+        inp, out = self.folder / "dev_bridge_in.txt", self.folder / "dev_bridge_out.txt"
+        while not self.stop.is_set():
+            if inp.exists():
+                text = inp.read_text(encoding="utf-8")
+                inp.unlink()
+                with out.open("a", encoding="utf-8") as f:
+                    for line in text.splitlines():
+                        cid, name, *rest = line.split(" ", 2)
+                        f.write(f"{cid} {self.handler(name, rest[0] if rest else '')}\n")
+            time.sleep(0.01)
+
+
+@pytest.fixture
+def game(tmp_path):
+    g = FakeGame(tmp_path, lambda name, args: {"ping": "pong", "script": "ok"}.get(name, f"echo {name} {args}"))
+    g.start()
+    yield tmp_path
+    g.stop.set()
+
+
+def test_send_returns_matching_result(game):
+    bridge = amfp_dev.Bridge(game, timeout=2)
+    assert bridge.send("ping") == "pong"
+    assert bridge.send("script", 'GiveHint("a", "b", "c", 0);') == "ok"
+    assert bridge.send("state") == "echo state "
+
+
+def test_ids_are_unique_and_old_results_are_ignored(game):
+    (game / "dev_bridge_out.txt").write_text("1 stale\n", encoding="utf-8")
+    bridge = amfp_dev.Bridge(game, timeout=2)
+    assert bridge.send("ping") == "pong"   # must not pick up "1 stale"
+    assert bridge.send("ping") == "pong"
+
+
+def test_timeout_when_nobody_answers(tmp_path):
+    bridge = amfp_dev.Bridge(tmp_path, timeout=0.3)
+    with pytest.raises(TimeoutError):
+        bridge.send("ping")
+
+
+def test_dev_settings_skip_menus_and_enable_bridge():
+    base = ('<Main ShowMenu="true" ExitMenuDirectly="false" SaveConfig="true" DefaultProfileName="dev_user" />\n'
+            '<Screen Width="0" Height="0" Display="0" FullScreen="true" Vsync="true" AdaptiveVsync="true" />\n')
+    out = amfp_dev.dev_main_settings(base, language="tchinese.lang", width=1280, height=720)
+    assert 'ShowMenu="false"' in out and 'ShowPreMenu="false"' in out
+    assert 'DefaultProfileName="dev"' in out
+    assert 'StartLanguage="tchinese.lang"' in out
+    assert 'Width="1280" Height="720"' in out and 'FullScreen="false"' in out
+    assert '<Dev Bridge="true" />' in out
+    # idempotent
+    assert amfp_dev.dev_main_settings(out, language="tchinese.lang", width=1280, height=720) == out
+
+
+def test_launch_args_put_the_map_where_the_exe_expects_it():
+    # LuxBase::ParseCommandLine drops the first 5 characters ("-map ").
+    assert amfp_dev.launch_args("00_rainy_hall.map") == ["-map 00_rainy_hall.map"]
+    assert amfp_dev.launch_args(None) == []

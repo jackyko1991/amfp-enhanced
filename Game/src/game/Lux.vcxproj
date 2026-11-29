@@ -157,6 +157,7 @@
     <ClCompile Include="LuxAnimatedProp.cpp" />
     <ClCompile Include="LuxArea_ColorGrading.cpp" />
     <ClCompile Include="LuxBase.cpp" />
+    <ClCompile Include="LuxDevBridge.cpp" />
     <ClCompile Include="LuxConfigHandler.cpp" />
     <ClCompile Include="LuxEnemy_Child.cpp" />
     <ClCompile Include="LuxEnemy_ManPig.cpp" />
@@ -271,6 +272,9 @@
     <ClInclude Include="LuxBase.h" />
     <ClInclude Include="LuxGuiAspect.h" />
     <ClInclude Include="LuxScriptedMotion.h" />
+    <ClInclude Include="LuxContextControls.h" />
+    <ClInclude Include="LuxDevBridge.h" />
+    <ClInclude Include="LuxDevBridgeParse.h" />
     <ClInclude Include="LuxInitConfigPath.h" />
     <ClInclude Include="LuxMouseLook.h" />
     <ClInclude Include="LuxVideoModeList.h" />
