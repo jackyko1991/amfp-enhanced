@@ -1,0 +1,13 @@
+[build-system]
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
+
+[project]
+name = "hpl-cjk-text"
+version = "0.1.0"
+description = "UTF-8 decoding and CJK line breaking (避頭尾) shared by the AMFP-2026 exe and TC tooling"
+requires-python = ">=3.9"
+license = { text = "GPL-3.0-or-later" }
+
+[tool.maturin]
+module-name = "hpl_cjk_text"

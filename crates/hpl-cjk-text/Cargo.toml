@@ -1,0 +1,14 @@
+[package]
+name = "hpl-cjk-text"
+version = "0.1.0"
+description = "UTF-8 decoding and CJK line breaking (避頭尾) for the HPL2 engine and AMFP translation tooling"
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["rlib", "staticlib"]
+
+[dependencies]
+
+[dev-dependencies]
+cbindgen = { version = "0.29.4", default-features = false }

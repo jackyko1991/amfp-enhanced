@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = ["crates/hpl-cjk-text", "crates/hpl-cjk-text-py"]
+# The PyO3 crate needs a Python to link; build it with maturin (pixi run test-py).
+default-members = ["crates/hpl-cjk-text"]
+
+[workspace.package]
+edition = "2021"
+license = "GPL-3.0-or-later"
+
+[profile.release]
+panic = "unwind"   # FFI exports catch panics; never abort across the C boundary

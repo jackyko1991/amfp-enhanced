@@ -13,13 +13,17 @@ PYTHONUTF8 = "1"
 [dependencies]
 python = "3.12.*"   # same as the TC repo, so the PyO3 wheel is shared
 maturin = ">=1.7,<2"
+pip = "*"            # maturin develop installs through pip
 pytest = ">=8,<10"
+"ruamel.yaml" = ">=0.18,<0.20"   # TC tooling, for the parity test
 
 [tasks]
 build = "cmd /c .\\tools\\build_msvc.cmd"
 test-cpp = "cmd /c .\\tools\\run_cpp_tests.cmd"
-test-rust = "cargo test --workspace"
+test-rust = "cargo test"   # default members; the PyO3 crate is tested via test-py
 lint = "cargo clippy --workspace --all-targets -- -D warnings"
 test-build = "pytest -q tests/build"
-test = { depends-on = ["test-cpp", "test-rust"] }
+develop-py = "maturin develop --release -m crates/hpl-cjk-text-py/Cargo.toml"
+test-py = { cmd = "pytest -q tests/python", depends-on = ["develop-py"] }
+test = { depends-on = ["test-cpp", "test-rust", "test-py"] }
 check = { depends-on = ["build", "test-build", "test-cpp"] }

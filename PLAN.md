@@ -222,7 +222,7 @@ Phase 2, exe:
 The Documents files are per-user and never touch the install. For `game.cfg`, we ship our own copy in `amfp2026/` for our exe. For stock-exe users, a backup-and-restore patcher like the translation installer would be needed.
 
 **Phase 2 — exe features (each its own branch, tests first)**
-- 2a: Rust core + CJK UTF-8/避頭尾 + PyO3 bindings (the translation repo benefits immediately).
+- 2a: Rust core + CJK UTF-8/避頭尾 + PyO3 bindings (the translation repo benefits immediately). **Crate done (2026-11-29):** `crates/hpl-cjk-text` (C ABI, header `include/hpl_cjk_text.h`, linked and tested from 32-bit C++ in `tests/cpp/test_cjk_ffi.cpp`) and `crates/hpl-cjk-text-py` (module `hpl_cjk_text`). `tests/python/test_parity.py` shows byte-identical output to the TC tooling's `insert_break_spaces` over the full private translation corpus and 4,000 generated strings. **Next:** wire it into `LanguageFile.cpp` (decode) and `FontData.cpp` `GetWordWrapRows` (break rule) behind a toggle; then the TC `2026` target.
 - 2b: Comfort menu (multipliers at the 5 script choke points, bob/FOV sliders, presets) + dev IPC bridge.
 - 2c: Bottom-right controls HUD with key and gamepad glyphs and a toggle.
 - 2d: Objective text + compass arrow from authored per-map data, with a toggle. Author the data map by map using the IPC bridge.
