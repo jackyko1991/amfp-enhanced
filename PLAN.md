@@ -33,7 +33,7 @@ Community forks checked (all GPL-3.0, so compatible):
 D:\Projects\Game_Mods\AMFP-2026        (clone of FrictionalGames/AmnesiaAMachineForPigs)
   origin   = upstream (read-only; later rename to `upstream` and add our own `origin`)
   master   = pristine upstream
-  amfp2026/msvc-build   <- current branch: build fixes (uncommitted, ready to commit)
+  amfp2026/msvc-build   <- current branch: build fixes + 16:9 GUI fix + modern-display quick fixes (committed locally)
   amfp2026/<feature>    <- one branch per feature, merged into amfp2026/main
   tools/build_msvc.cmd  reproducible build (tested)
   poc/rust-ffi/         Rust staticlib to 32-bit C++ proof of concept (works)
@@ -223,6 +223,20 @@ The Documents files are per-user and never touch the install. For `game.cfg`, we
 - 2d: Objective text + compass arrow from authored per-map data, with a toggle. Author the data map by map using the IPC bridge.
 - 2e: Startup profiling and speedups, unified skip and hold-to-fast-forward.
 
+### Scope decisions (maintainer review, 2026-11-29)
+
+Some items take one or two table rows here but would mean engine-level refactoring. They are cut or deferred:
+
+| Item | Decision | Reason | Do instead |
+|---|---|---|---|
+| P1 uncap 60 fps / render interpolation | **Deferred indefinitely** | Newton physics, camera smoothing, animation and script timers are all tied to the fixed 60 Hz step. Interpolation risks camera micro-jitter, clipping and stuck doors. | A stable 60 fps plus the mouse and motion-sickness fixes is smooth enough for a slow horror walker. |
+| 2e async texture/sound loading | **Deferred until profiling shows it's needed** | Moving single-threaded 2010 OpenGL + DevIL decoding to worker threads breeds race conditions and random crashes. | Profile first. A cached directory scan is probably enough on an SSD. |
+| 2d hand-written objective arrows for ~30 maps | **Cut to text first** | The code is easy, but matching 667 script vars and entity names per map is a huge content effort. | Show the latest hint text plus the shortcut-key prompts (zero data, solves most getting-lost). Add arrows later, only for the maps where players get lost. |
+| 2e hold-to-fast-forward cutscenes (×4–8 steps) | **Last, optional** | Extra engine steps risk voice desync, missed triggers and the player stuck in a cutscene. | First do instant logo skip and shorter load-screen fades. |
+| P3 4K UI scale, P8 shader/shadow changes | **Deferred** | Changing GuiSet virtual coordinates and GLSL shaders can knock menu layouts out of place. | Rely on P2 (DPI, done) and P7 (high-resolution fonts via the TC font tooling). Revisit only if text is unreadable at 4K. |
+
+Kept: the dev IPC bridge (2b), which is high value for automated testing, and the umbrella with nested private submodules. Remember to commit and update the nested submodule pointers together.
+
 ## 9. Test strategy
 
 - **Unit (Rust, `cargo test` + clippy, CI):** line breaker golden cases (避頭尾 tables, mixed Latin/CJK, `[br]`), UTF-8 edge cases, objective rule evaluation, bearing math, HUD action tables, skip timing. Property tests where cheap. **Python (pytest):** PyO3 parity with the translation repo's expectations.
@@ -264,3 +278,5 @@ Ranked by player impact. Most items are small, isolated changes.
 | P10 | Pause dimmer covers only the 4:3 centre | `LuxMessageHandler.cpp:321` | use `mvHudVirtualStartPos/Size` |
 
 Fine already: resolution list includes all monitor modes plus Fullscreen Desktop; pre-menu backgrounds pillarbox cleanly; full-screen overlays span the width.
+
+Done (commit 68f43a7): P2 DPI manifest, P4 mouse scale (`[Input] FixMouseScale`), P5 large-address-aware, the P9 resolution-list bug and real refresh rate, and P10 the pause dimmer. Guarded by `pixi run test-cpp` and `pixi run test-build`. P1, P3 and P8 are deferred (see Scope decisions). Next display item: P7, high-resolution fonts.
