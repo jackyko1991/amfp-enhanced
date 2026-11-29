@@ -18,11 +18,36 @@
  */
 
 #include "LuxLoadScreenHandler.h"
+#include "LuxConfigHandler.h"
 
 #include "LuxHelpFuncs.h"
 #include "LuxInputHandler.h"
 
 //-----------------------------------------------------------------------
+
+//-----------------------------------------------------------------------
+
+// AMFP-2026: the stock label is dark brown at half alpha on light parchment (contrast
+// ~1.9:1) or plain white on a light menu image (~1.6:1). Draw a light fill inside a dark
+// outline instead, readable on parchment and on black. [Text] ReadableLoadingText="false"
+// restores the stock look.
+static void DrawLoadingLabel(cGuiSet *apSet, const tWString& asText, iFontData *apFont, const cVector3f& avPos,
+							 const cVector2f& avSize, const cColor& aStockColor)
+{
+	if(gpBase->mpConfigHandler->mbReadableLoadingText == false)
+	{
+		apSet->DrawFont(asText, apFont, avPos, avSize, aStockColor, eFontAlign_Center);
+		return;
+	}
+	float fAlpha = aStockColor.a > 0 ? cMath::Min(aStockColor.a * 2.0f, 1.0f) : 0;
+	float fO = cMath::Max(avSize.y * 0.07f, 1.0f);
+	cColor outline(0.10f, 0.06f, 0.03f, fAlpha * 0.95f);
+	for(int x = -1; x <= 1; ++x)
+		for(int y = -1; y <= 1; ++y)
+			if(x != 0 || y != 0)
+				apSet->DrawFont(asText, apFont, avPos + cVector3f(x * fO, y * fO, -0.01f), avSize, outline, eFontAlign_Center);
+	apSet->DrawFont(asText, apFont, avPos, avSize, cColor(0.96f, 0.93f, 0.86f, fAlpha), eFontAlign_Center);
+}
 
 //////////////////////////////////////////////////////////////////////////
 // CONSTRUCTORS
@@ -264,7 +289,7 @@ void cLuxLoadScreenHandler::DrawMenuScreen()
 	//Draw Text
 	cVector2f vSize(20);
 	cVector3f vPos(400, 530,1);
-	pSet->DrawFont(sLoading, mpFontDefault, vPos, vSize, cColor(1,1), eFontAlign_Center);
+	DrawLoadingLabel(pSet, sLoading, mpFontDefault, vPos, vSize, cColor(1,1));
 
 	gpBase->mpHelpFuncs->DrawSetToScreen();
 
@@ -451,7 +476,7 @@ void cLuxLoadScreenHandler::DrawGameScreen(cGuiSet *apSet)
 		
 		float fLoadAlpha = cMath::Max(0.0f, mfLoadingAlpha);
 
-		apSet->DrawFont(sLoading, mpFontDefault, vPos, mvLoadingFontSize, cColor(mLoadingFontColor.r,mLoadingFontColor.g,mLoadingFontColor.b,mLoadingFontColor.a * fLoadAlpha), eFontAlign_Center);
+		DrawLoadingLabel(apSet, sLoading, mpFontDefault, vPos, mvLoadingFontSize, cColor(mLoadingFontColor.r,mLoadingFontColor.g,mLoadingFontColor.b,mLoadingFontColor.a * fLoadAlpha));
 		//apSet->DrawFont(sContinue, mpFontDefault, vPos, mvLoadingFontSize, cColor(mLoadingFontColor.r,mLoadingFontColor.g,mLoadingFontColor.b,mLoadingFontColor.a * fContinueAlpha), eFontAlign_Center);
 	}
 	//////////////////////
@@ -461,7 +486,7 @@ void cLuxLoadScreenHandler::DrawGameScreen(cGuiSet *apSet)
 		tWString sLoading = kTranslate("General", "Loading");
 		cVector3f vPos(400, 300-mvLoadingFontSize.y/2,1);
 
-		apSet->DrawFont(sLoading, mpFontDefault, vPos, mvLoadingFontSize, mLoadingFontColor, eFontAlign_Center);
+		DrawLoadingLabel(apSet, sLoading, mpFontDefault, vPos, mvLoadingFontSize, mLoadingFontColor);
 	}
 }
 

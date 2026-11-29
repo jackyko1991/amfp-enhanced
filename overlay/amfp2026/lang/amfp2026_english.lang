@@ -25,6 +25,9 @@
     <Entry Name="CtxClimbDown">Climb down</Entry>
     <Entry Name="CtxLatestHint">Latest hint</Entry>
     <Entry Name="CtxLastNote">Last note</Entry>
+    <Entry Name="KeyLeftMouse">LMB</Entry>
+    <Entry Name="KeyRightMouse">RMB</Entry>
+    <Entry Name="KeyMiddleMouse">MMB</Entry>
   </CATEGORY>
   <CATEGORY Name="Actions">
     <Entry Name="RecentText">Last note</Entry>

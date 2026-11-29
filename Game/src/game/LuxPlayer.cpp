@@ -20,6 +20,8 @@
 #include "LuxPlayer.h"
 #include "LuxScriptedMotion.h"
 #include "LuxContextControls.h"
+#include "input/ActionGamepadButton.h"
+#include "input/ActionGamepadAxis.h"
 #include "LuxInputHandler.h"
 
 // The HUD table mirrors these engine enums.
@@ -66,6 +68,7 @@ cLuxPlayer::cLuxPlayer() : iLuxUpdateable("LuxPlayer"), iLuxCollideCallbackConta
 {
 	mlScriptedMotion = eLuxScriptedMotion_Full; // AMFP-2026: until the profile's user config loads
 	mbShowControlsHud = true;
+	mpCtxKeyGfx = NULL;
 
 	//////////////////////////////////
 	// Init data pointers
@@ -1254,15 +1257,61 @@ void cLuxPlayer::DrawContextControls()
 	cLuxCtxPrompt vPrompts[kLuxCtxMaxPrompts];
 	int lCount = LuxContextPrompts((int)mState, lFocus, vPrompts, kLuxCtxMaxPrompts);
 
-	const float fSize = 16, fRowHeight = 19;
-	float fRight = gpBase->mvHudVirtualStartPos.x + gpBase->mvHudVirtualSize.x - 14;
-	float fBottom = gpBase->mvHudVirtualStartPos.y + gpBase->mvHudVirtualSize.y - 12;
+	// Layout in HUD units (800x600 virtual): label, then the key as an icon or keycap.
+	const float fSize = 22, fRowHeight = 32, fIconSize = 26, fGap = 10;
+	float fRight = gpBase->mvHudVirtualStartPos.x + gpBase->mvHudVirtualSize.x - 18;
+	float fBottom = gpBase->mvHudVirtualStartPos.y + gpBase->mvHudVirtualSize.y - 14;
+	bool bGamepad = gpBase->mpInputHandler->IsGamepadPresent();
+	cGuiSet *pSet = gpBase->mpGameHudSet;
+	if(mpCtxKeyGfx == NULL) mpCtxKeyGfx = gpBase->mpEngine->GetGui()->CreateGfxFilledRect(cColor(1,1), eGuiMaterial_Alpha);
+
 	for(int i=0; i<lCount; ++i)
 	{
-		tWString sKey = gpBase->mpInputHandler->GetInputName(LuxCtxActionName(vPrompts[i].mlAction));
-		tWString sText = kTranslate("AMFP2026", vPrompts[i].msLabel) + _W("  [") + sKey + _W("]");
+		const char* sAction = LuxCtxActionName(vPrompts[i].mlAction);
 		float fY = fBottom - (lCount - i) * fRowHeight;
-		gpBase->mpGameHudSet->DrawFont(sText, mpFocusFont, cVector3f(fRight, fY, 2), fSize, cColor(0.85f, 0.6f), eFontAlign_Right);
+
+		// Gamepad: the game's own button art when a pad is connected.
+		cGuiGfxElement *pIcon = NULL;
+		if(bGamepad)
+		{
+			cAction *pAction = gpBase->mpEngine->GetInput()->GetAction(sAction);
+			for(int j=0; pAction && pIcon==NULL && j<pAction->GetSubActionNum(); ++j)
+			{
+				iSubAction *pSub = pAction->GetSubAction(j);
+				if(pSub->GetInputType() == "GamepadButton")
+					pIcon = gpBase->mpHintHandler->GetGamepadButtonIcon(static_cast<cActionGamepadButton*>(pSub)->GetButton());
+				else if(pSub->GetInputType() == "GamepadAxis")
+				{
+					cActionGamepadAxis *pAxis = static_cast<cActionGamepadAxis*>(pSub);
+					pIcon = gpBase->mpHintHandler->GetGamepadAxisIcon(pAxis->GetAxis(), pAxis->GetRange());
+				}
+			}
+		}
+
+		float fKeyWidth;
+		if(pIcon)
+		{
+			cVector2f vImg = pIcon->GetImageSize();
+			fKeyWidth = vImg.y > 0 ? fIconSize * vImg.x / vImg.y : fIconSize;
+			pSet->DrawGfx(pIcon, cVector3f(fRight - fKeyWidth, fY - 2, 1.6f), cVector2f(fKeyWidth, fIconSize), cColor(1, 0.9f));
+		}
+		else
+		{
+			// Keyboard / mouse: key name in a keycap. Short names (e.g. mouse buttons) come
+			// from amfp2026_<lang>.lang as Key<InputName>, else the engine's name is used.
+			tString sInput = cString::To8Char(gpBase->mpInputHandler->GetInputName(sAction));
+			tWString sKey = kTranslate("AMFP2026", "Key" + cString::ReplaceCharTo(sInput, " ", ""));
+			if(sKey == _W("")) sKey = cString::To16Char(sInput);
+			float fTextW = mpFocusFont->GetLength(cVector2f(fSize), sKey.c_str());
+			fKeyWidth = cMath::Max(fTextW + 14, fIconSize);
+			cVector3f vCap(fRight - fKeyWidth, fY - 2, 1.5f); // under screen fades, like the crosshair
+			pSet->DrawGfx(mpCtxKeyGfx, vCap, cVector2f(fKeyWidth, fIconSize), cColor(0.85f, 0.8f, 0.7f, 0.85f));
+			pSet->DrawGfx(mpCtxKeyGfx, vCap + cVector3f(1.5f, 1.5f, 0.05f), cVector2f(fKeyWidth - 3, fIconSize - 3), cColor(0.08f, 0.06f, 0.05f, 0.9f));
+			pSet->DrawFont(sKey, mpFocusFont, cVector3f(fRight - fKeyWidth * 0.5f, fY + (fIconSize - fSize) * 0.5f - 2, 1.6f), fSize, cColor(0.95f, 0.92f, 0.85f, 1), eFontAlign_Center);
+		}
+
+		tWString sLabel = kTranslate("AMFP2026", vPrompts[i].msLabel);
+		pSet->DrawFont(sLabel, mpFocusFont, cVector3f(fRight - fKeyWidth - fGap, fY + (fIconSize - fSize) * 0.5f - 2, 1.6f), fSize, cColor(0.92f, 0.85f), eFontAlign_Right);
 	}
 }
 

@@ -105,6 +105,7 @@ void cLuxConfigHandler::LoadMainConfig()
 	// language file loads; [Text] NativeCJK="false" restores the stock behaviour.
 	mbNativeCJK = gpBase->mpMainConfig->GetBool("Text", "NativeCJK", true);
 	mbDevBridge = gpBase->mpMainConfig->GetBool("Dev", "Bridge", false); // never saved back
+	mbReadableLoadingText = gpBase->mpMainConfig->GetBool("Text", "ReadableLoadingText", true); // AMFP-2026
 	cLanguageFile::SetNativeUtf8(mbNativeCJK);
 	iFontData::SetNativeCjkWrap(mbNativeCJK);
 	mbRefraction =		gpBase->mpMainConfig->GetBool("Graphics", "Refraction", true);
@@ -191,6 +192,7 @@ void cLuxConfigHandler::SaveMainConfig()
 	gpBase->mpMainConfig->SetBool("Graphics", "FixGuiAspect", mbFixGuiAspect); // AMFP-2026
 	gpBase->mpMainConfig->SetBool("Input", "FixMouseScale", mbFixMouseScale); // AMFP-2026
 	gpBase->mpMainConfig->SetBool("Text", "NativeCJK", mbNativeCJK); // AMFP-2026
+	gpBase->mpMainConfig->SetBool("Text", "ReadableLoadingText", mbReadableLoadingText); // AMFP-2026
 	gpBase->mpMainConfig->SetBool("Graphics", "Refraction", mbRefraction);
 	
 	gpBase->mpMainConfig->SetBool("Graphics", "ShadowsActive", mbShadowsActive);

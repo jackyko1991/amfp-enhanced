@@ -101,6 +101,15 @@ private:
 
 #ifdef USE_GAMEPAD
 	cGuiGfxElement* mpGamepadButtonIcon[eGamepadButton_LastEnum];
+public:
+	// AMFP-2026: shared with the control-hints HUD
+	cGuiGfxElement* GetGamepadButtonIcon(int alButton) { return alButton >= 0 && alButton < eGamepadButton_LastEnum ? mpGamepadButtonIcon[alButton] : NULL; }
+	cGuiGfxElement* GetGamepadAxisIcon(int alAxis, int alRange)
+	{
+		int i = alAxis * 2 + alRange - 1;
+		return alRange > 0 && i >= 0 && i < eGamepadAxis_LastEnum * 2 ? mpGampadAxisIcon[i] : NULL;
+	}
+private:
 	cGuiGfxElement* mpGamepadHatIcon[4];
 	cGuiGfxElement* mpGampadAxisIcon[eGamepadAxis_LastEnum * 2];
 
