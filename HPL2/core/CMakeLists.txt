@@ -45,7 +45,6 @@ file(GLOB common_sources RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}
     include/system/*
     include/*.*
 )
-list(APPEND common_sources include/BuildID_HPL2_0.h)
 list(REMOVE_DUPLICATES common_sources)
 
 #setup various IMPL sources
@@ -140,23 +139,24 @@ function(GenerateBuildID outvar idname includedir sourcedir)
         OUTPUT
             ${sourcedir}/BuildID_${idname}_${BUILDID_SUFFIX}.cpp
             ${includedir}/BuildID_${idname}.h
-        COMMAND
-            ${BUILDID_BIN}
-        ARGS
-            ${idname} ${includedir} ${sourcedir}
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${includedir} ${sourcedir}
+        # AMFP-2026: run through perl (no shebang / line-ending dependence)
+        COMMAND perl ${BUILDID_BIN} ${idname} ${includedir} ${sourcedir}
     )
     set(${outvar} ${sourcedir}/BuildID_${idname}_${BUILDID_SUFFIX}.cpp
             ${includedir}/BuildID_${idname}.h PARENT_SCOPE)
 endfunction()
 
+# AMFP-2026: generated files go to the build folder, never the (shared) source tree.
+set(HPL2_GENERATED_DIR ${CMAKE_CURRENT_BINARY_DIR}/generated)
 GenerateBuildID(version_source
   HPL2_0
-  ${CMAKE_CURRENT_SOURCE_DIR}/include
-  ${CMAKE_CURRENT_SOURCE_DIR}/sources)
+  ${HPL2_GENERATED_DIR}/include
+  ${HPL2_GENERATED_DIR}/sources)
 
 configure_file(
   ${CMAKE_CURRENT_SOURCE_DIR}/include/ResourcesLocation.h.in
-  ${CMAKE_CURRENT_SOURCE_DIR}/include/ResourcesLocation.h)
+  ${HPL2_GENERATED_DIR}/include/ResourcesLocation.h)
 
 # setup source groups
 source_group("Implementation Specific" REGULAR_EXPRESSION "\\/impl\\/.+")
@@ -175,10 +175,16 @@ source_group("Platform" REGULAR_EXPRESSION "\\/impl\\/Platform.+")
 set(OpenGL_GL_PREFERENCE LEGACY)
 find_package(OpenGL REQUIRED)
 find_package(Theora REQUIRED)
-find_package(Devil REQUIRED)
+find_package(Devil)
+if(NOT DEVIL_FOUND) # AMFP-2026: not on conda-forge; build it from source
+  include(BundledDevil)
+endif()
 find_package(GLEW REQUIRED)
 
 # setup HPL2 compile target
+# AMFP-2026: the Autodesk FBX SDK loader is compiled out until the ufbx loader replaces it.
+add_compile_definitions(HPL_NO_FBX)
+
 add_library(HPL2 STATIC
     ${common_sources}
     ${version_sources}
@@ -186,6 +192,7 @@ add_library(HPL2 STATIC
 )
 
 set(HPL2_INCLUDES
+    PUBLIC ${HPL2_GENERATED_DIR}/include # AMFP-2026: generated headers first
     PUBLIC include
     #Important that this is before dependencies so the correct OpenAL headers are used
     PRIVATE ${OALWRAPPER_INCLUDE_DIR}
@@ -193,7 +200,8 @@ set(HPL2_INCLUDES
     PRIVATE ${DEVIL_INCLUDE_DIR}
     PRIVATE ${GLEW_INCLUDE_DIRS}
     PRIVATE ${OPENGL_INCLUDE_DIR}
-    PUBLIC ../dependencies/include
+    # AMFP-2026: ../dependencies/include (the old prebuilt 32-bit headers) is for the legacy
+    # VS2019 project only; here every library comes from the environment or bundled sources.
     PUBLIC ../dependencies/AngelScript/include
     PUBLIC ../dependencies/Newton/include
 )

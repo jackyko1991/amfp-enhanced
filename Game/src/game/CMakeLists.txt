@@ -49,7 +49,10 @@ set(full_sources ${all_sources})
 add_executable(Amnesia MACOSX_BUNDLE
     ${full_sources}
 )
-target_link_libraries(Amnesia HPL2)
+target_link_libraries(Amnesia HPL2 hpl_cjk_text ${CMAKE_DL_LIBS}) # AMFP-2026: Rust text lib
+if(UNIX AND NOT APPLE)
+  target_link_libraries(Amnesia pthread)
+endif()
 set_target_properties(Amnesia PROPERTIES
 	OUTPUT_NAME "AmnesiaAMFP"
 	COMPILE_DEFINITIONS "${compile_defs}"

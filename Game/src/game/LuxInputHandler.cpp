@@ -19,6 +19,7 @@
 
 #include "LuxInputHandler.h"
 #include <fstream>
+#include "LuxFsPath.h"
 #include "LuxDevBridge.h"
 #include "LuxInputMode.h"
 #include "LuxMouseLook.h"
@@ -527,9 +528,10 @@ void cLuxInputHandler::BackupUserKeys()
 	tWString sDir = gpBase->msMainProfileSavePath;
 	tWString sBackup = sDir + _W("user_keys.pre_enhanced.cfg");
 	if(cPlatform::FileExists(sBackup)) return;
-	std::ifstream fIn((sDir + _W("user_keys.cfg")).c_str(), std::ios::binary);
+	tWString sKeys = sDir + _W("user_keys.cfg");
+	std::ifstream fIn(LUX_FS_PATH(sKeys), std::ios::binary);
 	if(!fIn) return;
-	std::ofstream fOut(sBackup.c_str(), std::ios::binary);
+	std::ofstream fOut(LUX_FS_PATH(sBackup), std::ios::binary);
 	fOut << fIn.rdbuf();
 }
 

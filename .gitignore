@@ -364,3 +364,6 @@ phase1_applied.json
 .pixi/
 target/
 _tour/
+
+# CMake builds (pixi run build on Linux / macOS)
+/build/

@@ -3,6 +3,7 @@
  */
 #include "LuxDevBridge.h"
 #include "LuxDevBridgeParse.h"
+#include "LuxFsPath.h"
 
 #include "LuxBase.h"
 #include "LuxConfigHandler.h"
@@ -243,13 +244,14 @@ void LuxDevBridgeUpdate()
 
 	std::string sContent;
 	{
-		std::ifstream fIn(sIn.c_str(), std::ios::binary);
+		std::ifstream fIn(LUX_FS_PATH(sIn), std::ios::binary);
 		if(!fIn) return;
 		sContent.assign(std::istreambuf_iterator<char>(fIn), std::istreambuf_iterator<char>());
 	}
-	_wremove(sIn.c_str());
+	LuxRemoveFile(sIn);
 
-	std::ofstream fOut((gpBase->msBaseSavePath + _W("dev_bridge_out.txt")).c_str(), std::ios::binary | std::ios::app);
+	tWString sOut = gpBase->msBaseSavePath + _W("dev_bridge_out.txt");
+	std::ofstream fOut(LUX_FS_PATH(sOut), std::ios::binary | std::ios::app);
 	std::istringstream lines(sContent);
 	std::string sLine;
 	while(std::getline(lines, sLine))

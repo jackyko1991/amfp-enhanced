@@ -31,6 +31,20 @@ endif()
 
 set(VERSION "1.3.1")
 
+# AMFP-2026: hpl-cjk-text (Rust staticlib: CJK line breaking / text decode), built by cargo.
+set(AMFP_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../..")
+set(CJK_TARGET_DIR "${CMAKE_BINARY_DIR}/cargo")
+set(CJK_LIB "${CJK_TARGET_DIR}/release/${CMAKE_STATIC_LIBRARY_PREFIX}hpl_cjk_text${CMAKE_STATIC_LIBRARY_SUFFIX}")
+add_custom_command(OUTPUT "${CJK_LIB}"
+    COMMAND cargo build --release -p hpl-cjk-text --manifest-path "${AMFP_ROOT}/Cargo.toml" --target-dir "${CJK_TARGET_DIR}"
+    DEPENDS "${AMFP_ROOT}/crates/hpl-cjk-text/src/lib.rs"
+    COMMENT "cargo: hpl-cjk-text"
+    VERBATIM)
+add_custom_target(hpl_cjk_text_build DEPENDS "${CJK_LIB}")
+add_library(hpl_cjk_text STATIC IMPORTED GLOBAL)
+set_target_properties(hpl_cjk_text PROPERTIES IMPORTED_LOCATION "${CJK_LIB}")
+add_dependencies(hpl_cjk_text hpl_cjk_text_build)
+
 add_subdirectory(game game)
 
 add_custom_target(GameRelease
@@ -39,3 +53,21 @@ add_custom_target(GameRelease
 
 install (TARGETS Amnesia RUNTIME
          DESTINATION bin)
+
+# AMFP-2026: the standalone C++ unit tests (tests/cpp), run with ctest / pixi run test-cpp.
+option(AMFP_TESTS "Build the AMFP-2026 unit tests" ON)
+if(AMFP_TESTS)
+  enable_testing()
+  file(GLOB amfp_tests "${AMFP_ROOT}/tests/cpp/test_*.cpp")
+  foreach(test_src ${amfp_tests})
+    get_filename_component(test_name ${test_src} NAME_WE)
+    add_executable(${test_name} EXCLUDE_FROM_ALL ${test_src})
+    target_link_libraries(${test_name} hpl_cjk_text ${CMAKE_DL_LIBS})
+    if(UNIX AND NOT APPLE)
+      target_link_libraries(${test_name} pthread)
+    endif()
+    add_test(NAME ${test_name} COMMAND ${test_name})
+    list(APPEND amfp_test_targets ${test_name})
+  endforeach()
+  add_custom_target(amfp_tests DEPENDS ${amfp_test_targets})
+endif()
