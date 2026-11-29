@@ -27,9 +27,16 @@ IS_WINDOWS = sys.platform == "win32"
 # Linux: the sandbox lives on the native file system and links to the game's data folders.
 STAGE = ROOT / "_stage" if IS_WINDOWS else Path.home() / "amfp_stage"
 EXE_NAME = "aamfp_enhanced.exe" if IS_WINDOWS else "AmnesiaAMFP"
-# Where the game's own files are (read-only use). Linux under WSL: the Windows Steam copy.
-GAME_DIR = Path(os.environ.get("AMFP_GAME_DIR", r"D:\SteamLibrary\steamapps\common\Machine for Pigs" if IS_WINDOWS
-                               else "/mnt/d/SteamLibrary/steamapps/common/Machine for Pigs"))
+# Where the game's own files are (read-only use). Linux: a copy on the Linux disk
+# (~/amfp_game) when there is one; reading through /mnt/d makes startup take minutes.
+def _default_game_dir() -> str:
+    if IS_WINDOWS:
+        return r"D:\SteamLibrary\steamapps\common\Machine for Pigs"
+    local = Path.home() / "amfp_game"
+    return str(local) if local.is_dir() else "/mnt/d/SteamLibrary/steamapps/common/Machine for Pigs"
+
+
+GAME_DIR = Path(os.environ.get("AMFP_GAME_DIR", _default_game_dir()))
 
 
 # ----------------------------------------------------------------------------- bridge
@@ -162,6 +169,31 @@ def stage_linux() -> None:
         if not (src / "main_init.cfg").exists():
             raise SystemExit("run `pixi run dev` once on Windows first (it creates _stage/amfp_enhanced)")
         shutil.copytree(src, enhanced, dirs_exist_ok=True)
+
+
+def stage(language: str | None, extra: list[str] | None = None) -> Path:
+    kill()  # a running game locks the exe
+    time.sleep(0.5)
+    if not IS_WINDOWS:
+        stage_linux()
+    elif not (STAGE / "amfp_enhanced" / "main_init.cfg").exists():
+        # the sandbox mirrors a player install (sandbox save folder), else Enhanced strings are missing
+        subprocess.run([sys.executable, str(ROOT / "tools" / "install_enhanced.py"), "--game", str(STAGE),
+                        "--no-shortcuts", "--save-folder", "AMFP2026_test"], check=True, stdout=subprocess.DEVNULL)
+    shutil.copy2(built_exe(), STAGE / EXE_NAME)
+    lang_dir = STAGE / "amfp_enhanced" / "lang"
+    lang_dir.mkdir(parents=True, exist_ok=True)
+    for f in (ROOT / "overlay" / "amfp_enhanced" / "lang").glob("*.lang"):
+        shutil.copy2(f, lang_dir / f.name)
+    folder = save_folder()
+    folder.mkdir(parents=True, exist_ok=True)
+    settings = folder / "main_settings.cfg"
+    base = settings.read_text(encoding="utf-8") if settings.exists() else \
+        (STAGE / "config" / "default_main_settings_sdl2.cfg").read_text(encoding="utf-8")
+    settings.write_text(dev_main_settings(base, language, extra=extra), encoding="utf-8")
+    for name in ("dev_bridge_in.txt", "dev_bridge_out.txt"):
+        (folder / name).unlink(missing_ok=True)
+    return folder
 
 
 def kill() -> None:
