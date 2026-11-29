@@ -34,7 +34,10 @@ def fbx_with_cache(game: Path) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--limit", type=int, default=0, help="check only the first N files")
+    ap.add_argument("--x64", action="store_true", help="Windows: the 64-bit build's sandbox (_stage64)")
     args = ap.parse_args(argv)
+    if args.x64:
+        d.use_x64()
 
     files = fbx_with_cache(d.STAGE)
     if args.limit:

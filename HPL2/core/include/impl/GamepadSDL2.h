@@ -48,6 +48,10 @@ namespace hpl {
 
 		void Update();
 
+		// AMFP-2026: dev runs feed the virtual pad through here, not SDL's event queue (SDL3's
+		// SDL2 compatibility layer drops controller events for devices it does not know).
+		static void DevQueueEvent(const SDL_Event& aEvent);
+
 		//Gamepad specific
 		bool HasInputUpdates();
 		cGamepadInputData GetInputUpdate();

@@ -6,6 +6,7 @@
 #include "LuxFsPath.h"
 #include "impl/MeshLoaderUfbx.h"
 #include "impl/MeshLoaderMSH.h"
+#include "impl/GamepadSDL2.h"
 #include <cmath>
 #include <map>
 
@@ -58,7 +59,8 @@ static bool DevPushPadButton(int alButton, bool abDown)
 	ev.cbutton.button = (Uint8)alButton;
 	ev.cbutton.state = abDown ? SDL_PRESSED : SDL_RELEASED;
 	ev.cbutton.timestamp = SDL_GetTicks();
-	SDL_PushEvent(&ev);
+	if(iGamepad::mbDevVirtual) cGamepadSDL2::DevQueueEvent(ev); // straight to the virtual pad
+	else SDL_PushEvent(&ev);
 	return true;
 }
 
@@ -75,7 +77,8 @@ static bool DevPushPadAxis(int alAxis, float afValue)
 	float fV = afValue < -1 ? -1 : (afValue > 1 ? 1 : afValue);
 	ev.caxis.value = (Sint16)(fV * 32767.0f);
 	ev.caxis.timestamp = SDL_GetTicks();
-	SDL_PushEvent(&ev);
+	if(iGamepad::mbDevVirtual) cGamepadSDL2::DevQueueEvent(ev); // straight to the virtual pad
+	else SDL_PushEvent(&ev);
 	return true;
 }
 

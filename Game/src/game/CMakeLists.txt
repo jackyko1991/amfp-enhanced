@@ -96,8 +96,8 @@ set_target_properties(AmnesiaDemo PROPERTIES
 )
 
 IF(APPLE)
-	PostBuildMacBundle(Amnesia "${HPL2_FRAMEWORKS}" "${HPL2_LIBRARIES}")
-	PostBuildMacBundle(AmnesiaDemo "${HPL2_FRAMEWORKS}" "${HPL2_LIBRARIES}")
+	# AMFP-2026: PostBuildMacBundle (copying the bundled 2013 frameworks) came from the old root
+	# CMakeLists and is gone; libraries now come from conda-forge. Release bundling comes later.
 	install(TARGETS Amnesia
 		RUNTIME DESTINATION "${CMAKE_CURRENT_SOURCE_DIR}/../../redist"
 		BUNDLE DESTINATION "${CMAKE_CURRENT_SOURCE_DIR}/../../redist"

@@ -355,6 +355,7 @@ HPL2/lib/
 Game/redist/
 **/Intermediate/
 _stage/
+_stage64/
 _buildlogs/
 poc/**/target/
 poc/**/*.obj

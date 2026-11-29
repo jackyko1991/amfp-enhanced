@@ -37,6 +37,14 @@ def _default_game_dir() -> str:
 
 
 GAME_DIR = Path(os.environ.get("AMFP_GAME_DIR", _default_game_dir()))
+X64 = False  # Windows: the 64-bit CMake build (--x64), in its own sandbox
+
+
+def use_x64() -> None:
+    """Windows 64-bit: _stage64 holds the x64 exe and its DLLs; the 32-bit _stage has the game's
+    32-bit DLLs, which a 64-bit exe cannot load."""
+    global X64, STAGE, EXE_NAME
+    X64, STAGE, EXE_NAME = True, ROOT / "_stage64", "AmnesiaAMFP.exe"
 
 
 # ----------------------------------------------------------------------------- bridge
@@ -141,7 +149,9 @@ def save_folder() -> Path:
 
 # ------------------------------------------------------------------------------ cycle
 def build() -> None:
-    if IS_WINDOWS:
+    if X64:
+        subprocess.run(["cmake", "--build", "--preset", "windows"], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+    elif IS_WINDOWS:
         subprocess.run(["cmd", "/c", str(ROOT / "tools" / "build_msvc.cmd")], check=True,
                        stdout=subprocess.DEVNULL)
     else:
@@ -149,19 +159,34 @@ def build() -> None:
 
 
 def built_exe() -> Path:
+    if X64:
+        return ROOT / "build" / "windows" / "Game" / "src" / "Release" / EXE_NAME
     return ROOT / "Game" / "redist" / "aamfp.exe" if IS_WINDOWS else ROOT / "build" / "linux" / "Game" / "src" / EXE_NAME
 
 
-def stage_linux() -> None:
-    """~/amfp_stage: links to the game's data folders, its own Enhanced config (test profile)."""
+def _link_dir(link: Path, target: Path) -> None:
+    if IS_WINDOWS:  # a directory junction needs no admin rights or developer mode
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(target)], check=True, stdout=subprocess.DEVNULL)
+    else:
+        link.symlink_to(target)
+
+
+def stage_links() -> None:
+    """A sandbox linked to the game's data (Linux ~/amfp_stage, Windows 64-bit _stage64): links to
+    the game folders, copies of its small root files, its own Enhanced config (test profile).
+    The game's exes and DLLs stay out, so only the build under test and its libraries run."""
     STAGE.mkdir(parents=True, exist_ok=True)
     skip = {"amfp_enhanced"}
     for entry in GAME_DIR.iterdir():
         if entry.name in skip or entry.suffix.lower() in {".exe", ".dll"}:
             continue
         link = STAGE / entry.name
-        if not link.exists() and not link.is_symlink():
-            link.symlink_to(entry)
+        if link.exists() or link.is_symlink():
+            continue
+        if entry.is_dir():
+            _link_dir(link, entry)
+        else:
+            shutil.copy2(entry, link)
     enhanced = STAGE / "amfp_enhanced"
     if not (enhanced / "main_init.cfg").exists():
         # the Windows sandbox holds a full Enhanced install with the test profile; reuse it
@@ -174,13 +199,16 @@ def stage_linux() -> None:
 def stage(language: str | None, extra: list[str] | None = None) -> Path:
     kill()  # a running game locks the exe
     time.sleep(0.5)
-    if not IS_WINDOWS:
-        stage_linux()
+    if not IS_WINDOWS or X64:
+        stage_links()
     elif not (STAGE / "amfp_enhanced" / "main_init.cfg").exists():
         # the sandbox mirrors a player install (sandbox save folder), else Enhanced strings are missing
         subprocess.run([sys.executable, str(ROOT / "tools" / "install_enhanced.py"), "--game", str(STAGE),
                         "--no-shortcuts", "--save-folder", "AMFP2026_test"], check=True, stdout=subprocess.DEVNULL)
     shutil.copy2(built_exe(), STAGE / EXE_NAME)
+    if X64:  # the runtime DLLs the CMake build copied next to the exe
+        for dll in built_exe().parent.glob("*.dll"):
+            shutil.copy2(dll, STAGE / dll.name)
     lang_dir = STAGE / "amfp_enhanced" / "lang"
     lang_dir.mkdir(parents=True, exist_ok=True)
     for f in (ROOT / "overlay" / "amfp_enhanced" / "lang").glob("*.lang"):
@@ -272,7 +300,8 @@ def wait_active(bridge: Bridge, timeout: float) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--no-build", action="store_true", help="skip the MSBuild step")
+    ap.add_argument("--no-build", action="store_true", help="skip the build step")
+    ap.add_argument("--x64", action="store_true", help="Windows: run the 64-bit CMake build (sandbox _stage64)")
     ap.add_argument("--map", help="map file to start in, e.g. 00_rainy_hall.map")
     ap.add_argument("--lang", help="StartLanguage, e.g. tchinese.lang")
     ap.add_argument("--wait-active", type=float, nargs="?", const=180.0, default=None,
@@ -291,6 +320,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--set", action="append", default=[], metavar="Section.Key=value",
                     help="main_settings.cfg value for this run (repeatable)")
     args = ap.parse_args(argv)
+    if args.x64:
+        use_x64()
 
     if args.menu or (args.tour and not (args.map or args.skip_story or args.wait_active is not None)):
         args.set = ["Main.ShowMenu=true", *args.set]

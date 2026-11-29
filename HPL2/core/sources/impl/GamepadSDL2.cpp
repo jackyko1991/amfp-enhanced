@@ -106,6 +106,13 @@ namespace hpl {
 	//-----------------------------------------------------------------------
 
 
+	static std::list<SDL_Event> glstDevEvents; // AMFP-2026: events for the dev virtual pad
+
+	void cGamepadSDL2::DevQueueEvent(const SDL_Event& aEvent)
+	{
+		glstDevEvents.push_back(aEvent);
+	}
+
 	void cGamepadSDL2::Update()
 	{
 		cGamepadInputData inputUpdate;
@@ -114,8 +121,11 @@ namespace hpl {
 		mlstButtonsPressed.clear();
 		mlstButtonsReleased.clear();
 
-		std::list<SDL_Event>::iterator it = mpLowLevelInputSDL->mlstEvents.begin();
-        for(; it != mpLowLevelInputSDL->mlstEvents.end(); ++it)
+		// AMFP-2026: the virtual pad also reads the events the dev bridge queued for it.
+		std::list<SDL_Event> lstEvents = mpLowLevelInputSDL->mlstEvents;
+		if(mlInstance == kDevVirtualInstance) { lstEvents.splice(lstEvents.end(), glstDevEvents); }
+		std::list<SDL_Event>::iterator it = lstEvents.begin();
+        for(; it != lstEvents.end(); ++it)
 		{
 			SDL_Event *pEvent = &(*it);
 

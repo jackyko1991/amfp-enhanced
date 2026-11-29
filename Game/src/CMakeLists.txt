@@ -61,7 +61,7 @@ add_dependencies(hpl_cjk_text hpl_cjk_text_build)
 if(MSVC)
   # A Rust staticlib on MSVC needs these system libraries (see tools/build_msvc.cmd).
   set_target_properties(hpl_cjk_text PROPERTIES
-    INTERFACE_LINK_LIBRARIES "ws2_32;userenv;ntdll;bcrypt;advapi32")
+    INTERFACE_LINK_LIBRARIES "ws2_32;userenv;ntdll;bcrypt;advapi32;synchronization") # newer Rust std: WaitOnAddress
 endif()
 
 add_subdirectory(game game)
