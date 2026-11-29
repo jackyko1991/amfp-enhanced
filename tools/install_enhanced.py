@@ -70,11 +70,10 @@ def _set_binding(text: str, action: str, secondary: str) -> str:
 
 
 def patch_user_keys(text: str) -> str:
-    """Xbox 360: latest hint on D-pad right, last note on D-pad left, inventory on Back
-    (stock: hint on L3, note unbound, inventory sharing B with crouch)."""
+    """Xbox 360: latest hint on D-pad right, last note on D-pad left (stock: hint on L3,
+    note unbound). The Inventory line stays stock: AMFP never creates that action."""
     text = _set_binding(text, "QuestLog", "GamepadButton.Button DpadRight")
-    text = _set_binding(text, "RecentText", "GamepadButton.Button DpadLeft")
-    return _set_binding(text, "Inventory", "GamepadButton.Button Back")
+    return _set_binding(text, "RecentText", "GamepadButton.Button DpadLeft")
 
 
 def _set_attr(text: str, element: str, attr: str, value: str) -> str:

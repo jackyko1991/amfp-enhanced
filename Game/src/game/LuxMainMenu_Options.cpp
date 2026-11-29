@@ -162,7 +162,8 @@ void cLuxMainMenu_Options::ExitPressed()
 {
 	if(mpGuiSet->PopUpIsActive()) return;
 
-    gpBase->mpMainMenu->SetWindowActive(eLuxMainMenuWindow_LastEnum);
+	// AMFP-2026: Start = Cancel, so live previews (gamma, sensitivity, volume) are reverted.
+	PressCancel(NULL, cGuiMessageData());
 }
 
 //-----------------------------------------------------------------------

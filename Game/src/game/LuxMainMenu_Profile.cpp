@@ -140,6 +140,8 @@ void cLuxMainMenu_Profile::CreateMainGui()
 	mpListProfiles->AddCallback(eGuiMessage_SelectionDoubleClick,this, kGuiCallback(DoubleClickSelection));
 	mpListProfiles->AddCallback(eGuiMessage_CheckChange,this,kGuiCallback(ProfileSelectionClickChange));
 	mpListProfiles->SetDefaultFontSize(mvListFontSize);
+	// AMFP-2026: a focused list swallows every pad button, so it needs the shortcuts too.
+	mpListProfiles->AddCallback(eGuiMessage_UIButtonPress,this,kGuiCallback(WindowUIPress));
 	vPos.y += mpListProfiles->GetSize().y + fBorderSize;
 
 	AddProfilesInListBox();

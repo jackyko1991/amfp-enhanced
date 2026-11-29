@@ -267,11 +267,10 @@ static cLuxInput gvLuxInputs[] =
 	cLuxInput("GamepadButton", eGamepadButton_LeftShoulder, eLuxAction_Attack),
 	cLuxInput("GamepadButton", eGamepadButton_RightShoulder, eLuxAction_Interact),
 	cLuxInput("GamepadButton", eGamepadButton_Start, eLuxAction_Exit),
-	// AMFP-2026 (Xbox 360 layout): hint and note on the D-pad sides, inventory on Back.
+	// AMFP-2026 (Xbox 360 layout): hint and note on the D-pad sides (AMFP has no inventory screen).
 	// The stock L3 binding for the latest hint was easy to hit by accident.
 	cLuxInput("GamepadButton", eGamepadButton_DpadRight, eLuxAction_QuestLog),
 	cLuxInput("GamepadButton", eGamepadButton_DpadLeft, eLuxAction_RecentText),
-	cLuxInput("GamepadButton", eGamepadButton_Back, eLuxAction_Inventory),
 	cLuxInput("GamepadButton", eGamepadButton_RightStick, eLuxAction_Rotate),
 	cLuxInput("GamepadAxis.Axis LeftTrigger", eGamepadAxisRange_Positive, eLuxAction_Run),
 	cLuxInput("GamepadAxis.Axis RightTrigger", eGamepadAxisRange_Positive, eLuxAction_Lean),
@@ -1538,10 +1537,12 @@ void cLuxInputHandler::UpdateJournalInput()
 	{
 		gpBase->mpJournal->ExitPressed(false);
 	}
+	// AMFP-2026: with the pad, hint / note sit on the D-pad sides, which also turn journal
+	// pages; only the keyboard keys (M / N) close the journal.
 	else if(mpInput->BecameTriggerd(eLuxAction_Journal) || 
-			mpInput->BecameTriggerd(eLuxAction_QuestLog) || 
+			(mbGamepadMode == false && mpInput->BecameTriggerd(eLuxAction_QuestLog)) || 
 			mpInput->BecameTriggerd(eLuxAction_Inventory) ||
-			mpInput->BecameTriggerd(eLuxAction_RecentText))
+			(mbGamepadMode == false && mpInput->BecameTriggerd(eLuxAction_RecentText)))
 	{
 #ifdef USE_GAMEPAD
 		/*if(mbGamepadUIInput==false)*/ gpBase->mpJournal->ExitPressed(true);
