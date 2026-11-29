@@ -35,16 +35,15 @@ int main()
 	// Nothing to interact with: the HUD stays empty (user decision: show buttons only when
 	// something can be interacted with).
 	Expect("idle", Prompts(eLuxCtxState_Normal, kLuxCtxNoFocus), "");
-	// Looking at something: what Interact does with it.
-	Expect("grab", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_Grab),
-		   "Interact=CtxGrab");
-	Expect("note", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_Note), "Interact=CtxRead");
-	Expect("door", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_LevelDoor), "Interact=CtxEnter");
-	Expect("pick", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_Pick), "Interact=CtxPickUp");
-	Expect("ladder focus", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_Ladder), "Interact=CtxClimb");
-	Expect("push focus", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_Push), "Interact=CtxPush");
-	Expect("default focus", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_Default), "Interact=CtxUse");
-	Expect("phone", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_PhoneBox), "Interact=CtxUse");
+	// Looking at something: one label for every interactable thing (user decision: 互動 everywhere).
+	Expect("grab", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_Grab), "Interact=CtxInteract");
+	Expect("note", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_Note), "Interact=CtxInteract");
+	Expect("door", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_LevelDoor), "Interact=CtxInteract");
+	Expect("pick", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_Pick), "Interact=CtxInteract");
+	Expect("ladder focus", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_Ladder), "Interact=CtxInteract");
+	Expect("push focus", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_Push), "Interact=CtxInteract");
+	Expect("default focus", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_Default), "Interact=CtxInteract");
+	Expect("phone", Prompts(eLuxCtxState_Normal, eLuxCtxFocus_PhoneBox), "Interact=CtxInteract");
 	Expect("lantern in hand", Prompts(eLuxCtxState_HandObject, kLuxCtxNoFocus), "");
 
 	// Interaction states: how to operate the thing, no shortcuts (keep the HUD short).

@@ -42,6 +42,14 @@ int main()
 	Expect("aniso capped by gpu", LuxDetectPreset(c, 8.0f) == eLuxPreset_Modern);
 	Expect("aniso below gpu max is custom", LuxDetectPreset(c, 16.0f) == eLuxPreset_Custom);
 
+	// Hint / note pop-up and gamepad look acceleration follow the preset too.
+	Expect("original no toast, linear look", !o.mbJournalToast && !o.mbPadLookAccel);
+	Expect("modern toast and accel", m.mbJournalToast && m.mbPadLookAccel);
+	c = m; c.mbJournalToast = false;
+	Expect("toast off makes custom", LuxDetectPreset(c) == eLuxPreset_Custom);
+	c = m; c.mbPadLookAccel = false;
+	Expect("accel off makes custom", LuxDetectPreset(c) == eLuxPreset_Custom);
+
 	// New players start on Modern.
 	Expect("default is modern", kLuxDefaultPreset == eLuxPreset_Modern);
 

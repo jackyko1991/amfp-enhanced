@@ -152,6 +152,7 @@ bool cLuxItemType_Note::BeforeAddItem(cLuxInventory_Item *apItem)
 {
 	cLuxNote *pNote = gpBase->mpJournal->AddNote(apItem->GetStringVal(), apItem->GetImageName());
 	if(pNote==NULL)return true;
+	gpBase->mpPlayer->GetJournalToast()->OnNewNote(); // AMFP-2026
 
 	ProgLog(eLuxProgressLogLevel_Medium, "Picked up note "+ apItem->GetStringVal());
 

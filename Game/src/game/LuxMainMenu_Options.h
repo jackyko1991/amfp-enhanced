@@ -153,6 +153,17 @@ private:
 	cWidgetCheckBox *mpChBSmoothShadows;
 	cWidgetCheckBox *mpChBHDShadows;
 	cWidgetCheckBox *mpChBReduceHeadBob;
+	cWidgetCheckBox *mpChBJournalToast; // AMFP-2026: brief new hint / note rows
+	// AMFP-2026: gamepad column in the Input tab
+	cWidgetComboBox *mpCBPadLayout;
+	cWidgetCheckBox *mpChBPadLookAccel;
+	cWidgetSlider *mpSPadLookY;
+	cWidgetLabel *mpLPadLookY;
+	cWidgetSlider *mpSPadDeadZone;
+	cWidgetLabel *mpLPadDeadZone;
+	void AddPadOptions(cWidgetTab* apTab);
+	bool PadSlider_OnMove(iWidget* apWidget, const cGuiMessageData& aData);
+	kGuiCallbackDeclarationEnd(PadSlider_OnMove);
 	bool mbApplyingPreset;
 	void Add2026Options(cWidgetTab* apTab);
 	struct cLuxPresetValues GetCurrentPresetValues();

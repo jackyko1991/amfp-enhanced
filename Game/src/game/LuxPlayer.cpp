@@ -22,6 +22,7 @@
 #include "LuxContextControls.h"
 #include "input/ActionGamepadButton.h"
 #include "input/ActionGamepadAxis.h"
+#include "input/ActionGamepadHat.h"
 #include "LuxInputHandler.h"
 
 // The HUD table mirrors these engine enums.
@@ -68,6 +69,7 @@ cLuxPlayer::cLuxPlayer() : iLuxUpdateable("LuxPlayer"), iLuxCollideCallbackConta
 {
 	mlScriptedMotion = eLuxScriptedMotion_Reduced; // AMFP-2026: Modern until the profile's user config loads
 	mbShowControlsHud = true;
+	mbShowJournalToast = true;
 	mbReduceHeadBob = true;
 	mpCtxKeyGfx = NULL;
 
@@ -392,6 +394,7 @@ void cLuxPlayer::OnStart()
 
 void cLuxPlayer::Update(float afTimeStep)
 {
+	mJournalToast.Update(afTimeStep); // AMFP-2026: only runs while playing
 	mfTimeSinceLastVomit += afTimeStep;
 
 	////////////////////////
@@ -482,6 +485,7 @@ void cLuxPlayer::LoadUserConfig()
 	mlScriptedMotion = LuxScriptedMotionFromString(gpBase->mpUserConfig->GetString("Game", "ScriptedMotion", "Reduced").c_str());
 	mbShowControlsHud = gpBase->mpUserConfig->GetBool("Game", "ShowControlsHud", true);
 	mbReduceHeadBob = gpBase->mpUserConfig->GetBool("Game", "ReduceHeadBob", true);
+	mbShowJournalToast = gpBase->mpUserConfig->GetBool("Game", "ShowJournalToast", true);
 
 	RunHelperLuxMessage(eLuxUpdateableMessage_LoadUserConfig,0);
 }
@@ -493,6 +497,7 @@ void cLuxPlayer::SaveUserConfig()
 	gpBase->mpUserConfig->SetString("Game", "ScriptedMotion", LuxScriptedMotionToString(mlScriptedMotion));
 	gpBase->mpUserConfig->SetBool("Game", "ShowControlsHud", mbShowControlsHud);
 	gpBase->mpUserConfig->SetBool("Game", "ReduceHeadBob", mbReduceHeadBob);
+	gpBase->mpUserConfig->SetBool("Game", "ShowJournalToast", mbShowJournalToast);
 
 	RunHelperLuxMessage(eLuxUpdateableMessage_SaveUserConfig,0);
 }
@@ -1289,7 +1294,7 @@ void cLuxPlayer::DrawStorySkip()
 
 void cLuxPlayer::DrawContextControls()
 {
-	if(mbShowControlsHud==false || mbActive==false || IsDead()) return;
+	if((mbShowControlsHud==false && mbShowJournalToast==false) || mbActive==false || IsDead()) return;
 	if(gpBase->mpMessageHandler->IsPauseMessageActive() || mbScriptShowFocusIconAndCrossHair==false) return;
 
 	// Same focus test as the crosshair.
@@ -1301,8 +1306,21 @@ void cLuxPlayer::DrawContextControls()
 		lFocus = crossHair == eLuxFocusCrosshair_LastEnum ? (int)eLuxFocusCrosshair_Default : (int)crossHair;
 	}
 
-	cLuxCtxPrompt vPrompts[kLuxCtxMaxPrompts];
-	int lCount = LuxContextPrompts((int)mState, lFocus, vPrompts, kLuxCtxMaxPrompts);
+	// Rows top to bottom: new hint / note (fading), then what the focused thing takes.
+	cLuxCtxPrompt vPrompts[kLuxCtxMaxPrompts + 2];
+	float vAlpha[kLuxCtxMaxPrompts + 2];
+	int lCount = 0;
+	if(mbShowJournalToast)
+	{
+		if(mJournalToast.HintAlpha() > 0) { vPrompts[lCount].mlAction = eLuxCtxAction_QuestLog; vPrompts[lCount].msLabel = "CtxNewHint"; vAlpha[lCount++] = mJournalToast.HintAlpha(); }
+		if(mJournalToast.NoteAlpha() > 0) { vPrompts[lCount].mlAction = eLuxCtxAction_RecentText; vPrompts[lCount].msLabel = "CtxNewNote"; vAlpha[lCount++] = mJournalToast.NoteAlpha(); }
+	}
+	const int lToastCount = lCount; // drawn above the stock "note added" icon, which shows at the same time
+	if(mbShowControlsHud)
+	{
+		int lFocusRows = LuxContextPrompts((int)mState, lFocus, vPrompts + lCount, kLuxCtxMaxPrompts);
+		for(int i = 0; i < lFocusRows; ++i) vAlpha[lCount++] = 1;
+	}
 
 	// Layout in HUD units (800x600 virtual): label, then the key as an icon or keycap.
 	// Close to the subtitle size (VoiceTextFontSize 18) so the hints never outshout the story.
@@ -1313,7 +1331,8 @@ void cLuxPlayer::DrawContextControls()
 	cGuiSet *pSet = gpBase->mpGameHudSet;
 	if(mpCtxKeyGfx == NULL) mpCtxKeyGfx = gpBase->mpEngine->GetGui()->CreateGfxFilledRect(cColor(1,1), eGuiMaterial_Alpha);
 
-	int lRow = 0;
+	int lRow = 0, lToastRow = 0;
+	const float fToastLift = 72; // clears the journal icon in the corner
 	for(int i=lCount-1; i>=0; --i)
 	{
 		const char* sAction = LuxCtxActionName(vPrompts[i].mlAction);
@@ -1328,6 +1347,8 @@ void cLuxPlayer::DrawContextControls()
 				iSubAction *pSub = pAction->GetSubAction(j);
 				if(pSub->GetInputType() == "GamepadButton")
 					pIcon = gpBase->mpHintHandler->GetGamepadButtonIcon(static_cast<cActionGamepadButton*>(pSub)->GetButton());
+				else if(pSub->GetInputType() == "GamepadHat") // D-pad on Windows
+					pIcon = gpBase->mpHintHandler->GetGamepadHatIcon(static_cast<cActionGamepadHat*>(pSub)->GetHatState());
 				else if(pSub->GetInputType() == "GamepadAxis")
 				{
 					cActionGamepadAxis *pAxis = static_cast<cActionGamepadAxis*>(pSub);
@@ -1338,7 +1359,8 @@ void cLuxPlayer::DrawContextControls()
 
 		// With a pad connected, show only what the pad can do: never mix keycaps into pad prompts.
 		if(bGamepad && pIcon == NULL) continue;
-		float fY = fBottom - (++lRow) * fRowHeight;
+		float fZ = i < lToastCount ? 8.0f : 0.0f; // notifications draw above screen fades (like hint text)
+		float fY = i < lToastCount ? fBottom - fToastLift - (++lToastRow) * fRowHeight : fBottom - (++lRow) * fRowHeight;
 
 		// Modern convention: [button] label, the row's right edge on the screen corner.
 		tWString sLabel = kTranslate("AMFP2026", vPrompts[i].msLabel);
@@ -1348,7 +1370,7 @@ void cLuxPlayer::DrawContextControls()
 		{
 			cVector2f vImg = pIcon->GetImageSize();
 			fKeyWidth = vImg.y > 0 ? fIconSize * vImg.x / vImg.y : fIconSize;
-			pSet->DrawGfx(pIcon, cVector3f(fRight - fLabelW - fGap - fKeyWidth, fY - 2, 1.6f), cVector2f(fKeyWidth, fIconSize), cColor(1, 0.9f));
+			pSet->DrawGfx(pIcon, cVector3f(fRight - fLabelW - fGap - fKeyWidth, fY - 2, 1.6f + fZ), cVector2f(fKeyWidth, fIconSize), cColor(1, 0.9f * vAlpha[i]));
 		}
 		else
 		{
@@ -1359,13 +1381,13 @@ void cLuxPlayer::DrawContextControls()
 			if(sKey == _W("")) sKey = cString::To16Char(sInput);
 			float fTextW = mpFocusFont->GetLength(cVector2f(fSize), sKey.c_str());
 			fKeyWidth = cMath::Max(fTextW + 12, fIconSize);
-			cVector3f vCap(fRight - fLabelW - fGap - fKeyWidth, fY - 2, 1.5f); // under screen fades, like the crosshair
-			pSet->DrawGfx(mpCtxKeyGfx, vCap, cVector2f(fKeyWidth, fIconSize), cColor(0.85f, 0.8f, 0.7f, 0.85f));
-			pSet->DrawGfx(mpCtxKeyGfx, vCap + cVector3f(1.5f, 1.5f, 0.05f), cVector2f(fKeyWidth - 3, fIconSize - 3), cColor(0.08f, 0.06f, 0.05f, 0.9f));
-			pSet->DrawFont(sKey, mpFocusFont, cVector3f(vCap.x + fKeyWidth * 0.5f, fY + (fIconSize - fSize) * 0.5f - 2, 1.6f), fSize, cColor(0.95f, 0.92f, 0.85f, 1), eFontAlign_Center);
+			cVector3f vCap(fRight - fLabelW - fGap - fKeyWidth, fY - 2, 1.5f + fZ); // under screen fades, like the crosshair
+			pSet->DrawGfx(mpCtxKeyGfx, vCap, cVector2f(fKeyWidth, fIconSize), cColor(0.85f, 0.8f, 0.7f, 0.85f * vAlpha[i]));
+			pSet->DrawGfx(mpCtxKeyGfx, vCap + cVector3f(1.5f, 1.5f, 0.05f), cVector2f(fKeyWidth - 3, fIconSize - 3), cColor(0.08f, 0.06f, 0.05f, 0.9f * vAlpha[i]));
+			pSet->DrawFont(sKey, mpFocusFont, cVector3f(vCap.x + fKeyWidth * 0.5f, fY + (fIconSize - fSize) * 0.5f - 2, 1.6f + fZ), fSize, cColor(0.95f, 0.92f, 0.85f, vAlpha[i]), eFontAlign_Center);
 		}
 
-		pSet->DrawFont(sLabel, mpFocusFont, cVector3f(fRight, fY + (fIconSize - fSize) * 0.5f - 2, 1.6f), fSize, cColor(0.92f, 0.85f), eFontAlign_Right);
+		pSet->DrawFont(sLabel, mpFocusFont, cVector3f(fRight, fY + (fIconSize - fSize) * 0.5f - 2, 1.6f + fZ), fSize, cColor(0.92f, 0.85f * vAlpha[i]), eFontAlign_Right);
 	}
 }
 

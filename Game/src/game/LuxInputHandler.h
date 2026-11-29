@@ -24,6 +24,8 @@
 
 #include "LuxBase.h"
 #include "LuxStorySkip.h"
+#include "LuxPadLayout.h"
+#include "LuxPadLook.h"
 #include "LuxTypes.h"
 
 //----------------------------------------------
@@ -109,6 +111,16 @@ public:
 	float GetGamepadLookSensitivity() { return mfGamepadLookSensitivity; }
 	void SetGamepadLookSensitivity(float afX);
 
+	// AMFP-2026: layouts (LuxPadLayout.h) and look response (LuxPadLook.h)
+	int GetPadLayout() { return mlPadLayout; }
+	void SetPadLayout(int alLayout);
+	bool GetPadLookAccel() { return mbPadLookAccel; }
+	void SetPadLookAccel(bool abX) { mbPadLookAccel = abX; }
+	float GetGamepadLookSensitivityY() { return mfGamepadLookSensitivityY; }
+	void SetGamepadLookSensitivityY(float afX) { mfGamepadLookSensitivityY = afX; }
+	float GetPadDeadZone() { return mfPadDeadZone; }
+	void SetPadDeadZone(float afX);
+
 	iGamepad* GetGamepad() { return mpPad; }
 #endif
 
@@ -139,6 +151,17 @@ private:
 	bool mbSkipMuted;
 	bool mbGamepadMode;
 	void UpdateInputMode();
+	int mlPadLayout;
+	bool mbPadLookAccel;
+	float mfGamepadLookSensitivityY;
+	float mfPadDeadZone;
+	cLuxPadLookBoost mLookBoost;
+	cLuxSprintToggle mSprint;
+	bool mbPrevL3;
+	void LoadKeyBindings();
+	void ApplyPadLayoutToKeyConfig(int alLayout);
+	void AddPadLayoutAliases();
+	void BackupUserKeys();
 	static const int kLuxSkipVolumeId = 40; // global volume slot, clear of eLuxGlobalVolumeType
 
 	void UpdateGlobalInput();

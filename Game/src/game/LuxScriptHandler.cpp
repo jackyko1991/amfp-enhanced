@@ -1933,6 +1933,7 @@ void __stdcall cLuxScriptHandler::DisableDeathStartSound()
 void __stdcall cLuxScriptHandler::AddNote(string& asNameAndTextEntry, string& asImage)
 {
 	gpBase->mpJournal->AddNote(asNameAndTextEntry, asImage);
+	gpBase->mpPlayer->GetJournalToast()->OnNewNote(); // AMFP-2026
 }
 
 //-----------------------------------------------------------------------
@@ -1949,6 +1950,7 @@ void __stdcall cLuxScriptHandler::AddHint(string& asNameAndTextEntry, string& as
 {
 	if(gpBase->mpJournal->AddHint(asNameAndTextEntry, asImage))
 	{
+		gpBase->mpPlayer->GetJournalToast()->OnNewHint(); // AMFP-2026
 		gpBase->mpMessageHandler->StarQuestAddedMessage();
 		gpBase->mpHintHandler->Add("QuestAdded", kTranslate("Hints", "QuestAdded"), 0);
 		

@@ -8,7 +8,9 @@ shot title
 pad a
 wait window=options
 shot options_game                  # Y on OK, B on Cancel, LB / RB tab hints
-pad rb x4                          # Game > Graphics > Input > Sound > Enhanced
+pad rb x2                          # Game > Graphics > Input
+shot options_input                 # gamepad column: layout, acceleration, vertical speed, dead zone
+pad rb x2                          # > Sound > Enhanced
 shot options_enhanced
 pad y                              # Y = OK from anywhere in the window
 wait window=title

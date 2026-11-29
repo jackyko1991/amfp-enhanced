@@ -1,0 +1,26 @@
+# In-game HUD with the pad: new hint / note rows fade in and out, layout migrated to Modern.
+#   pixi run dev --skip-story --tour tools/dev/tours/hud.tour
+wait active=1 timeout=60
+pad a                              # pad in use: HUD shows pad buttons
+wait pad_mode=1 pad_layout=1       # profile was given the Modern layout on first start
+script ShowPlayerCrossHairIcons(true);   # the opening scene hides the HUD; rows respect that
+script AddHint("amfp_dev_hint", "");
+script AddNote("amfp_dev_note", "");
+sleep 0.6
+shot toast_shown                   # New hint (D-pad right) / New note (D-pad left)
+sleep 6
+shot toast_gone
+
+script SetJournalDisabled(false);  # the intro keeps the journal locked
+pad right                          # D-pad right: latest hint (the one just added)
+wait screen=Journal timeout=5
+sleep 0.8
+shot hint_reader                   # B beside Return
+pad b
+wait screen=Default timeout=5
+pad back                           # View: journal (Modern)
+wait screen=Journal timeout=5
+sleep 0.8
+shot journal_main
+pad b
+wait screen=Default timeout=5

@@ -109,6 +109,11 @@ public:
 		int i = alAxis * 2 + alRange - 1;
 		return alRange > 0 && i >= 0 && i < eGamepadAxis_LastEnum * 2 ? mpGampadAxisIcon[i] : NULL;
 	}
+	cGuiGfxElement* GetGamepadHatIcon(int alState) // AMFP-2026: D-pad (hat 0 on Windows)
+	{
+		for(int i = 0; i < 4; ++i) if(alState == (1 << i)) return mpGamepadHatIcon[i];
+		return NULL;
+	}
 private:
 	cGuiGfxElement* mpGamepadHatIcon[4];
 	cGuiGfxElement* mpGampadAxisIcon[eGamepadAxis_LastEnum * 2];

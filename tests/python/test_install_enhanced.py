@@ -77,8 +77,8 @@ def test_main_init_points_everything_at_amfp2026():
 
 def test_user_keys_xbox360_layout():
     out = inst.patch_user_keys(KEYS)
-    assert '<QuestLog Primary="Keyboard.M" Secondary="GamepadButton.Button DpadRight" />' in out
-    assert '<RecentText Primary="Keyboard.N" Secondary="GamepadButton.Button DpadLeft" />' in out
+    assert '<QuestLog Primary="Keyboard.M" Secondary="GamepadHat.Hat 0.Right" />' in out
+    assert '<RecentText Primary="Keyboard.N" Secondary="GamepadHat.Hat 0.Left" />' in out
     # AMFP has no inventory screen (its action is never created): leave that line stock.
     assert '<Inventory Primary="Keyboard.Tab" Secondary="GamepadButton.Button B" />' in out
     assert '<Crouch Primary="Keyboard.LeftControl" Secondary="GamepadButton.Button B" />' in out

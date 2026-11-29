@@ -70,10 +70,11 @@ def _set_binding(text: str, action: str, secondary: str) -> str:
 
 
 def patch_user_keys(text: str) -> str:
-    """Xbox 360: latest hint on D-pad right, last note on D-pad left (stock: hint on L3,
-    note unbound). The Inventory line stays stock: AMFP never creates that action."""
-    text = _set_binding(text, "QuestLog", "GamepadButton.Button DpadRight")
-    return _set_binding(text, "RecentText", "GamepadButton.Button DpadLeft")
+    """Latest hint on D-pad right, last note on D-pad left (stock: hint on L3, note unbound),
+    written the way the Windows build reads the D-pad (hat 0). The game itself gives every
+    profile its gamepad layout on first start (LuxPadLayout.h); this keeps the defaults in step."""
+    text = _set_binding(text, "QuestLog", "GamepadHat.Hat 0.Right")
+    return _set_binding(text, "RecentText", "GamepadHat.Hat 0.Left")
 
 
 def _set_attr(text: str, element: str, attr: str, value: str) -> str:

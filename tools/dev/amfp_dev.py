@@ -237,7 +237,7 @@ def main(argv: list[str] | None = None) -> int:
                     help="main_settings.cfg value for this run (repeatable)")
     args = ap.parse_args(argv)
 
-    if args.menu or (args.tour and not args.map):
+    if args.menu or (args.tour and not (args.map or args.skip_story or args.wait_active is not None)):
         args.set = ["Main.ShowMenu=true", *args.set]
     t0 = time.monotonic()
     if not args.no_build:

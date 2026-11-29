@@ -18,6 +18,7 @@
  */
 
 #include "LuxInputHandler.h"
+#include <fstream>
 #include "LuxDevBridge.h"
 #include "LuxInputMode.h"
 #include "LuxMouseLook.h"
@@ -333,6 +334,11 @@ cLuxInputHandler::cLuxInputHandler() : iLuxUpdateable("LuxInputHandler")
 	mbDevPressExit = false;
 	mbSkipMuted = false;
 	mbGamepadMode = false;
+	mlPadLayout = eLuxPadLayout_Modern;
+	mbPadLookAccel = true;
+	mfGamepadLookSensitivityY = 1.5f;
+	mfPadDeadZone = 0.15f;
+	mbPrevL3 = false;
 	////////////////////////////////////
 	// Get needed engine modules
 	mpInput = gpBase->mpEngine->GetInput();
@@ -408,9 +414,32 @@ void cLuxInputHandler::LoadUserConfig()
 	mfGamepadLookSensitivity = gpBase->mpUserConfig->GetFloat("Input", "GamepadLookSensitivity", 1.5f);
 
 	mbGamepadLookInvert = gpBase->mpUserConfig->GetBool("Input", "InvertGamepadLook", false);
+	// AMFP-2026: look response; vertical speed starts equal to the stock (horizontal) slider
+	mbPadLookAccel = gpBase->mpUserConfig->GetBool("Input", "GamepadLookAccel", true);
+	mfGamepadLookSensitivityY = gpBase->mpUserConfig->GetFloat("Input", "GamepadLookSensitivityY", mfGamepadLookSensitivity);
+	SetPadDeadZone(gpBase->mpUserConfig->GetFloat("Input", "GamepadDeadZone", 0.15f));
+
+	// AMFP-2026: first start of Enhanced on this profile: keep a copy of its keys, then give it
+	// the Modern layout in the format Windows reads (old profiles had L3 hint, B on Inventory,
+	// new ones named buttons that never fired). Later changes go through the Input tab.
+	mlPadLayout = gpBase->mpUserConfig->GetInt("Input", "GamepadLayout", -1);
+	if(mlPadLayout < 0 || mlPadLayout >= eLuxPadLayout_LastEnum)
+	{
+		BackupUserKeys();
+		mlPadLayout = eLuxPadLayout_Modern;
+		ApplyPadLayoutToKeyConfig(mlPadLayout);
+		gpBase->mpUserKeyConfig->Save();
+		gpBase->mpUserConfig->SetInt("Input", "GamepadLayout", mlPadLayout);
+	}
 #endif
 
+	LoadKeyBindings();
+}
 
+//-----------------------------------------------------------------------
+
+void cLuxInputHandler::LoadKeyBindings()
+{
 	tString sSep = ".";
 	///////////////////////////////////////////////////////////
 	// Load user key config, clear configurable keys first
@@ -458,6 +487,72 @@ void cLuxInputHandler::LoadUserConfig()
 			}
 		}
 	}
+	AddPadLayoutAliases(); // AMFP-2026
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxInputHandler::ApplyPadLayoutToKeyConfig(int alLayout)
+{
+	// AMFP-2026: the layout's pad input for each listed action; keyboard / mouse inputs stay.
+	cConfigFile *pKeys = gpBase->mpUserKeyConfig;
+	for(int i = 0; i < LuxPadLayoutCount(alLayout); ++i)
+	{
+		const cLuxPadBinding& bind = LuxPadLayoutAt(alLayout, i);
+		std::string sPrimary, sSecondary;
+		LuxMergePadInput(pKeys->GetString(bind.msAction, "Primary", ""), pKeys->GetString(bind.msAction, "Secondary", ""),
+						 bind.msInput, sPrimary, sSecondary);
+		pKeys->SetString(bind.msAction, "Primary", sPrimary);
+		pKeys->SetString(bind.msAction, "Secondary", sSecondary);
+	}
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxInputHandler::AddPadLayoutAliases()
+{
+#ifdef USE_GAMEPAD
+	// AMFP-2026: Modern extras, added after the saved two slots so they are never written back.
+	if(mlPadLayout != eLuxPadLayout_Modern) return;
+	mpInput->GetAction(eLuxAction_QuestLog)->AddGamepadButton(0, eGamepadButton_3);                 // Y: latest hint
+	mpInput->GetAction(eLuxAction_Lantern)->AddGamepadHat(0, eGamepadHat_0, eGamepadHatState_Up);  // D-pad up: lantern
+#endif
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxInputHandler::BackupUserKeys()
+{
+	// AMFP-2026: user_keys.pre_enhanced.cfg next to the profile's keys, written once.
+	tWString sDir = gpBase->msMainProfileSavePath;
+	tWString sBackup = sDir + _W("user_keys.pre_enhanced.cfg");
+	if(cPlatform::FileExists(sBackup)) return;
+	std::ifstream fIn((sDir + _W("user_keys.cfg")).c_str(), std::ios::binary);
+	if(!fIn) return;
+	std::ofstream fOut(sBackup.c_str(), std::ios::binary);
+	fOut << fIn.rdbuf();
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxInputHandler::SetPadLayout(int alLayout)
+{
+	if(alLayout < 0 || alLayout >= eLuxPadLayout_LastEnum || alLayout == mlPadLayout) return;
+	mlPadLayout = alLayout;
+	ApplyPadLayoutToKeyConfig(alLayout);
+	gpBase->mpUserKeyConfig->Save();
+	LoadKeyBindings();
+	mSprint.Reset();
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxInputHandler::SetPadDeadZone(float afX)
+{
+	mfPadDeadZone = cMath::Clamp(afX, 0.05f, 0.4f);
+#ifdef USE_GAMEPAD
+	if(mpPad) mpPad->SetAxisDeadZoneRadiusValue(mfPadDeadZone);
+#endif
 }
 
 //-----------------------------------------------------------------------
@@ -474,6 +569,10 @@ void cLuxInputHandler::SaveUserConfig()
 	
 	gpBase->mpUserConfig->SetFloat("Input", "GamepadWalkSensitivity", mfGamepadWalkSensitivity);
 	gpBase->mpUserConfig->SetFloat("Input", "GamepadLookSensitivity", mfGamepadLookSensitivity);
+	gpBase->mpUserConfig->SetFloat("Input", "GamepadLookSensitivityY", mfGamepadLookSensitivityY); // AMFP-2026
+	gpBase->mpUserConfig->SetBool("Input", "GamepadLookAccel", mbPadLookAccel);
+	gpBase->mpUserConfig->SetFloat("Input", "GamepadDeadZone", mfPadDeadZone);
+	gpBase->mpUserConfig->SetInt("Input", "GamepadLayout", mlPadLayout);
 #endif
 
 	//////////////////////////////////////////////////
@@ -1153,7 +1252,10 @@ void cLuxInputHandler::UpdateGamePlayerInput()
 		{
 			if(gpBase->mpInventory->GetDisabled()==false && gpBase->mpJournal->GetDisabled() == false)
 			{
-				gpBase->mpJournal->SetForceInstantExit(false);
+				gpBase->mpPlayer->GetJournalToast()->OnOpenedHint(); // AMFP-2026
+				// AMFP-2026: a shortcut is a quick look: B goes straight back to the game (stock: up to the
+				// hint list, then the journal, then the game). The note shortcut already worked this way.
+				gpBase->mpJournal->SetForceInstantExit(true);
 				gpBase->mpEngine->GetUpdater()->SetContainer("Journal");
 				//gpBase->mpJournal->ChangeState(eLuxJournalState_Hints);
 				if(gpBase->mpJournal->OpenLatestHint() == false)
@@ -1166,6 +1268,7 @@ void cLuxInputHandler::UpdateGamePlayerInput()
 		{
 			if(gpBase->mpInventory->GetDisabled()==false && gpBase->mpJournal->GetDisabled() == false)
 			{
+				gpBase->mpPlayer->GetJournalToast()->OnOpenedNote(); // AMFP-2026
 				gpBase->mpJournal->OpenLastReadText();
 			}
 		}
@@ -1285,6 +1388,18 @@ void cLuxInputHandler::UpdateGamePlayerInput()
 	//Run
 	if(mpInput->BecameTriggerd(eLuxAction_Run))	mpPlayer->Run(true);
 	if(mpInput->WasTriggerd(eLuxAction_Run))	mpPlayer->Run(false);
+#ifdef USE_GAMEPAD
+	// AMFP-2026: the Modern layout sprints with an L3 click; it ends when you stop moving.
+	if(LuxPadLayoutSprintToggle(mlPadLayout) && mpPad)
+	{
+		bool bL3 = mpPad->ButtonIsDown(eGamepadButton_8); // Windows order: 8 = left stick click
+		cVector2f vMove(mpPad->GetAxisValue(eGamepadAxis_0), mpPad->GetAxisValue(eGamepadAxis_1));
+		bool bWasOn = mSprint.IsOn();
+		mSprint.Update(bL3 && !mbPrevL3, vMove.Length());
+		mbPrevL3 = bL3;
+		if(mSprint.IsOn() != bWasOn) mpPlayer->Run(mSprint.IsOn());
+	}
+#endif
 
 	//Jump
 	if(mpInput->BecameTriggerd(eLuxAction_Jump))mpPlayer->Jump(true);
@@ -1385,12 +1500,13 @@ void cLuxInputHandler::UpdateGamePlayerInput()
 			}
 
 			///////////////
-			// Make up for the dead zone
-			vAnalogLookAxis -= cVector2f(cMath::Sign(vAnalogLookAxis.x), cMath::Sign(vAnalogLookAxis.y)) * mpPad->GetAxisDeadZoneRadiusValue();
-			vAnalogLookAxis *= 1.0 / (1.0f - mpPad->GetAxisDeadZoneRadiusValue());
-
-			cVector2f vExponent = cMath::Vector2Abs(vAnalogLookAxis);	vExponent.x = sqrtf(vExponent.x); vExponent.y = sqrtf(vExponent.y);
-			cVector2f vGamepadPos = (vAnalogLookAxis * vExponent) * mfGamepadLookSensitivity*gpBase->mpEngine->GetStepSize();
+			// AMFP-2026: dead zone, response curve and turn boost (LuxPadLook.h), separate X / Y speed.
+			// Acceleration off is the stock curve (x^1.5).
+			float fDeadZone = mpPad->GetAxisDeadZoneRadiusValue();
+			mLookBoost.Update(gpBase->mpEngine->GetStepSize(), mbPadLookAccel ? vAnalogLookAxis.x : 0.0f);
+			cVector2f vGamepadPos(LuxPadLookAxis(vAnalogLookAxis.x, fDeadZone, mbPadLookAccel) * mfGamepadLookSensitivity * mLookBoost.Multiplier(),
+								  LuxPadLookAxis(vAnalogLookAxis.y, fDeadZone, mbPadLookAccel) * mfGamepadLookSensitivityY);
+			vGamepadPos *= gpBase->mpEngine->GetStepSize();
 
 			//Invert the Y-axis
 			if(mbGamepadLookInvert)
@@ -1856,7 +1972,7 @@ void cLuxInputHandler::SetUpGamepad()
 	mpPad = mpInput->GetGamepad(0);
 	if(IsGamepadPresent())
 	{
-		mpPad->SetAxisDeadZoneRadiusValue(0.15f);
+		mpPad->SetAxisDeadZoneRadiusValue(mfPadDeadZone); // AMFP-2026: Input tab (stock 0.15)
 	}
 }
 #endif

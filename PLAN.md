@@ -304,3 +304,17 @@ Open:
 - Objective text (latest hint on screen), startup profiling and logo skip, FXAA via the shader override dir.
 - English HUD/UI font: user marked Cinzel SemiBold, IM Fell DW Pica, Noto Serif as "maybe".
 - GitHub repos, submodules and CI: waiting for the maintainer's OK.
+
+### Gamepad pass (2026-11-29, later)
+- Windows reads the pad in the SDL1 order (HPL2 GamepadSDL2.cpp remap); the game code used the
+  SDL2 names, so right-stick look, bumpers, View, L3/R3 and the D-pad were broken for new profiles.
+  Game code now takes the numeric branch on Windows (measured with the bridge's `axis` command).
+- Layouts (Input tab): Classic (original buttons) and Modern (RT interact, LT lean, RB throw,
+  View journal, L3 sprint toggle, Y latest hint, D-pad up lantern). Each profile gets Modern once
+  on its first Enhanced start, keys backed up to user_keys.pre_enhanced.cfg.
+- Look: acceleration (curve + full-tilt boost, preset Modern), vertical speed, dead zone.
+- HUD: one label (Interact / 互動) for every focus; brief New hint / New note rows (Enhanced
+  option, preset Modern), drawn above screen fades and the stock journal icon.
+- Journal: LB / RB / B glyphs; the D-pad hint shortcut is a quick look (B back to the game).
+- Dev: [Dev] VirtualGamepad (engine-side virtual pad), tours `menus.tour` / `hud.tour`,
+  bridge `keys` and `axis`.

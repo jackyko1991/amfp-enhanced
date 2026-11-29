@@ -336,6 +336,8 @@ cLuxDiaryContainer::~cLuxDiaryContainer()
 
 cLuxJournal::cLuxJournal() : iLuxUpdateable("LuxJournal")
 {
+	mpPadGlyph[0] = mpPadGlyph[1] = mpPadGlyph[2] = NULL; // AMFP-2026
+	mpMainBackLabel = NULL;
 	///////////////////////////////
 	//Get Engine
 	mpGui = gpBase->mpEngine->GetGui();
@@ -1222,6 +1224,8 @@ void cLuxJournal::SetupNavigationWidgets(eLuxJournalState aState, int alListInde
 	pRet->AddCallback(eGuiMessage_UIButtonPress, this, kGuiCallback(NoteBackUIButtonPress));
 	pRet->SetGlobalUIInputListener(true);
 	mpWidgetReturn[aState] = pRet;
+	pRet->AddCallback(eGuiMessage_OnDraw, this, kGuiCallback(PadGlyphOnDraw)); // AMFP-2026
+	pFwd->AddCallback(eGuiMessage_OnDraw, this, kGuiCallback(PadGlyphOnDraw));
 
 
 	//Backward
@@ -1233,6 +1237,7 @@ void cLuxJournal::SetupNavigationWidgets(eLuxJournalState aState, int alListInde
 	SetupImage(mpImageBackward[aState], alBackwardIndex, aState);
 
 	pBck = mpImageBackward[aState];
+	pBck->AddCallback(eGuiMessage_OnDraw, this, kGuiCallback(PadGlyphOnDraw)); // AMFP-2026
 
 
 	cWidgetDummy* pUIListener = mpGuiSet->CreateWidgetDummy(0, apRoot);
@@ -1733,6 +1738,8 @@ void cLuxJournal::CreateMainGui()
 	SetupLabel(pLabel,mvBackTextFontSize, 3, eLuxJournalState_Main);
 	pLabel->AddCallback(eGuiMessage_MouseDown,this, kGuiCallback(MainMenuTextClick));
 	pLabel->AddCallback(eGuiMessage_OnDraw,this, kGuiCallback(MainMenuTextOnDraw));
+	pLabel->AddCallback(eGuiMessage_OnDraw,this, kGuiCallback(PadGlyphOnDraw)); // AMFP-2026: B
+	mpMainBackLabel = pLabel;
 	vLabels.push_back(pLabel);
 
 
@@ -2569,6 +2576,42 @@ bool cLuxJournal::ImageButtonOnDraw(iWidget* apWidget, const cGuiMessageData& aD
 	return true;
 }
 kGuiCallbackDeclaredFuncEnd(cLuxJournal, ImageButtonOnDraw);
+
+//-----------------------------------------------------------------------
+
+bool cLuxJournal::PadGlyphOnDraw(iWidget* apWidget, const cGuiMessageData& aData)
+{
+	if(gpBase->mpInputHandler->IsGamepadMode() == false || apWidget->IsVisible() == false) return true;
+	if(mpPadGlyph[0] == NULL)
+	{
+		const char* vFiles[3] = { "gamepad_lb.tga", "gamepad_rb.tga", "gamepad_b.tga" };
+		for(int i = 0; i < 3; ++i) mpPadGlyph[i] = gpBase->mpEngine->GetGui()->CreateGfxTexture(vFiles[i], eGuiMaterial_Alpha, eTextureType_2D, cColor(1,1), false);
+	}
+	int lGlyph = -1;
+	for(int i = 0; i < eLuxJournalState_LastEnum && lGlyph < 0; ++i)
+	{
+		if(apWidget == mpImageBackward[i]) lGlyph = 0;
+		else if(apWidget == mpImageForward[i]) lGlyph = 1;
+		else if(apWidget == mpWidgetReturn[i]) lGlyph = 2;
+	}
+	if(apWidget == mpMainBackLabel) lGlyph = 2;
+	if(lGlyph < 0 || mpPadGlyph[lGlyph] == NULL) return true;
+
+	// Shoulder art is wider than it is tall; keep its aspect at a 30-unit height.
+	cVector2f vImg = mpPadGlyph[lGlyph]->GetImageSize();
+	cVector2f vSize(vImg.y > 0 ? 30 * vImg.x / vImg.y : 30, 30);
+	cVector3f vPos = apWidget->GetGlobalPosition();
+	cVector2f vWidget = apWidget->GetSize();
+	float fX = lGlyph == 1 ? vPos.x + vWidget.x + 4 : vPos.x - vSize.x - 4; // RB right of its arrow, others on the left
+	if(apWidget->GetType() == eWidgetType_Label) // centred text: sit just left of the words, not the box
+	{
+		float fTextW = apWidget->GetDefaultFontType()->GetLength(apWidget->GetDefaultFontSize(), apWidget->GetText().c_str());
+		fX = vPos.x + vWidget.x * 0.5f - fTextW * 0.5f - vSize.x - 8;
+	}
+	mpGuiSet->DrawGfx(mpPadGlyph[lGlyph], cVector3f(fX, vPos.y + vWidget.y * 0.5f - vSize.y * 0.5f, vPos.z + 0.1f), vSize, cColor(1, apWidget->GetColorMul().a));
+	return true;
+}
+kGuiCallbackDeclaredFuncEnd(cLuxJournal, PadGlyphOnDraw);
 
 //-----------------------------------------------------------------------
 

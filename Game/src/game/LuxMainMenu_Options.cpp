@@ -246,11 +246,15 @@ void cLuxMainMenu_Options::CreateMainGui()
 	// Add help icons for tabs
 	cVector2f vImageSize = fUpperBorderSize * 2; vImageSize.x *= 1.5f;
 	vPos.y -= 1;
+	// AMFP-2026: the stock icons were hard to read; 1.6x, still centred on the tab row
+	vPos.y -= vImageSize.y * 0.3f;
+	vPos.x -= vImageSize.x * 0.6f; // grow leftwards, clear of the first tab
+	vImageSize *= 1.6f;
 	vPos.x -= fUpperBorderSize * 1.3f;
 
 	mpShoulderHint[0] = mpGuiSet->CreateWidgetImage("gamepad_lb.tga", vPos, vImageSize, eGuiMaterial_Alpha, false, mpWindow, "LB Tip");
 
-	vPos.x = mpWindow->GetSize().x - fUpperBorderSize * 5.0f;
+	vPos.x = mpWindow->GetSize().x - fUpperBorderSize * 5.0f - vImageSize.x * 0.375f;
 
 	mpShoulderHint[1] = mpGuiSet->CreateWidgetImage("gamepad_rb.tga", vPos, vImageSize, eGuiMaterial_Alpha, false, mpWindow, "RB Tip");
 #endif
@@ -402,12 +406,12 @@ void cLuxMainMenu_Options::Add2026Options(cWidgetTab* apTab)
 	mpCBScriptedMotion->AddItem(kTranslate("AMFP2026", "ScriptedMotionOff"));
 	vPos.y += mpCBScriptedMotion->GetSize().y + fRow;
 
-	cWidgetCheckBox** vBoxes[] = { &mpChBReduceHeadBob, &mpChBShowControlsHud, &mpChBFixMouseScale, &mpChBReadableLoadingText,
+	cWidgetCheckBox** vBoxes[] = { &mpChBReduceHeadBob, &mpChBShowControlsHud, &mpChBJournalToast, &mpChBFixMouseScale, &mpChBReadableLoadingText,
 								   &mpChBFixGuiAspect, &mpChBSmoothShadows, &mpChBHDShadows };
-	const char* vKeys[] = { "ReduceHeadBob", "ShowControlsHud", "FixMouseScale", "ReadableLoadingText",
+	const char* vKeys[] = { "ReduceHeadBob", "ShowControlsHud", "JournalToast", "FixMouseScale", "ReadableLoadingText",
 							"FixGuiAspect", "SmoothShadows", "HDShadows" };
-	bool vRestart[] = { false, false, false, false, true, true, true };
-	for(int i = 0; i < 7; ++i)
+	bool vRestart[] = { false, false, false, false, false, true, true, true };
+	for(int i = 0; i < 8; ++i)
 	{
 		*vBoxes[i] = mpGuiSet->CreateWidgetCheckBox(vPos, 0, kTranslate("AMFP2026", vKeys[i]), apTab);
 		SetUpInput(NULL, *vBoxes[i], vRestart[i], kTranslate("AMFP2026", tString(vKeys[i]) + "Tip"));
@@ -415,9 +419,9 @@ void cLuxMainMenu_Options::Add2026Options(cWidgetTab* apTab)
 	}
 
 	// Navigation, top to bottom
-	iWidget* vOrder[] = { mpCBPreset, mpCBScriptedMotion, mpChBReduceHeadBob, mpChBShowControlsHud, mpChBFixMouseScale,
+	iWidget* vOrder[] = { mpCBPreset, mpCBScriptedMotion, mpChBReduceHeadBob, mpChBShowControlsHud, mpChBJournalToast, mpChBFixMouseScale,
 						  mpChBReadableLoadingText, mpChBFixGuiAspect, mpChBSmoothShadows, mpChBHDShadows };
-	const int lNum = 9;
+	const int lNum = 10;
 	for(int i = 0; i < lNum; ++i)
 	{
 		vOrder[i]->SetFocusNavigation(eUIArrow_Down, i + 1 < lNum ? vOrder[i + 1] : (iWidget*)mpBOK);
@@ -438,6 +442,8 @@ cLuxPresetValues cLuxMainMenu_Options::GetCurrentPresetValues()
 	v.mbControlsHud = mpChBShowControlsHud->IsChecked();
 	v.mbReduceHeadBob = mpChBReduceHeadBob->IsChecked();
 	v.mbSmoothMouse = mpChBSmoothMouse->IsChecked();
+	v.mbJournalToast = mpChBJournalToast->IsChecked();
+	v.mbPadLookAccel = mpChBPadLookAccel ? mpChBPadLookAccel->IsChecked() : true;
 	v.mlScriptedMotion = mpCBScriptedMotion->GetSelectedItem();
 	if(mpCBTextureFilter) v.mlTextureFilter = mpCBTextureFilter->GetSelectedItem();
 	if(mpCBAnisotropy) v.mfAnisotropy = GetAnisotropyFromIndex(mpCBAnisotropy->GetSelectedItem());
@@ -460,6 +466,8 @@ void cLuxMainMenu_Options::ApplyPreset(int alPreset)
 	mpChBShowControlsHud->SetChecked(v.mbControlsHud, true);
 	mpChBReduceHeadBob->SetChecked(v.mbReduceHeadBob, true);
 	mpChBSmoothMouse->SetChecked(v.mbSmoothMouse, true);
+	mpChBJournalToast->SetChecked(v.mbJournalToast, true);
+	if(mpChBPadLookAccel) mpChBPadLookAccel->SetChecked(v.mbPadLookAccel, true);
 	mpCBScriptedMotion->SetSelectedItem(v.mlScriptedMotion, false, true);
 	if(mpCBTextureFilter) mpCBTextureFilter->SetSelectedItem(v.mlTextureFilter, false, true);
 	if(mpCBAnisotropy)
@@ -1089,7 +1097,66 @@ void cLuxMainMenu_Options::AddInputOptions(cWidgetTab* apTab)
 	mpBKeyConfig->SetFocusNavigation(eUIArrow_Up, mpSGamepadLookSensitivity);
 #endif
 
+	AddPadOptions(apTab); // AMFP-2026
 }
+
+//-----------------------------------------------------------------------
+
+void cLuxMainMenu_Options::AddPadOptions(cWidgetTab* apTab)
+{
+	// AMFP-2026: second column: layout, look acceleration, vertical look speed, dead zone.
+	mpCBPadLayout = NULL; mpChBPadLookAccel = NULL; mpSPadLookY = NULL; mpLPadLookY = NULL; mpSPadDeadZone = NULL; mpLPadDeadZone = NULL;
+#ifdef USE_GAMEPAD
+	cVector3f vPos(300, 6 + 15 + 10, 0.1f);
+
+	cWidgetLabel* pLabel = mpGuiSet->CreateWidgetLabel(vPos, -1, kTranslate("AMFP2026", "PadLayout"), apTab);
+	mpCBPadLayout = mpGuiSet->CreateWidgetComboBox(cVector3f(0, pLabel->GetSize().y + 5, 0), cVector2f(160, 25), _W(""), pLabel);
+	mpCBPadLayout->AddItem(kTranslate("AMFP2026", "PadLayoutClassic"));
+	mpCBPadLayout->AddItem(kTranslate("AMFP2026", "PadLayoutModern"));
+	SetUpInput(pLabel, mpCBPadLayout, false, kTranslate("AMFP2026", "PadLayoutTip"));
+	vPos.y += pLabel->GetSize().y + 5 + mpCBPadLayout->GetSize().y + 15;
+
+	mpChBPadLookAccel = mpGuiSet->CreateWidgetCheckBox(vPos, 0, kTranslate("AMFP2026", "PadLookAccel"), apTab);
+	SetUpInput(NULL, mpChBPadLookAccel, false, kTranslate("AMFP2026", "PadLookAccelTip"));
+	vPos.y += mpChBPadLookAccel->GetSize().y + 15;
+
+	pLabel = mpGuiSet->CreateWidgetLabel(vPos, -1, kTranslate("AMFP2026", "PadLookY"), apTab);
+	mpSPadLookY = mpGuiSet->CreateWidgetSlider(eWidgetSliderOrientation_Horizontal, cVector3f(0, pLabel->GetSize().y + 5, 0), cVector2f(100, 20), 0, pLabel);
+	SetUpInput(pLabel, mpSPadLookY, false, kTranslate("AMFP2026", "PadLookYTip"));
+	SetUpSlider(mpSPadLookY, mfGamepadLookSensitivityMin, mfGamepadLookSensitivityMax, mfGamepadLookSensitivityStep, kGuiCallback(PadSlider_OnMove), &mpLPadLookY);
+	vPos.y += mpSPadLookY->GetLocalPosition().y + mpSPadLookY->GetSize().y + 15;
+
+	pLabel = mpGuiSet->CreateWidgetLabel(vPos, -1, kTranslate("AMFP2026", "PadDeadZone"), apTab);
+	mpSPadDeadZone = mpGuiSet->CreateWidgetSlider(eWidgetSliderOrientation_Horizontal, cVector3f(0, pLabel->GetSize().y + 5, 0), cVector2f(100, 20), 0, pLabel);
+	SetUpInput(pLabel, mpSPadDeadZone, false, kTranslate("AMFP2026", "PadDeadZoneTip"));
+	SetUpSlider(mpSPadDeadZone, 0.05f, 0.4f, 0.01f, kGuiCallback(PadSlider_OnMove), &mpLPadDeadZone);
+
+	// Navigation: down the column; right from the left column's rows, left back.
+	mpCBPadLayout->SetFocusNavigation(eUIArrow_Down, mpChBPadLookAccel);
+	mpChBPadLookAccel->SetFocusNavigation(eUIArrow_Down, mpSPadLookY);
+	mpSPadLookY->SetFocusNavigation(eUIArrow_Down, mpSPadDeadZone);
+	mpSPadDeadZone->SetFocusNavigation(eUIArrow_Down, mpBOK);
+	mpSPadDeadZone->SetFocusNavigation(eUIArrow_Up, mpSPadLookY);
+	mpSPadLookY->SetFocusNavigation(eUIArrow_Up, mpChBPadLookAccel);
+	mpChBPadLookAccel->SetFocusNavigation(eUIArrow_Up, mpCBPadLayout);
+	mpChBInvertMouse->SetFocusNavigation(eUIArrow_Right, mpCBPadLayout);
+	mpChBSmoothMouse->SetFocusNavigation(eUIArrow_Right, mpChBPadLookAccel);
+	mpChBGamepadInvertLook->SetFocusNavigation(eUIArrow_Right, mpChBPadLookAccel);
+	mpBKeyConfig->SetFocusNavigation(eUIArrow_Right, mpSPadDeadZone);
+	mpCBPadLayout->SetFocusNavigation(eUIArrow_Left, mpChBInvertMouse);
+	mpChBPadLookAccel->SetFocusNavigation(eUIArrow_Left, mpChBGamepadInvertLook);
+#endif
+}
+
+//-----------------------------------------------------------------------
+
+bool cLuxMainMenu_Options::PadSlider_OnMove(iWidget* apWidget, const cGuiMessageData& aData)
+{
+	if(mpSPadLookY && mpLPadLookY) SetSliderLabelString(mpLPadLookY, GetSliderValue(mpSPadLookY, mfGamepadLookSensitivityMin, mfGamepadLookSensitivityMax), mfGamepadLookSensitivityMin, mfGamepadLookSensitivityMax);
+	if(mpSPadDeadZone && mpLPadDeadZone) SetSliderLabelString(mpLPadDeadZone, GetSliderValue(mpSPadDeadZone, 0.05f, 0.4f), 0.05f, 0.4f);
+	return true;
+}
+kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_Options, PadSlider_OnMove);
 
 //-----------------------------------------------------------------------
 
@@ -1153,6 +1220,7 @@ void cLuxMainMenu_Options::SetInputValues(cResourceVarsObject& aObj)
 			mpCBScriptedMotion->SetSelectedItem(0, false, true);
 		mpChBShowControlsHud->SetChecked(aObj.GetVarBool("ShowControlsHud"), false);
 		mpChBReduceHeadBob->SetChecked(aObj.GetVarBool("ReduceHeadBob"), false);
+		mpChBJournalToast->SetChecked(aObj.GetVarBool("JournalToast"), false);
 		mpChBFixGuiAspect->SetChecked(aObj.GetVarBool("FixGuiAspect"), false);
 		mpChBFixMouseScale->SetChecked(aObj.GetVarBool("FixMouseScale"), false);
 		mpChBReadableLoadingText->SetChecked(aObj.GetVarBool("ReadableLoadingText"), false);
@@ -1380,6 +1448,14 @@ void cLuxMainMenu_Options::SetInputValues(cResourceVarsObject& aObj)
 	fSensitivity = aObj.GetVarFloat("GamepadLookSensitivity");
 	SetSliderValue(mpSGamepadLookSensitivity, fSensitivity, false, mfGamepadLookSensitivityMin, mfGamepadLookSensitivityMax);
 	SetGamepadLookSensitivityLabelString(fSensitivity);
+	if(mpCBPadLayout) // AMFP-2026
+	{
+		mpCBPadLayout->SetSelectedItem(aObj.GetVarInt("GamepadLayout"), false, false);
+		mpChBPadLookAccel->SetChecked(aObj.GetVarBool("GamepadLookAccel"), false);
+		SetSliderValue(mpSPadLookY, aObj.GetVarFloat("GamepadLookSensitivityY"), false, mfGamepadLookSensitivityMin, mfGamepadLookSensitivityMax);
+		SetSliderValue(mpSPadDeadZone, aObj.GetVarFloat("GamepadDeadZone"), false, 0.05f, 0.4f);
+		PadSlider_OnMove(NULL, cGuiMessageData());
+	}
 #endif
 
 	////////////////////////////////
@@ -1492,6 +1568,7 @@ void cLuxMainMenu_Options::ApplyChanges()
 		gpBase->mpPlayer->SetScriptedMotion(mpCBScriptedMotion->GetSelectedItem());
 		gpBase->mpPlayer->SetShowControlsHud(mpChBShowControlsHud->IsChecked());
 		gpBase->mpPlayer->SetReduceHeadBob(mpChBReduceHeadBob->IsChecked());
+		gpBase->mpPlayer->SetShowJournalToast(mpChBJournalToast->IsChecked());
 		cLuxConfigHandler *pCfg = gpBase->mpConfigHandler;
 		pCfg->mbFixGuiAspect = mpChBFixGuiAspect->IsChecked();
 		pCfg->mbFixMouseScale = mpChBFixMouseScale->IsChecked();
@@ -1586,6 +1663,13 @@ void cLuxMainMenu_Options::ApplyChanges()
 #ifdef USE_GAMEPAD
 	gpBase->mpInputHandler->SetGamepadLookSensitivity(GetGamepadLookSensitivity());
 	gpBase->mpInputHandler->SetInvertGamepadLook(mpChBGamepadInvertLook->IsChecked());
+	if(mpCBPadLayout) // AMFP-2026
+	{
+		gpBase->mpInputHandler->SetPadLayout(mpCBPadLayout->GetSelectedItem());
+		gpBase->mpInputHandler->SetPadLookAccel(mpChBPadLookAccel->IsChecked());
+		gpBase->mpInputHandler->SetGamepadLookSensitivityY(GetSliderValue(mpSPadLookY, mfGamepadLookSensitivityMin, mfGamepadLookSensitivityMax));
+		gpBase->mpInputHandler->SetPadDeadZone(GetSliderValue(mpSPadDeadZone, 0.05f, 0.4f));
+	}
 #endif
 
 	/*
@@ -1807,6 +1891,7 @@ void cLuxMainMenu_Options::DumpInitialValues(cResourceVarsObject &aObj)
 		aObj.AddVarInt("ScriptedMotion", gpBase->mpPlayer->GetScriptedMotion());
 		aObj.AddVarBool("ShowControlsHud", gpBase->mpPlayer->GetShowControlsHud());
 		aObj.AddVarBool("ReduceHeadBob", gpBase->mpPlayer->GetReduceHeadBob());
+		aObj.AddVarBool("JournalToast", gpBase->mpPlayer->GetShowJournalToast());
 		aObj.AddVarBool("FixGuiAspect", gpBase->mpConfigHandler->mbFixGuiAspect);
 		aObj.AddVarBool("FixMouseScale", gpBase->mpConfigHandler->mbFixMouseScale);
 		aObj.AddVarBool("ReadableLoadingText", gpBase->mpConfigHandler->mbReadableLoadingText);
@@ -1886,6 +1971,10 @@ void cLuxMainMenu_Options::DumpInitialValues(cResourceVarsObject &aObj)
 #ifdef USE_GAMEPAD
 	aObj.AddVarBool("GamepadInvertLook", gpBase->mpInputHandler->GetInvertGamepadLook());
 	aObj.AddVarFloat("GamepadLookSensitivity", gpBase->mpInputHandler->GetGamepadLookSensitivity());
+	aObj.AddVarInt("GamepadLayout", gpBase->mpInputHandler->GetPadLayout());
+	aObj.AddVarBool("GamepadLookAccel", gpBase->mpInputHandler->GetPadLookAccel());
+	aObj.AddVarFloat("GamepadLookSensitivityY", gpBase->mpInputHandler->GetGamepadLookSensitivityY());
+	aObj.AddVarFloat("GamepadDeadZone", gpBase->mpInputHandler->GetPadDeadZone());
 #endif
 
 	////////////////////////////////
@@ -1910,6 +1999,7 @@ void cLuxMainMenu_Options::DumpCurrentValues(cResourceVarsObject &aObj)
 		aObj.AddVarInt("ScriptedMotion",	mpCBScriptedMotion->GetSelectedItem());
 		aObj.AddVarBool("ShowControlsHud",	mpChBShowControlsHud->IsChecked());
 		aObj.AddVarBool("ReduceHeadBob",	mpChBReduceHeadBob->IsChecked());
+		aObj.AddVarBool("JournalToast",	mpChBJournalToast->IsChecked());
 		aObj.AddVarBool("FixGuiAspect",	mpChBFixGuiAspect->IsChecked());
 		aObj.AddVarBool("FixMouseScale",	mpChBFixMouseScale->IsChecked());
 		aObj.AddVarBool("ReadableLoadingText",	mpChBReadableLoadingText->IsChecked());
@@ -1985,6 +2075,13 @@ void cLuxMainMenu_Options::DumpCurrentValues(cResourceVarsObject &aObj)
 #ifdef USE_GAMEPAD
 	aObj.AddVarBool("GamepadInvertLook", mpChBGamepadInvertLook->IsChecked());
 	aObj.AddVarFloat("GamepadLookSensitivity", GetGamepadLookSensitivity());
+	if(mpCBPadLayout)
+	{
+		aObj.AddVarInt("GamepadLayout", mpCBPadLayout->GetSelectedItem());
+		aObj.AddVarBool("GamepadLookAccel", mpChBPadLookAccel->IsChecked());
+		aObj.AddVarFloat("GamepadLookSensitivityY", GetSliderValue(mpSPadLookY, mfGamepadLookSensitivityMin, mfGamepadLookSensitivityMax));
+		aObj.AddVarFloat("GamepadDeadZone", GetSliderValue(mpSPadDeadZone, 0.05f, 0.4f));
+	}
 #endif
 
 	////////////////////////////////

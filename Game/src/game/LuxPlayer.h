@@ -23,6 +23,7 @@
 //----------------------------------------------
 
 #include "LuxBase.h"
+#include "LuxJournalToast.h"
 
 //----------------------------------------------
 
@@ -283,6 +284,10 @@ public:
 	bool GetReduceHeadBob() { return mbReduceHeadBob; }
 	void SetReduceHeadBob(bool abX) { mbReduceHeadBob = abX; }
 	void SetShowControlsHud(bool abX) { mbShowControlsHud = abX; }
+	// AMFP-2026: brief new hint / note rows (Enhanced option)
+	cLuxJournalToast* GetJournalToast() { return &mJournalToast; }
+	bool GetShowJournalToast() { return mbShowJournalToast; }
+	void SetShowJournalToast(bool abX) { mbShowJournalToast = abX; }
 	void SetScriptedMotion(int alX) { mlScriptedMotion = alX; }
 	float GetScriptedMotionScale();
 	void SetFocusIconStyle(eLuxFocusIconStyle aX) { mFocusIconStyle = aX; }
@@ -452,6 +457,8 @@ private:
 	int mlScriptedMotion;
 	bool mbShowControlsHud;
 	bool mbReduceHeadBob;
+	bool mbShowJournalToast;
+	cLuxJournalToast mJournalToast;
 
 	std::list<float> mlstPrevSpeeds;
 	int mlMaxPrevSpeeds;

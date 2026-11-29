@@ -285,6 +285,11 @@ private:
 	
 	bool ImageButtonOnDraw(iWidget* apWidget, const cGuiMessageData& aData);
 	kGuiCallbackDeclarationEnd(ImageButtonOnDraw);
+	// AMFP-2026: LB / RB beside the page arrows, B beside Return, while the pad is in use
+	bool PadGlyphOnDraw(iWidget* apWidget, const cGuiMessageData& aData);
+	kGuiCallbackDeclarationEnd(PadGlyphOnDraw);
+	cGuiGfxElement *mpPadGlyph[3]; // LB, RB, B
+	iWidget *mpMainBackLabel;
 
 	bool NoteArrowClick(iWidget* apWidget, const cGuiMessageData& aData);
 	kGuiCallbackDeclarationEnd(NoteArrowClick);

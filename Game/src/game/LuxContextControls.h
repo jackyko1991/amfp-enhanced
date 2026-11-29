@@ -67,19 +67,11 @@ inline const char* LuxCtxActionName(int alAction)
 	return vNames[alAction];
 }
 
-/** What Interact does with an entity showing this focus crosshair. */
-inline const char* LuxCtxFocusLabel(int alFocus)
+/** Prompt label for Interact on a focused entity: one word for everything (user decision:
+ *  互動 / Interact everywhere, not Grab / Push / Read per crosshair). */
+inline const char* LuxCtxFocusLabel(int /*alFocus*/)
 {
-	switch(alFocus)
-	{
-	case eLuxCtxFocus_Grab:      return "CtxGrab";
-	case eLuxCtxFocus_Push:      return "CtxPush";
-	case eLuxCtxFocus_Pick:      return "CtxPickUp";
-	case eLuxCtxFocus_LevelDoor: return "CtxEnter";
-	case eLuxCtxFocus_Ladder:    return "CtxClimb";
-	case eLuxCtxFocus_Note:      return "CtxRead";
-	default:                     return "CtxUse";
-	}
+	return "CtxInteract";
 }
 
 /** Fills apOut (capacity alMax) and returns the number of prompts. */

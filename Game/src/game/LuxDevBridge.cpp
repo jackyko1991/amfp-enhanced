@@ -151,6 +151,7 @@ static std::string DevBridgeRun(const cLuxDevCommand& aCmd)
 		   << " skipping=" << (int)gpBase->mpInputHandler->GetStorySkip()->IsSkipping()
 		   << " pad_mode=" << (int)gpBase->mpInputHandler->IsGamepadMode()
 		   << " pad_axes=" << DevPadAxes()
+		   << " pad_layout=" << gpBase->mpInputHandler->GetPadLayout()
 		   << " screen=" << gpBase->mpEngine->GetUpdater()->GetCurrentContainerName()
 		   << " input=" << (int)gpBase->mpInputHandler->GetState()
 		   << " window=" << gpBase->mpMainMenu->GetCurrentWindowId()
@@ -181,6 +182,30 @@ static std::string DevBridgeRun(const cLuxDevCommand& aCmd)
 		gvDevAxis[lAxis] = fValue;
 		gvDevAxisHeld[lAxis] = fValue != 0;
 		return "ok";
+	}
+
+	if(aCmd.msName == "keys") // gamepad inputs per action, e.g. Interact=GamepadAxis.Axis_2.Negative
+	{
+		static const char* vActions[] = { "Interact", "Attack", "Run", "Lean", "Jump", "Crouch", "Lantern",
+										  "Journal", "QuestLog", "RecentText", "Rotate", "Forward" };
+		std::ostringstream os;
+		for(int i = 0; i < (int)(sizeof(vActions) / sizeof(vActions[0])); ++i)
+		{
+			cAction *pAction = gpBase->mpEngine->GetInput()->GetAction(vActions[i]);
+			os << (i ? " " : "") << vActions[i] << "=";
+			bool bAny = false;
+			for(int j = 0; pAction && j < pAction->GetSubActionNum(); ++j)
+			{
+				iSubAction *pSub = pAction->GetSubAction(j);
+				if(pSub->GetInputType().compare(0, 7, "Gamepad") != 0) continue;
+				std::string sIn = pSub->GetInputType() + "." + pSub->GetInputName();
+				for(size_t k = 0; k < sIn.size(); ++k) if(sIn[k] == ' ') sIn[k] = '_';
+				os << (bAny ? "|" : "") << sIn;
+				bAny = true;
+			}
+			if(!bAny) os << "-";
+		}
+		return os.str();
 	}
 
 	if(aCmd.msName == "perf")

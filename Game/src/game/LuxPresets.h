@@ -29,6 +29,8 @@ struct cLuxPresetValues
 	bool mbControlsHud;
 	bool mbReduceHeadBob;
 	bool mbSmoothMouse;
+	bool mbJournalToast;  // brief new hint / note rows
+	bool mbPadLookAccel;  // gamepad look acceleration
 	int mlScriptedMotion;
 	int mlTextureFilter;
 	float mfAnisotropy;
@@ -50,6 +52,8 @@ inline cLuxPresetValues LuxPresetValues(int alPreset)
 	v.mbControlsHud = bModern;
 	v.mbReduceHeadBob = bModern;
 	v.mbSmoothMouse = !bModern;  // stock smoothing lags the camera
+	v.mbJournalToast = bModern;
+	v.mbPadLookAccel = bModern;
 	v.mlScriptedMotion = bModern ? eLuxScriptedMotion_Reduced : eLuxScriptedMotion_Full;
 	// Graphics: stock defaults (LuxConfigHandler fallbacks) vs. the 2026 batch.
 	v.mlTextureFilter = bModern ? 2 : 1;           // trilinear : bilinear
@@ -67,6 +71,7 @@ inline bool LuxPresetMatches(const cLuxPresetValues& a, const cLuxPresetValues& 
 		&& a.mbReadableLoadingText == p.mbReadableLoadingText && a.mbSmoothShadows == p.mbSmoothShadows
 		&& a.mbHDShadows == p.mbHDShadows && a.mbControlsHud == p.mbControlsHud
 		&& a.mbReduceHeadBob == p.mbReduceHeadBob && a.mbSmoothMouse == p.mbSmoothMouse
+		&& a.mbJournalToast == p.mbJournalToast && a.mbPadLookAccel == p.mbPadLookAccel
 		&& a.mlScriptedMotion == p.mlScriptedMotion && a.mlTextureFilter == p.mlTextureFilter
 		&& a.mfAnisotropy == fWantAniso && a.mlShadowQuality == p.mlShadowQuality
 		&& a.mlParallaxQuality == p.mlParallaxQuality && a.mlSSAOSamples == p.mlSSAOSamples;

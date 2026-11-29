@@ -277,6 +277,9 @@
     <ClInclude Include="LuxInputMode.h" />
     <ClInclude Include="LuxProfilePad.h" />
     <ClInclude Include="LuxPadGlyphs.h" />
+    <ClInclude Include="LuxJournalToast.h" />
+    <ClInclude Include="LuxPadLayout.h" />
+    <ClInclude Include="LuxPadLook.h" />
     <ClInclude Include="LuxContextControls.h" />
     <ClInclude Include="LuxDevBridge.h" />
     <ClInclude Include="LuxDevBridgeParse.h" />
