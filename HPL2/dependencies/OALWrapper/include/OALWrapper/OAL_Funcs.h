@@ -16,7 +16,8 @@
 #ifndef _OAL_FUNCS_H
 #define _OAL_FUNCS_H
 
-#ifdef WIN32
+// AMFP-2026: the CMake build links its libraries itself (no prebuilt 32-bit lib names)
+#if defined(WIN32) && !defined(AMFP_CMAKE_BUILD)
 #pragma comment(lib, "libvorbis.lib")
 #pragma comment(lib, "libvorbisfile.lib")
 #pragma comment(lib, "openal32.lib")

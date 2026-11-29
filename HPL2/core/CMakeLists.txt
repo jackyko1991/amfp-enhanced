@@ -10,6 +10,10 @@ endif()
 set(HPL2_VERSION_MAJOR 2)
 set(HPL2_VERSION_MINOR 0)
 
+if(WIN32)
+  # AMFP-2026: the engine has its own WinMain (LowLevelSystemSDL.cpp); keep SDL2main out.
+  set(SDL2_BUILDING_LIBRARY ON)
+endif()
 add_subdirectory(../dependencies/OALWrapper OALWrapper)
 add_subdirectory(../dependencies/AngelScript AngelScript)
 add_subdirectory(../dependencies/Newton Newton)
@@ -117,6 +121,13 @@ ELSEIF(LINUX)
         sources/impl/PlatformUnix.cpp
         sources/impl/PlatformSDL.cpp
     )
+ELSEIF(WIN32)
+    # AMFP-2026: same platform layer as the old _HPL2_2010.vcxproj
+    LIST(APPEND impl_sources
+        sources/impl/PlatformWin32.cpp
+        sources/impl/ThreadWin32.cpp
+        sources/impl/MutexWin32.cpp
+    )
 ENDIF()
 
 # Setup buildID source
@@ -217,6 +228,17 @@ if(LINUX)
     )
 endif()
 
+set(HPL2_ZLIB z)
+if(WIN32)
+  # AMFP-2026: conda-forge zlib (import lib z.lib under %CONDA_PREFIX%\Library) and the
+  # Win32 system libraries the platform layer uses (shell folders, clipboard, multimedia).
+  find_package(ZLIB REQUIRED)
+  set(HPL2_ZLIB ZLIB::ZLIB)
+  set(PLATFORM_LIBS shlwapi winmm)
+  # Conda's include root (SDL2/SDL.h, GL/glew.h, AL/al.h are included with their folder).
+  target_include_directories(HPL2 PUBLIC ${ZLIB_INCLUDE_DIRS})
+endif()
+
 target_link_libraries(HPL2
   OALWrapper # also pulls in ogg,vorbis,SDL
   AngelScript
@@ -226,6 +248,6 @@ target_link_libraries(HPL2
   ${OPENGL_glu_LIBRARY}
   ${THEORA_LIBRARY}
   ${DEVIL_LIBRARY}
-  z
+  ${HPL2_ZLIB}
   ${PLATFORM_LIBS}
 )

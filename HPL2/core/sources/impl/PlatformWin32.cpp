@@ -37,7 +37,11 @@
 #include <io.h>
 #include <direct.h>
 
+#if USE_SDL2 // AMFP-2026: the CMake x64 build has SDL2 headers only
+#include "SDL2/SDL.h"
+#else
 #include "SDL/SDL.h"
+#endif
 
 #include "impl/TimerSDL.h"
 #include "impl/ThreadWin32.h"

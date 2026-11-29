@@ -17,7 +17,8 @@
  * along with Amnesia: A Machine For Pigs.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifdef WIN32
+// AMFP-2026: the CMake build links its libraries itself (no Cg / SDL_ttf / TaskKeyHook)
+#if defined(WIN32) && !defined(AMFP_CMAKE_BUILD)
 #pragma comment(lib, "OpenGL32.lib")
 #pragma comment(lib, "GLu32.lib")
 //#pragma comment(lib, "GLaux.lib")
