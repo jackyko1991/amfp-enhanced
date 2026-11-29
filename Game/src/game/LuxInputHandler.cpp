@@ -327,6 +327,8 @@ static tString gsLuxInputStringSeparator = ".";
 
 cLuxInputHandler::cLuxInputHandler() : iLuxUpdateable("LuxInputHandler")
 {
+	mbPrevPadB = false; // AMFP-2026
+	mbDevPressExit = false;
 	////////////////////////////////////
 	// Get needed engine modules
 	mpInput = gpBase->mpEngine->GetInput();
@@ -988,11 +990,32 @@ void cLuxInputHandler::UpdateGameInput()
 	}
 
 	////////////////////
-	//Exit
-	if(mpInput->BecameTriggerd(eLuxAction_Exit) && gpBase->mpPlayer->GetRandomEscapeFailCount() <= 0) // escape may fail when chased
+	// AMFP-2026: story scenes. Nothing shows until Esc / B; press once for the prompt, again
+	// within a few seconds to fast-forward (LuxStorySkip.h). Elsewhere Esc works as before.
+	bool bStoryScene = gpBase->mpPlayer->IsDead() == false && gpBase->mpMessageHandler->IsPauseMessageActive() == false &&
+					   (gpBase->mpPlayer->IsActive() == false || gpBase->mpPlayer->GetScriptMoveSpeedMul() <= 0.001f);
+	bool bPadB = false;
+#ifdef USE_GAMEPAD
+	if(mpPad)
 	{
-		gpBase->mpEngine->GetUpdater()->SetContainer("MainMenu");
+		bool bDown = mpPad->ButtonIsDown(eGamepadButton_B);
+		bPadB = bDown && !mbPrevPadB;
+		mbPrevPadB = bDown;
 	}
+#endif
+	bool bExit = mpInput->BecameTriggerd(eLuxAction_Exit) || mbDevPressExit;
+	mbDevPressExit = false;
+	if(bExit || (bPadB && (bStoryScene || mStorySkip.IsSkipping())))
+	{
+		eLuxSkipResult skipResult = mStorySkip.OnPress(bStoryScene);
+		//Exit
+		if(skipResult == eLuxSkipResult_NotHandled && bExit && gpBase->mpPlayer->GetRandomEscapeFailCount() <= 0) // escape may fail when chased
+		{
+			gpBase->mpEngine->GetUpdater()->SetContainer("MainMenu");
+		}
+	}
+	mStorySkip.Update(gpBase->mpEngine->GetStepSize(), bStoryScene);
+	cEngine::SetExtraLogicSteps(mStorySkip.IsSkipping() ? 7 : 0); // 8x speed
 
 	////////////////////
 	//Toggle Crosshair

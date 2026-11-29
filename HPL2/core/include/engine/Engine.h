@@ -113,6 +113,10 @@ namespace hpl {
 		 * \todo is this a good way to do it? Should game be global. If so, make a singleton.
 		 */
 		void Exit();
+
+		// AMFP-2026: run this many extra logic steps per tick (story-scene fast-forward).
+		static void SetExtraLogicSteps(int alX) { mlExtraLogicSteps = alX; }
+		static int mlExtraLogicSteps;
 		bool GetGameIsDone();
 		
 		cScene* GetScene(){ return mpScene;}

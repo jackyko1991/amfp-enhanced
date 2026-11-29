@@ -324,6 +324,7 @@ public:
 private:
 	bool CanDrawCrossHair();
 	void DrawContextControls(); // AMFP-2026
+	void DrawStorySkip(); // AMFP-2026
 	cGuiGfxElement* mpCtxKeyGfx; // AMFP-2026: keycap fill
 	void DrawHud(float afFrameTime);
 

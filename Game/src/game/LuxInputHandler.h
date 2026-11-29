@@ -23,6 +23,7 @@
 //----------------------------------------------
 
 #include "LuxBase.h"
+#include "LuxStorySkip.h"
 #include "LuxTypes.h"
 
 //----------------------------------------------
@@ -85,6 +86,8 @@ public:
 	void OnPostRender(float afFrameTime);
 
 	tWString GetInputName(const tString& asActionName);
+	cLuxStorySkip* GetStorySkip() { return &mStorySkip; } // AMFP-2026
+	void DevPressExit() { mbDevPressExit = true; } // AMFP-2026: dev bridge
 
 	void ChangeState(eLuxInputState aState);
 	eLuxInputState GetState(){ return mState; }
@@ -129,6 +132,10 @@ public:
 #endif
 
 private:
+	cLuxStorySkip mStorySkip; // AMFP-2026
+	bool mbPrevPadB;
+	bool mbDevPressExit;
+
 	void UpdateGlobalInput();
 	bool UpdateGamepadUIInput();
 	

@@ -1239,6 +1239,46 @@ void cLuxPlayer::DrawHud(float afFrameTime)
 	}
 
 	DrawContextControls();
+	DrawStorySkip();
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxPlayer::DrawStorySkip()
+{
+	cLuxStorySkip *pSkip = gpBase->mpInputHandler->GetStorySkip();
+	float fAlpha = pSkip->IsSkipping() ? 0.7f : pSkip->PromptAlpha();
+	if(fAlpha <= 0) return;
+	const float fSize = 17, fIconSize = 21, fGap = 8;
+	float fRight = gpBase->mvHudVirtualStartPos.x + gpBase->mvHudVirtualSize.x - 18;
+	float fY = gpBase->mvHudVirtualStartPos.y + gpBase->mvHudVirtualSize.y - 14 - 25;
+	cGuiSet *pSet = gpBase->mpGameHudSet;
+	if(mpCtxKeyGfx == NULL) mpCtxKeyGfx = gpBase->mpEngine->GetGui()->CreateGfxFilledRect(cColor(1,1), eGuiMaterial_Alpha);
+	if(pSkip->IsSkipping())
+	{
+		pSet->DrawFont(kTranslate("AMFP2026", "Skipping"), mpFocusFont, cVector3f(fRight, fY + (fIconSize - fSize) * 0.5f - 2, 20), fSize, cColor(0.92f, fAlpha), eFontAlign_Right);
+		return;
+	}
+	// Key: B icon with a pad connected, otherwise an Esc keycap.
+	float fKeyWidth;
+	cGuiGfxElement *pIcon = gpBase->mpInputHandler->IsGamepadPresent() ? gpBase->mpHintHandler->GetGamepadButtonIcon(eGamepadButton_B) : NULL;
+	if(pIcon)
+	{
+		cVector2f vImg = pIcon->GetImageSize();
+		fKeyWidth = vImg.y > 0 ? fIconSize * vImg.x / vImg.y : fIconSize;
+		pSet->DrawGfx(pIcon, cVector3f(fRight - fKeyWidth, fY - 2, 20), cVector2f(fKeyWidth, fIconSize), cColor(1, fAlpha));
+	}
+	else
+	{
+		tWString sKey = kTranslate("AMFP2026", "KeyEscape");
+		if(sKey == _W("")) sKey = _W("Esc");
+		fKeyWidth = cMath::Max(mpFocusFont->GetLength(cVector2f(fSize), sKey.c_str()) + 12, fIconSize);
+		cVector3f vCap(fRight - fKeyWidth, fY - 2, 20);
+		pSet->DrawGfx(mpCtxKeyGfx, vCap, cVector2f(fKeyWidth, fIconSize), cColor(0.85f, 0.8f, 0.7f, 0.85f * fAlpha));
+		pSet->DrawGfx(mpCtxKeyGfx, vCap + cVector3f(1.5f, 1.5f, 0.05f), cVector2f(fKeyWidth - 3, fIconSize - 3), cColor(0.08f, 0.06f, 0.05f, 0.9f * fAlpha));
+		pSet->DrawFont(sKey, mpFocusFont, cVector3f(fRight - fKeyWidth * 0.5f, fY + (fIconSize - fSize) * 0.5f - 2, 20.1f), fSize, cColor(0.95f, 0.92f, 0.85f, fAlpha), eFontAlign_Center);
+	}
+	pSet->DrawFont(kTranslate("AMFP2026", "SkipPrompt"), mpFocusFont, cVector3f(fRight - fKeyWidth - fGap, fY + (fIconSize - fSize) * 0.5f - 2, 20), fSize, cColor(0.92f, fAlpha), eFontAlign_Right);
 }
 
 //-----------------------------------------------------------------------

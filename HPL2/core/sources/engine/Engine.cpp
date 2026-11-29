@@ -53,6 +53,8 @@
 
 namespace hpl {
 
+	int cEngine::mlExtraLogicSteps = 0; // AMFP-2026
+
 	//////////////////////////////////////////////////////////////////////////
 	// FPS COUNTER
 	//////////////////////////////////////////////////////////////////////////
@@ -477,6 +479,12 @@ namespace hpl {
 					mpUpdater->RunMessage(eUpdateableMessage_PreUpdate, GetStepSize());
 					mpUpdater->RunMessage(eUpdateableMessage_Update, GetStepSize());
 					mpUpdater->RunMessage(eUpdateableMessage_PostUpdate, GetStepSize());
+					for(int lExtra = 0; lExtra < mlExtraLogicSteps; ++lExtra) // AMFP-2026: fast-forward
+					{
+						mpUpdater->RunMessage(eUpdateableMessage_PreUpdate, GetStepSize());
+						mpUpdater->RunMessage(eUpdateableMessage_Update, GetStepSize());
+						mpUpdater->RunMessage(eUpdateableMessage_PostUpdate, GetStepSize());
+					}
 					bIsUpdated = true;
 
                     if (mpInput->isQuitMessagePosted()) {

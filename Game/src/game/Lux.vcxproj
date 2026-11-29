@@ -273,6 +273,7 @@
     <ClInclude Include="LuxGuiAspect.h" />
     <ClInclude Include="LuxScriptedMotion.h" />
     <ClInclude Include="LuxPresets.h" />
+    <ClInclude Include="LuxStorySkip.h" />
     <ClInclude Include="LuxContextControls.h" />
     <ClInclude Include="LuxDevBridge.h" />
     <ClInclude Include="LuxDevBridgeParse.h" />

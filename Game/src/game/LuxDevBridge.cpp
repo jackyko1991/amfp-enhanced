@@ -11,6 +11,7 @@
 #include "LuxPlayer.h"
 #include "LuxEntity.h"
 #include "LuxEffectHandler.h"
+#include "LuxInputHandler.h"
 
 #include <cstdio>
 #include <fstream>
@@ -53,8 +54,17 @@ static std::string DevBridgeRun(const cLuxDevCommand& aCmd)
 		   << " state=" << (pPlayer ? (int)pPlayer->GetCurrentState() : -1)
 		   << " focus=" << (pFocus ? pFocus->GetName() : std::string("-"))
 		   << " pos=" << vPos.x << "," << vPos.y << "," << vPos.z
+		   << " move_mul=" << (pPlayer ? pPlayer->GetScriptMoveSpeedMul() : -1.0f)
+		   << " skip_prompt=" << (int)gpBase->mpInputHandler->GetStorySkip()->IsPromptVisible()
+		   << " skipping=" << (int)gpBase->mpInputHandler->GetStorySkip()->IsSkipping()
 		   << " " << gpBase->mpEffectHandler->GetPlayVoice()->DebugState();
 		return os.str();
+	}
+
+	if(aCmd.msName == "press" && aCmd.msArgs == "exit")
+	{
+		gpBase->mpInputHandler->DevPressExit(); // same path as Esc, handled next update
+		return "ok";
 	}
 
 	if(aCmd.msName == "quit")
