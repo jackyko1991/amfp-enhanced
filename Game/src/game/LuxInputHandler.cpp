@@ -339,6 +339,9 @@ cLuxInputHandler::cLuxInputHandler() : iLuxUpdateable("LuxInputHandler")
 	mbDevPressExit = false;
 	mbSkipMuted = false;
 	mbGamepadMode = false;
+#ifdef USE_GAMEPAD
+	mpPad = NULL; // AMFP-2026: SetUpGamepad compares with the previous pad
+#endif
 	mlPadLayout = eLuxPadLayout_Modern;
 	mbPadLookAccel = true;
 	mfGamepadLookSensitivityY = 1.5f;
@@ -1998,7 +2001,10 @@ bool cLuxInputHandler::ShowMouseOnMouseInput()
 #ifdef USE_GAMEPAD
 void cLuxInputHandler::SetUpGamepad()
 {
+	bool bHadPad = IsGamepadPresent();
 	mpPad = mpInput->GetGamepad(0);
+	// AMFP-2026: a connected controller means glyphs from the start (LuxInputMode.h)
+	mbGamepadMode = LuxInputModeOnPadChange(mbGamepadMode, bHadPad, IsGamepadPresent());
 	if(IsGamepadPresent())
 	{
 		mpPad->SetAxisDeadZoneRadiusValue(mfPadDeadZone); // AMFP-2026: Input tab (stock 0.15)

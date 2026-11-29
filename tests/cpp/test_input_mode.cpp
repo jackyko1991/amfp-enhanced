@@ -24,6 +24,13 @@ int main()
 	Expect("drift is not activity", !LuxStickActive(0.2f));
 	Expect("tilt is activity", LuxStickActive(0.6f) && LuxStickActive(-0.6f));
 
+	// A controller that is connected (at start or plugged in) means the player uses it:
+	// glyphs from the first frame. Unplugging it falls back to keyboard / mouse.
+	Expect("pad found at start", LuxInputModeOnPadChange(false, false, true) == true);
+	Expect("pad unplugged", LuxInputModeOnPadChange(true, true, false) == false);
+	Expect("same pad again keeps the choice", LuxInputModeOnPadChange(false, true, true) == false);
+	Expect("still no pad keeps the choice", LuxInputModeOnPadChange(false, false, false) == false);
+
 	if(gFailures == 0) std::printf("test_input_mode: all passed\n");
 	return gFailures == 0 ? 0 : 1;
 }

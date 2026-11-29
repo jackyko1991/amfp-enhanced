@@ -12,6 +12,14 @@ inline bool LuxNextInputMode(bool abGamepadMode, bool abPadActivity, bool abKbmA
 	return abGamepadMode;
 }
 
+/** A controller appearing (at start or plugged in) switches to gamepad mode; losing it switches back. */
+inline bool LuxInputModeOnPadChange(bool abGamepadMode, bool abHadPad, bool abHasPad)
+{
+	if(abHasPad && !abHadPad) return true;
+	if(abHadPad && !abHasPad) return false;
+	return abGamepadMode;
+}
+
 /** Stick deflection beyond the dead zone counts as gamepad use. */
 inline bool LuxStickActive(float afValue)
 {
