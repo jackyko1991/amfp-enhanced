@@ -57,11 +57,13 @@ Platform status
 | Windows (32-bit) | Playable. This is the build in use today. |
 | Linux (x86-64) | Runs: reaches the first map with graphics and sound. Gameplay testing in progress; no installer yet. |
 | macOS (Apple Silicon) | Planned, after Linux. |
-| Windows (64-bit) | Planned; will replace the 32-bit build once it passes the same tests. |
+| Windows (64-bit) | Builds and passes the unit tests; in-game testing next. It replaces the 32-bit build once it passes the same checks. |
 
-**Known issue:** some character animations in the game are `.FBX` files, and the current build
-cannot read them. A new open-source FBX reader (ufbx) is the next piece of work and will fix
-this on every platform.
+**Character animations (FBX):** the game keeps most character animations in `.FBX` files,
+which the original exe read with Autodesk's closed-source FBX SDK. This build reads them with
+the open-source [ufbx](https://github.com/ufbx/ufbx) library instead, on every platform. Checked
+against the animation files the original loader produced, all 147 comparable animations have
+the same bones, keys and timing, and their poses agree to within 0.6 degrees and 2 mm.
 
 
 Build it
@@ -76,9 +78,10 @@ What that does depends on the platform:
 - **Linux and macOS:** CMake with the `linux` or `macos` preset from `CMakePresets.json`.
   The compiler, CMake, Ninja, Rust and all libraries come from conda-forge, so nothing needs
   to be installed system-wide. DevIL is downloaded and built from source automatically.
-- **Windows:** for now, Visual Studio 2019 (MSVC v142) with the Windows 10 SDK 10.0.19041,
-  through `tools\build_msvc.cmd`. The Windows build moves to the `windows` CMake preset
-  (Visual Studio 2026, 64-bit) once that build passes the same tests.
+- **Windows:** `pixi run build` still makes the 32-bit exe with Visual Studio 2019 (MSVC v142,
+  through `tools\build_msvc.cmd`). The 64-bit build uses the `windows` CMake preset with
+  Visual Studio 2026 and conda-forge libraries: `pixi run build-x64` and `pixi run test-cpp-x64`.
+  Once it is tested in game it becomes the only Windows build.
 
 Compilers: GCC on Linux, Clang on macOS, MSVC on Windows.
 
@@ -88,6 +91,9 @@ You can also use the presets directly, or open the folder in an IDE that reads C
     cmake --preset linux
     cmake --build --preset linux
     ctest --preset linux
+
+Every push is built and tested on GitHub Actions: Linux, Windows 64-bit, and macOS on Apple
+Silicon (still experimental, so its result does not fail the run).
 
 
 Test and develop
@@ -110,6 +116,13 @@ A tour is a short step file (press a button, wait for a game state, take a scree
 runs the same way every time and ends with one contact sheet in `_tour/<name>/`. Dev runs use
 a virtual gamepad, so they work whether or not a controller is connected. Details are in
 `tools/dev/tour.py`.
+
+The dev runner works the same on Linux (including WSL). Keep a copy of the game on the Linux
+disk at `~/amfp_game`: reading it through a Windows drive makes startup take minutes.
+
+To check the FBX reader against the original loader's output, start a dev run (`--menu --keep`)
+and run `pixi run python tools/dev/fbx_oracle.py`. It compares every animation that has an
+original `.anm` file and writes a per-file report to `_tour/fbx_oracle.txt`.
 
 
 How the repository is laid out
@@ -135,7 +148,7 @@ Credits and licence
 - Linux and modern compiler fixes merged from
   [shamazmazum/AmnesiaAMachineForPigs](https://github.com/shamazmazum/AmnesiaAMachineForPigs),
   which builds on buzer2020's work finding the matching Newton sources.
-- DevIL (LGPL 2.1) is built from its official source.
+- DevIL (LGPL 2.1) and ufbx (MIT / public domain) are built from their official sources.
 
 All code here is under the GPL v3; see `LICENSE`. This is a fan project, not affiliated with
 or endorsed by Frictional Games or The Chinese Room.
