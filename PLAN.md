@@ -245,3 +245,22 @@ Source is public (our fork repo, created when the user decides). We build the ex
 | Fast-forward breaking scripted sequences | Opt-in, hold-only, test per cutscene; fall back to "skip disabled" per map |
 | Anti-virus flags on an unsigned exe | Reproducible CI builds, checksums, optional signing |
 | Rust/C++ boundary bugs | Tiny C ABI, `catch_unwind`, fuzz the parsers |
+
+## Modern displays (audit 2026-11-29)
+
+Ranked by player impact. Most items are small, isolated changes.
+
+| # | Problem | Evidence | Fix |
+|---|---|---|---|
+| P1 | 60 fps hard cap (one render per 60 Hz logic tick, no interpolation) | `EngineInitVars.h:40`, `Engine.cpp:337,441,480` | cheap: configurable `mlUpdateRate` + time-based smoothing (`game.cfg` MaxSmoothMousePos etc. are per tick); proper: render every loop with interpolation |
+| P2 | Not DPI-aware: blurry or oversized window at 125–200% scaling | no manifest; SDL 2.0.3 has no hint | PerMonitorV2 manifest or `SetProcessDpiAwarenessContext` before `SDL_Init` |
+| P3 | Main menu / options sized in screen pixels, tiny at 4K; no UI scale | `LuxMainMenu.cpp:101`, `LuxMainMenu_Options.cpp:104` | virtual size for MainMenu set + `UIScale` option (also for HUD) |
+| P4 | Mouse sensitivity depends on resolution; small moves rounded away | `LuxInputHandler.cpp:1229-1231` | divide by a fixed reference height, keep floats |
+| P5 | Exe not large-address-aware (2 GB limit; 4K targets ≈ 0.5 GB) | `Lux.vcxproj` link section | `<LargeAddressAware>true</LargeAddressAware>` |
+| P6 | Hor+ FOV fixed at 70° vertical; 32:9 ≈ 136° horizontal | `Math.cpp:2936`, `game.cfg` FOV | FOV option, cap horizontal FOV on super-wide |
+| P7 | 24–48 px bitmap fonts upscaled ~2.3× at 4K | `SDLFontData.cpp:93-162` | regenerate fonts at 2–3× (drop-in; TC font tooling can do it) |
+| P8 | Bloom / SSAO blur fixed in texels; radial blur scales with width; shadows max 1024² | `PostEffect_Bloom.cpp:148`, `deferred_ssao_blur_frag.glsl:42`, `PostEffect_RadialBlur.cpp:137` | scale by screen height; 2048 shadow tier; half-res SSAO above 1440p |
+| P9 | Refresh rate hard-coded to 1, never applied; adaptive vsync failure unchecked; gamma via desktop ramp | `PlatformSDL.cpp:124`, `LuxMainMenu_Options.cpp:1069` (`[i]`→`[j]` bug), `LowLevelGraphicsSDL.cpp:700,746` | store/apply refresh rate, vsync fallback, shader gamma |
+| P10 | Pause dimmer covers only the 4:3 centre | `LuxMessageHandler.cpp:321` | use `mvHudVirtualStartPos/Size` |
+
+Fine already: resolution list includes all monitor modes plus Fullscreen Desktop; pre-menu backgrounds pillarbox cleanly; full-screen overlays span the width.

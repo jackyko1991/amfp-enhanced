@@ -1,0 +1,23 @@
+# AMFP-2026 dev environment. Pixi pins Python tooling and gives one set of task names.
+# Rust comes from rustup (rust-toolchain.toml); MSVC from a system VS2019 install.
+[workspace]
+channels = ["conda-forge"]
+name = "amfp2026"
+platforms = ["win-64"]
+version = "0.1.0"
+
+[activation.env]
+PYTHONIOENCODING = "utf-8"
+PYTHONUTF8 = "1"
+
+[dependencies]
+python = "3.12.*"   # same as the TC repo, so the PyO3 wheel is shared
+maturin = ">=1.7,<2"
+pytest = ">=8,<10"
+
+[tasks]
+build = "cmd /c .\\tools\\build_msvc.cmd"
+test-cpp = "cmd /c .\\tools\\run_cpp_tests.cmd"
+test-rust = "cargo test --workspace"
+lint = "cargo clippy --workspace --all-targets -- -D warnings"
+test = { depends-on = ["test-cpp", "test-rust"] }

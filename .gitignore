@@ -361,3 +361,4 @@ poc/**/*.obj
 poc/**/*.exe
 # personal machine state (absolute paths, hashes of user configs)
 phase1_applied.json
+.pixi/
