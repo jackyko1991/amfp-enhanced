@@ -18,6 +18,8 @@
  */
 
 #include "graphics/FontData.h"
+#include "graphics/WordWrap.h"
+#include "../../../crates/hpl-cjk-text/include/hpl_cjk_text.h"
 #include <stdarg.h>
 #include <stdlib.h>
 
@@ -31,6 +33,8 @@
 #include "gui/Gui.h"
 
 namespace hpl {
+
+	bool iFontData::mbNativeCjkWrap = true;
 
 
 	//////////////////////////////////////////////////////////////////////////
@@ -212,6 +216,19 @@ namespace hpl {
 	void iFontData::GetWordWrapRows(float afLength,float afFontHeight,cVector2f avSize,
 							const tWString& asString,tWStringVec *apRowVec)
 	{
+		if(mbNativeCjkWrap)
+		{
+			tWrapRows vRows;
+			const tWString& sText = asString;
+			WordWrapRows(sText.c_str(), sText.size(), afLength,
+				[&](size_t a, size_t b) { return GetLength(avSize, sText.substr(a, b - a).c_str()); },
+				[](wchar_t a, wchar_t b) { return hpl_cjk_break_allowed((uint32_t)a, (uint32_t)b) != 0; },
+				vRows);
+			for(size_t i = 0; i < vRows.size(); ++i)
+				apRowVec->push_back(sText.substr(vRows[i].first, vRows[i].second - vRows[i].first));
+			return;
+		}
+
 		int rows = 0;
 
 		unsigned int pos;

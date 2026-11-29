@@ -20,7 +20,9 @@ if not exist "%ROOT%\HPL2\dependencies\lib\win32\angelscript.vs2010.lib.bak" (
   copy /y "%ROOT%\HPL2\dependencies\lib\angelscript.lib" "%ROOT%\HPL2\dependencies\lib\win32\angelscript.lib"
   set CL=-DHPL_NO_FBX
 )
-rem 3. Engine static lib, then game exe.
+rem 3. Rust staticlib (hpl-cjk-text) for the 32-bit exe.
+cargo build --release --target i686-pc-windows-msvc -p hpl-cjk-text --manifest-path "%ROOT%\Cargo.toml" || exit /b 1
+rem 4. Engine static lib, then game exe.
 %MSBUILD% "%ROOT%\HPL2\core\_HPL2_2010.vcxproj" %PROPS% || exit /b 1
 %MSBUILD% "%ROOT%\Game\src\game\Lux.vcxproj" %PROPS% || exit /b 1
 echo Built: %ROOT%\Game\redist\aamfp.exe

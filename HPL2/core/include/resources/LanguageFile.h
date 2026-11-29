@@ -65,9 +65,14 @@ namespace hpl {
 		
 		const tWString& Translate(const tString& asCat, const tString& asName);
 
+		// AMFP-2026: decode 1-4 byte UTF-8 (hpl-cjk-text) instead of 2-byte only.
+		static void SetNativeUtf8(bool abX){ mbNativeUtf8 = abX; }
+		static bool GetNativeUtf8(){ return mbNativeUtf8; }
+
 		tLanguageCategoryMap* GetCategoryMap(){ return &m_mapCategories;}
         
 	private:
+		static bool mbNativeUtf8;
 		tLanguageCategoryMap m_mapCategories;	
 		tWString mwsEmpty;
 

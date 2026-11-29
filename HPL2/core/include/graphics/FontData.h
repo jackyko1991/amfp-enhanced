@@ -118,6 +118,10 @@ namespace hpl {
 		//					eFontAlign aAlign,	const tWString &asString);
 
 		
+		// AMFP-2026: wrap at CJK/kinsoku break opportunities too (hpl-cjk-text).
+		static void SetNativeCjkWrap(bool abX){ mbNativeCjkWrap = abX; }
+		static bool GetNativeCjkWrap(){ return mbNativeCjkWrap; }
+
 		void GetWordWrapRows(float afLength,float afFontHeight,cVector2f avSize,const tWString& asString,
 								tWStringVec *apRowVec);
 
@@ -144,6 +148,7 @@ namespace hpl {
 		float GetLength(const cVector2f& avSize,const wchar_t* sText);
 
 	protected:
+		static bool mbNativeCjkWrap;
 		iLowLevelGraphics* mpLowLevelGraphics;
 		cResources* mpResources;
 		cGui *mpGui;
