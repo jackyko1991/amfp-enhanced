@@ -406,12 +406,12 @@ void cLuxMainMenu_Options::Add2026Options(cWidgetTab* apTab)
 	mpCBScriptedMotion->AddItem(kTranslate("AMFP2026", "ScriptedMotionOff"));
 	vPos.y += mpCBScriptedMotion->GetSize().y + fRow;
 
-	cWidgetCheckBox** vBoxes[] = { &mpChBReduceHeadBob, &mpChBShowControlsHud, &mpChBJournalToast, &mpChBFixMouseScale, &mpChBReadableLoadingText,
-								   &mpChBFixGuiAspect, &mpChBSmoothShadows, &mpChBHDShadows };
-	const char* vKeys[] = { "ReduceHeadBob", "ShowControlsHud", "JournalToast", "FixMouseScale", "ReadableLoadingText",
-							"FixGuiAspect", "SmoothShadows", "HDShadows" };
-	bool vRestart[] = { false, false, false, false, false, true, true, true };
-	for(int i = 0; i < 8; ++i)
+	cWidgetCheckBox** vBoxes[] = { &mpChBReduceHeadBob, &mpChBShowControlsHud, &mpChBJournalToast, &mpChBObjectiveReminder, &mpChBStuckNudge,
+								   &mpChBFixMouseScale, &mpChBReadableLoadingText, &mpChBFixGuiAspect, &mpChBSmoothShadows, &mpChBHDShadows };
+	const char* vKeys[] = { "ReduceHeadBob", "ShowControlsHud", "JournalToast", "ObjectiveReminder", "StuckNudge",
+							"FixMouseScale", "ReadableLoadingText", "FixGuiAspect", "SmoothShadows", "HDShadows" };
+	bool vRestart[] = { false, false, false, false, false, false, false, true, true, true };
+	for(int i = 0; i < 10; ++i)
 	{
 		*vBoxes[i] = mpGuiSet->CreateWidgetCheckBox(vPos, 0, kTranslate("AMFP2026", vKeys[i]), apTab);
 		SetUpInput(NULL, *vBoxes[i], vRestart[i], kTranslate("AMFP2026", tString(vKeys[i]) + "Tip"));
@@ -419,9 +419,10 @@ void cLuxMainMenu_Options::Add2026Options(cWidgetTab* apTab)
 	}
 
 	// Navigation, top to bottom
-	iWidget* vOrder[] = { mpCBPreset, mpCBScriptedMotion, mpChBReduceHeadBob, mpChBShowControlsHud, mpChBJournalToast, mpChBFixMouseScale,
+	iWidget* vOrder[] = { mpCBPreset, mpCBScriptedMotion, mpChBReduceHeadBob, mpChBShowControlsHud, mpChBJournalToast,
+						  mpChBObjectiveReminder, mpChBStuckNudge, mpChBFixMouseScale,
 						  mpChBReadableLoadingText, mpChBFixGuiAspect, mpChBSmoothShadows, mpChBHDShadows };
-	const int lNum = 10;
+	const int lNum = 12;
 	for(int i = 0; i < lNum; ++i)
 	{
 		vOrder[i]->SetFocusNavigation(eUIArrow_Down, i + 1 < lNum ? vOrder[i + 1] : (iWidget*)mpBOK);
@@ -443,6 +444,8 @@ cLuxPresetValues cLuxMainMenu_Options::GetCurrentPresetValues()
 	v.mbReduceHeadBob = mpChBReduceHeadBob->IsChecked();
 	v.mbSmoothMouse = mpChBSmoothMouse->IsChecked();
 	v.mbJournalToast = mpChBJournalToast->IsChecked();
+	v.mbObjectiveReminder = mpChBObjectiveReminder->IsChecked();
+	v.mbStuckNudge = mpChBStuckNudge->IsChecked();
 	v.mbPadLookAccel = mpChBPadLookAccel ? mpChBPadLookAccel->IsChecked() : true;
 	v.mlScriptedMotion = mpCBScriptedMotion->GetSelectedItem();
 	if(mpCBTextureFilter) v.mlTextureFilter = mpCBTextureFilter->GetSelectedItem();
@@ -467,6 +470,8 @@ void cLuxMainMenu_Options::ApplyPreset(int alPreset)
 	mpChBReduceHeadBob->SetChecked(v.mbReduceHeadBob, true);
 	mpChBSmoothMouse->SetChecked(v.mbSmoothMouse, true);
 	mpChBJournalToast->SetChecked(v.mbJournalToast, true);
+	mpChBObjectiveReminder->SetChecked(v.mbObjectiveReminder, true);
+	mpChBStuckNudge->SetChecked(v.mbStuckNudge, true);
 	if(mpChBPadLookAccel) mpChBPadLookAccel->SetChecked(v.mbPadLookAccel, true);
 	mpCBScriptedMotion->SetSelectedItem(v.mlScriptedMotion, false, true);
 	if(mpCBTextureFilter) mpCBTextureFilter->SetSelectedItem(v.mlTextureFilter, false, true);
@@ -1221,6 +1226,8 @@ void cLuxMainMenu_Options::SetInputValues(cResourceVarsObject& aObj)
 		mpChBShowControlsHud->SetChecked(aObj.GetVarBool("ShowControlsHud"), false);
 		mpChBReduceHeadBob->SetChecked(aObj.GetVarBool("ReduceHeadBob"), false);
 		mpChBJournalToast->SetChecked(aObj.GetVarBool("JournalToast"), false);
+		mpChBObjectiveReminder->SetChecked(aObj.GetVarBool("ObjectiveReminder"), false);
+		mpChBStuckNudge->SetChecked(aObj.GetVarBool("StuckNudge"), false);
 		mpChBFixGuiAspect->SetChecked(aObj.GetVarBool("FixGuiAspect"), false);
 		mpChBFixMouseScale->SetChecked(aObj.GetVarBool("FixMouseScale"), false);
 		mpChBReadableLoadingText->SetChecked(aObj.GetVarBool("ReadableLoadingText"), false);
@@ -1569,6 +1576,8 @@ void cLuxMainMenu_Options::ApplyChanges()
 		gpBase->mpPlayer->SetShowControlsHud(mpChBShowControlsHud->IsChecked());
 		gpBase->mpPlayer->SetReduceHeadBob(mpChBReduceHeadBob->IsChecked());
 		gpBase->mpPlayer->SetShowJournalToast(mpChBJournalToast->IsChecked());
+		gpBase->mpPlayer->SetObjectiveReminder(mpChBObjectiveReminder->IsChecked());
+		gpBase->mpPlayer->SetStuckNudge(mpChBStuckNudge->IsChecked());
 		cLuxConfigHandler *pCfg = gpBase->mpConfigHandler;
 		pCfg->mbFixGuiAspect = mpChBFixGuiAspect->IsChecked();
 		pCfg->mbFixMouseScale = mpChBFixMouseScale->IsChecked();
@@ -1892,6 +1901,8 @@ void cLuxMainMenu_Options::DumpInitialValues(cResourceVarsObject &aObj)
 		aObj.AddVarBool("ShowControlsHud", gpBase->mpPlayer->GetShowControlsHud());
 		aObj.AddVarBool("ReduceHeadBob", gpBase->mpPlayer->GetReduceHeadBob());
 		aObj.AddVarBool("JournalToast", gpBase->mpPlayer->GetShowJournalToast());
+		aObj.AddVarBool("ObjectiveReminder", gpBase->mpPlayer->GetObjectiveReminder());
+		aObj.AddVarBool("StuckNudge", gpBase->mpPlayer->GetStuckNudge());
 		aObj.AddVarBool("FixGuiAspect", gpBase->mpConfigHandler->mbFixGuiAspect);
 		aObj.AddVarBool("FixMouseScale", gpBase->mpConfigHandler->mbFixMouseScale);
 		aObj.AddVarBool("ReadableLoadingText", gpBase->mpConfigHandler->mbReadableLoadingText);
@@ -2000,6 +2011,8 @@ void cLuxMainMenu_Options::DumpCurrentValues(cResourceVarsObject &aObj)
 		aObj.AddVarBool("ShowControlsHud",	mpChBShowControlsHud->IsChecked());
 		aObj.AddVarBool("ReduceHeadBob",	mpChBReduceHeadBob->IsChecked());
 		aObj.AddVarBool("JournalToast",	mpChBJournalToast->IsChecked());
+		aObj.AddVarBool("ObjectiveReminder",	mpChBObjectiveReminder->IsChecked());
+		aObj.AddVarBool("StuckNudge",	mpChBStuckNudge->IsChecked());
 		aObj.AddVarBool("FixGuiAspect",	mpChBFixGuiAspect->IsChecked());
 		aObj.AddVarBool("FixMouseScale",	mpChBFixMouseScale->IsChecked());
 		aObj.AddVarBool("ReadableLoadingText",	mpChBReadableLoadingText->IsChecked());

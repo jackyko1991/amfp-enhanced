@@ -1080,6 +1080,7 @@ void __stdcall cLuxScriptHandler::CheckPoint(string& asName,string& asStartPos ,
 {
 	gpBase->mpMapHandler->GetCurrentMap()->SetCheckPoint(asName, asStartPos, asCallback, abKeepPlayerInLimbo);
 	gpBase->mpPlayer->GetHelperDeath()->SetHint(asDeathHintCat, asDeathHintEntry);
+	gpBase->mpPlayer->OnGuidanceProgress(); // AMFP-2026: a checkpoint is progress
 }
 
 //-----------------------------------------------------------------------
@@ -1934,6 +1935,7 @@ void __stdcall cLuxScriptHandler::AddNote(string& asNameAndTextEntry, string& as
 {
 	gpBase->mpJournal->AddNote(asNameAndTextEntry, asImage);
 	gpBase->mpPlayer->GetJournalToast()->OnNewNote(); // AMFP-2026
+	gpBase->mpPlayer->OnGuidanceProgress();
 }
 
 //-----------------------------------------------------------------------
@@ -1942,6 +1944,7 @@ void __stdcall cLuxScriptHandler::AddDiary(string& asNameAndTextEntry, string& a
 {
 	int lReturnNum=0;
 	gpBase->mpJournal->AddDiary(asNameAndTextEntry, asImage,lReturnNum);
+	gpBase->mpPlayer->OnGuidanceProgress(); // AMFP-2026
 }
 
 //-----------------------------------------------------------------------
@@ -1951,6 +1954,7 @@ void __stdcall cLuxScriptHandler::AddHint(string& asNameAndTextEntry, string& as
 	if(gpBase->mpJournal->AddHint(asNameAndTextEntry, asImage))
 	{
 		gpBase->mpPlayer->GetJournalToast()->OnNewHint(); // AMFP-2026
+		gpBase->mpPlayer->OnNewHint();
 		gpBase->mpMessageHandler->StarQuestAddedMessage();
 		gpBase->mpHintHandler->Add("QuestAdded", kTranslate("Hints", "QuestAdded"), 0);
 		

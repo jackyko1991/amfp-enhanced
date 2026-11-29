@@ -28,6 +28,10 @@
     <Entry Name="ShowControlsHudTip">Shows which button to press when you can use or carry something.</Entry>
     <Entry Name="JournalToast">Show new hint / note shortcut</Entry>
     <Entry Name="JournalToastTip">When a hint or note is added, briefly show the button that opens it.</Entry>
+    <Entry Name="ObjectiveReminder">Objective reminder</Entry>
+    <Entry Name="ObjectiveReminderTip">Show the latest hint's first line when it is new, and on D-pad down or O.</Entry>
+    <Entry Name="StuckNudge">Stuck nudge</Entry>
+    <Entry Name="StuckNudgeTip">After a while without progress, bring the latest hint back up.</Entry>
     <Entry Name="PadLayout">Gamepad layout</Entry>
     <Entry Name="PadLayoutClassic">Classic</Entry>
     <Entry Name="PadLayoutModern">Modern</Entry>
@@ -58,6 +62,9 @@
     <Entry Name="CtxInteract">Interact</Entry>
     <Entry Name="CtxNewHint">New hint</Entry>
     <Entry Name="CtxNewNote">New note</Entry>
+    <Entry Name="ObjectiveHeader">Objective</Entry>
+    <Entry Name="ObjectiveNudge">Still searching?</Entry>
+    <Entry Name="ObjectiveNone">Nothing written down yet.</Entry>
     <Entry Name="KeyLeftMouse">LMB</Entry>
     <Entry Name="KeyEscape">Esc</Entry>
     <Entry Name="SkipPrompt">Press again to skip</Entry>
@@ -67,6 +74,7 @@
   </CATEGORY>
   <CATEGORY Name="Actions">
     <Entry Name="RecentText">Last note</Entry>
+    <Entry Name="Objective">Show objective</Entry>
     <Entry Name="RecentTextTooltip">Reopens the last note, hint or diary you read.</Entry>
   </CATEGORY>
 </LANGUAGE>

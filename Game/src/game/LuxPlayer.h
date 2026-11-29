@@ -24,6 +24,7 @@
 
 #include "LuxBase.h"
 #include "LuxJournalToast.h"
+#include "LuxGuidance.h"
 
 //----------------------------------------------
 
@@ -288,6 +289,14 @@ public:
 	cLuxJournalToast* GetJournalToast() { return &mJournalToast; }
 	bool GetShowJournalToast() { return mbShowJournalToast; }
 	void SetShowJournalToast(bool abX) { mbShowJournalToast = abX; }
+	// AMFP-2026: objective reminder and stuck nudge (LuxGuidance.h)
+	void ShowObjective(bool abNudge);
+	void OnGuidanceProgress() { mStuckTimer.OnProgress(); }
+	void OnNewHint() { mStuckTimer.OnProgress(); if(mbObjectiveReminder) ShowObjective(false); }
+	bool GetObjectiveReminder() { return mbObjectiveReminder; }
+	void SetObjectiveReminder(bool abX) { mbObjectiveReminder = abX; }
+	bool GetStuckNudge() { return mbStuckNudge; }
+	void SetStuckNudge(bool abX) { mbStuckNudge = abX; }
 	void SetScriptedMotion(int alX) { mlScriptedMotion = alX; }
 	float GetScriptedMotionScale();
 	void SetFocusIconStyle(eLuxFocusIconStyle aX) { mFocusIconStyle = aX; }
@@ -459,6 +468,12 @@ private:
 	bool mbReduceHeadBob;
 	bool mbShowJournalToast;
 	cLuxJournalToast mJournalToast;
+	bool mbObjectiveReminder;
+	bool mbStuckNudge;
+	cLuxStuckTimer mStuckTimer;
+	float mfObjectiveTime;
+	bool mbObjectiveIsNudge;
+	void DrawGuidance();
 
 	std::list<float> mlstPrevSpeeds;
 	int mlMaxPrevSpeeds;

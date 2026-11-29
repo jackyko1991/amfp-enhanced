@@ -153,6 +153,7 @@ bool cLuxItemType_Note::BeforeAddItem(cLuxInventory_Item *apItem)
 	cLuxNote *pNote = gpBase->mpJournal->AddNote(apItem->GetStringVal(), apItem->GetImageName());
 	if(pNote==NULL)return true;
 	gpBase->mpPlayer->GetJournalToast()->OnNewNote(); // AMFP-2026
+	gpBase->mpPlayer->OnGuidanceProgress();
 
 	ProgLog(eLuxProgressLogLevel_Medium, "Picked up note "+ apItem->GetStringVal());
 
@@ -201,6 +202,7 @@ bool cLuxItemType_Diary::BeforeAddItem(cLuxInventory_Item *apItem)
 {
 	int lDiaryIdx;
 	cLuxDiary *pDiary = gpBase->mpJournal->AddDiary(apItem->GetStringVal(), apItem->GetImageName(), lDiaryIdx);
+	gpBase->mpPlayer->OnGuidanceProgress(); // AMFP-2026
 	if(pDiary==NULL) return true;
 
 	ProgLog(eLuxProgressLogLevel_Medium, "Picked up diary "+ apItem->GetStringVal());

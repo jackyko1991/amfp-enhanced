@@ -394,6 +394,7 @@ enum eLuxAction
 	eLuxAction_Journal,
 	eLuxAction_QuestLog,
 	eLuxAction_RecentText,
+	eLuxAction_Objective, // AMFP-2026: show the objective line
 	eLuxAction_CrosshairToggle,
 
 	eLuxAction_Forward,

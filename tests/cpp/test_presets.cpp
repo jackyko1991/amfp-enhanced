@@ -50,6 +50,12 @@ int main()
 	c = m; c.mbPadLookAccel = false;
 	Expect("accel off makes custom", LuxDetectPreset(c) == eLuxPreset_Custom);
 
+	// Guidance: objective reminder and stuck nudge on under Modern, off under Original.
+	Expect("original no guidance", !o.mbObjectiveReminder && !o.mbStuckNudge);
+	Expect("modern guidance", m.mbObjectiveReminder && m.mbStuckNudge);
+	c = m; c.mbStuckNudge = false;
+	Expect("nudge off makes custom", LuxDetectPreset(c) == eLuxPreset_Custom);
+
 	// New players start on Modern.
 	Expect("default is modern", kLuxDefaultPreset == eLuxPreset_Modern);
 

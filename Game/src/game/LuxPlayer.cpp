@@ -23,6 +23,7 @@
 #include "input/ActionGamepadButton.h"
 #include "input/ActionGamepadAxis.h"
 #include "input/ActionGamepadHat.h"
+#include "LuxJournal.h"
 #include "LuxInputHandler.h"
 
 // The HUD table mirrors these engine enums.
@@ -70,6 +71,10 @@ cLuxPlayer::cLuxPlayer() : iLuxUpdateable("LuxPlayer"), iLuxCollideCallbackConta
 	mlScriptedMotion = eLuxScriptedMotion_Reduced; // AMFP-2026: Modern until the profile's user config loads
 	mbShowControlsHud = true;
 	mbShowJournalToast = true;
+	mbObjectiveReminder = true;
+	mbStuckNudge = true;
+	mfObjectiveTime = 0;
+	mbObjectiveIsNudge = false;
 	mbReduceHeadBob = true;
 	mpCtxKeyGfx = NULL;
 
@@ -395,6 +400,10 @@ void cLuxPlayer::OnStart()
 void cLuxPlayer::Update(float afTimeStep)
 {
 	mJournalToast.Update(afTimeStep); // AMFP-2026: only runs while playing
+	// AMFP-2026: the stuck timer counts only while the player walks around freely.
+	mStuckTimer.Update(afTimeStep, mbStuckNudge && mbActive && IsDead() == false && GetScriptMoveSpeedMul() > 0.3f);
+	if(mStuckTimer.TakeNudge() && gpBase->mpJournal->GetHintNum() > 0) ShowObjective(true);
+	if(mfObjectiveTime > 0) mfObjectiveTime -= afTimeStep;
 	mfTimeSinceLastVomit += afTimeStep;
 
 	////////////////////////
@@ -486,6 +495,8 @@ void cLuxPlayer::LoadUserConfig()
 	mbShowControlsHud = gpBase->mpUserConfig->GetBool("Game", "ShowControlsHud", true);
 	mbReduceHeadBob = gpBase->mpUserConfig->GetBool("Game", "ReduceHeadBob", true);
 	mbShowJournalToast = gpBase->mpUserConfig->GetBool("Game", "ShowJournalToast", true);
+	mbObjectiveReminder = gpBase->mpUserConfig->GetBool("Game", "ObjectiveReminder", true);
+	mbStuckNudge = gpBase->mpUserConfig->GetBool("Game", "StuckNudge", true);
 
 	RunHelperLuxMessage(eLuxUpdateableMessage_LoadUserConfig,0);
 }
@@ -498,6 +509,8 @@ void cLuxPlayer::SaveUserConfig()
 	gpBase->mpUserConfig->SetBool("Game", "ShowControlsHud", mbShowControlsHud);
 	gpBase->mpUserConfig->SetBool("Game", "ReduceHeadBob", mbReduceHeadBob);
 	gpBase->mpUserConfig->SetBool("Game", "ShowJournalToast", mbShowJournalToast);
+	gpBase->mpUserConfig->SetBool("Game", "ObjectiveReminder", mbObjectiveReminder);
+	gpBase->mpUserConfig->SetBool("Game", "StuckNudge", mbStuckNudge);
 
 	RunHelperLuxMessage(eLuxUpdateableMessage_SaveUserConfig,0);
 }
@@ -506,6 +519,7 @@ void cLuxPlayer::SaveUserConfig()
 
 void cLuxPlayer::OnMapEnter(cLuxMap *apMap)
 {
+	mStuckTimer.OnProgress(); // AMFP-2026: a new map is progress
 	////////////////////////////////
 	//Init all move states 
 	for(int i=0; i<eLuxMoveState_LastEnum; ++i) mvMoveStates[i]->OnMapEnter();
@@ -1244,6 +1258,7 @@ void cLuxPlayer::DrawHud(float afFrameTime)
 	}
 
 	DrawContextControls();
+	DrawGuidance(); // AMFP-2026
 	DrawStorySkip();
 }
 
@@ -1288,6 +1303,52 @@ void cLuxPlayer::DrawStorySkip()
 		pSet->DrawFont(sKey, mpFocusFont, cVector3f(vCap.x + fKeyWidth * 0.5f, fY + (fIconSize - fSize) * 0.5f - 2, 20.1f), fSize, cColor(0.95f, 0.92f, 0.85f, fAlpha), eFontAlign_Center);
 	}
 	pSet->DrawFont(sLabel, mpFocusFont, cVector3f(fRight, fY + (fIconSize - fSize) * 0.5f - 2, 20), fSize, cColor(0.92f, fAlpha), eFontAlign_Right);
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxPlayer::ShowObjective(bool abNudge)
+{
+	mfObjectiveTime = kLuxObjectiveShowTime;
+	mbObjectiveIsNudge = abNudge;
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxPlayer::DrawGuidance()
+{
+	// AMFP-2026: the objective line, bottom left: a small header, then the latest hint's title
+	// and first sentence in the game's own words (LuxGuidance.h). Fades in and out.
+	if(mfObjectiveTime <= 0 || mbActive == false || IsDead()) return;
+	if(gpBase->mpMessageHandler->IsPauseMessageActive()) return;
+	float fShown = kLuxObjectiveShowTime - mfObjectiveTime;
+	float fAlpha = cMath::Min(1.0f, cMath::Min(fShown / 0.3f, mfObjectiveTime / 1.0f));
+	if(fAlpha <= 0) return;
+
+	tWString sText;
+	int lHints = gpBase->mpJournal->GetHintNum();
+	if(lHints > 0)
+	{
+		cLuxHint *pHint = gpBase->mpJournal->GetHint(lHints - 1);
+		sText = kTranslate("Journal", pHint->msNameEntry) + _W(": ") +
+				LuxFirstSentence(kTranslate("Journal", pHint->msTextEntry), 160);
+	}
+	else sText = kTranslate("AMFP2026", "ObjectiveNone");
+	tWString sHeader = kTranslate("AMFP2026", mbObjectiveIsNudge ? "ObjectiveNudge" : "ObjectiveHeader");
+
+	const float fSize = 17, fHeaderSize = 14, fRowHeight = 21;
+	float fLeft = gpBase->mvHudVirtualStartPos.x + 18;
+	float fBottom = gpBase->mvHudVirtualStartPos.y + gpBase->mvHudVirtualSize.y - 14;
+	float fWidth = gpBase->mvHudVirtualSize.x * 0.4f;
+	tWStringVec vRows;
+	mpFocusFont->GetWordWrapRows(fWidth, fRowHeight, cVector2f(fSize), sText, &vRows);
+	cGuiSet *pSet = gpBase->mpGameHudSet;
+	float fY = fBottom - (float)vRows.size() * fRowHeight - fHeaderSize - 6;
+	// Above screen fades (like hint text), so it reads during dark scenes too.
+	pSet->DrawFont(sHeader, mpFocusFont, cVector3f(fLeft, fY, 9.6f), fHeaderSize, cColor(0.85f, 0.75f, 0.55f, 0.8f * fAlpha), eFontAlign_Left);
+	fY += fHeaderSize + 6;
+	for(size_t i = 0; i < vRows.size(); ++i, fY += fRowHeight)
+		pSet->DrawFont(vRows[i], mpFocusFont, cVector3f(fLeft, fY, 9.6f), fSize, cColor(0.92f, 0.85f * fAlpha), eFontAlign_Left);
 }
 
 //-----------------------------------------------------------------------

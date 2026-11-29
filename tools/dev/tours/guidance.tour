@@ -1,0 +1,14 @@
+# Objective reminder: D-pad down shows the latest hint's title and first sentence, then fades.
+#   pixi run dev --skip-story --tour tools/dev/tours/guidance.tour
+wait active=1 timeout=60
+pad a                              # pad in use
+wait pad_mode=1
+sleep 1
+pad down                           # D-pad down: show objective
+sleep 1
+shot objective_shown
+sleep 9
+shot objective_gone
+script AddHint("Mansion1", "");    # the game's first hint: the reminder shows it by itself
+sleep 1.5
+shot new_hint_objective

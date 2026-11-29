@@ -87,6 +87,7 @@ static cLuxAction gvLuxActions[] =
     cLuxAction("Journal",eLuxAction_Journal,		true, eLuxActionCategory_Misc),
 	cLuxAction("QuestLog",eLuxAction_QuestLog,		true, eLuxActionCategory_Misc),
 	cLuxAction("RecentText", eLuxAction_RecentText, true, eLuxActionCategory_Misc), // AMFP-2026: re-enabled (was commented out)
+	cLuxAction("Objective", eLuxAction_Objective, true, eLuxActionCategory_Misc), // AMFP-2026: LuxGuidance.h
 	cLuxAction("CrosshairToggle", eLuxAction_CrosshairToggle, true, eLuxActionCategory_Misc),
 	
 	cLuxAction("Forward",eLuxAction_Forward,	true, eLuxActionCategory_Movement),
@@ -204,6 +205,7 @@ static cLuxInput gvLuxInputs[] =
   	cLuxInput("Keyboard", eKey_J, eLuxAction_Journal),
 	cLuxInput("Keyboard", eKey_M, eLuxAction_QuestLog),
 	cLuxInput("Keyboard", eKey_N, eLuxAction_RecentText), // AMFP-2026
+	cLuxInput("Keyboard", eKey_O, eLuxAction_Objective), // AMFP-2026
 	cLuxInput("Keyboard", eKey_X, eLuxAction_CrosshairToggle),
 
 	cLuxInput("Keyboard", eKey_W, eLuxAction_Forward),
@@ -279,6 +281,7 @@ static cLuxInput gvLuxInputs[] =
 
 	cLuxInput("GamepadButton", eGamepadButton_DpadUp, eLuxAction_ZoomOut),
 	cLuxInput("GamepadButton", eGamepadButton_DpadDown, eLuxAction_ZoomIn),
+	cLuxInput("GamepadButton", eGamepadButton_DpadDown, eLuxAction_Objective), // AMFP-2026
 #else
 	cLuxInput("GamepadAxis.Axis 1", eGamepadAxisRange_Negative, eLuxAction_Forward),
 	cLuxInput("GamepadAxis.Axis 0", eGamepadAxisRange_Positive, eLuxAction_Right),
@@ -301,6 +304,7 @@ static cLuxInput gvLuxInputs[] =
 	
 	cLuxInput("GamepadHat.Hat 0", eGamepadHatState_Up, eLuxAction_ZoomOut),
 	cLuxInput("GamepadHat.Hat 0", eGamepadHatState_Down, eLuxAction_ZoomIn),
+	cLuxInput("GamepadHat.Hat 0", eGamepadHatState_Down, eLuxAction_Objective), // AMFP-2026
 #endif
 #endif
 
@@ -1288,6 +1292,7 @@ void cLuxInputHandler::UpdateGamePlayerInput()
 				}
 			}
 		}
+		if(mpInput->BecameTriggerd(eLuxAction_Objective)) gpBase->mpPlayer->ShowObjective(false); // AMFP-2026
 		if(mpInput->BecameTriggerd(eLuxAction_RecentText))
 		{
 			if(gpBase->mpInventory->GetDisabled()==false && gpBase->mpJournal->GetDisabled() == false)
