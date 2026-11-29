@@ -21,10 +21,12 @@
 //Use this to check for memory leaks!
 
 #ifdef WIN32
+#ifndef AMFP_CMAKE_BUILD // AMFP-2026: CMake links the bundled AngelScript target
 #ifdef _DEBUG
     #pragma comment(lib, "angelscriptd.lib")
 #else
     #pragma comment(lib, "angelscript.lib")
+#endif
 #endif
 #define UNICODE
 #include <windows.h>

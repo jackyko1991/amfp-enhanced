@@ -1,14 +1,28 @@
 cmake_minimum_required (VERSION 3.10)
 project(Lux)
 
+if(MSVC)
+  # AMFP-2026: Windows x64 (VS 2026). MSVC predefines _WIN32 only; engine and game code test
+  # WIN32 (e.g. the SDL1 gamepad order kept on Windows), so define it like the old vcxproj.
+  # AMFP_CMAKE_BUILD drops the #pragma comment(lib) names of the old prebuilt 32-bit libs.
+  add_definitions(-DWIN32 -D_WINDOWS -D_CRT_SECURE_NO_WARNINGS -DAMFP_CMAKE_BUILD)
+  add_compile_options(/MP)
+else()
 # Well, first of all, disable some harmless warnings, which are really
 # hard to get rid off (they are overall in the code).
 set(CMAKE_CXX_FLAGS
   "${CMAKE_CXX_FLAGS} -Wno-switch -Wno-undefined-var-template -Wno-extern-c-compat")
 set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -fno-strict-aliasing")
+endif()
 
 set(EXECUTABLE_OUTPUT_PATH ${CMAKE_CURRENT_BINARY_DIR})
-OPTION(USERDIR_RESOURCES "Allow using local userdirectory resources" ON)
+# AMFP-2026: a Mac / Linux feature; the Windows exe (old vcxproj) never defined it.
+if(WIN32)
+  set(USERDIR_RESOURCES_DEFAULT OFF)
+else()
+  set(USERDIR_RESOURCES_DEFAULT ON)
+endif()
+OPTION(USERDIR_RESOURCES "Allow using local userdirectory resources" ${USERDIR_RESOURCES_DEFAULT})
 option(SYSTEMWIDE_RESOURCES "Allow system-wide installation of game resources" OFF)
 set(MACOSX_BUNDLE_COPYRIGHT "Copyright © 2010-2013 Frictional Games")
 
@@ -44,6 +58,11 @@ add_custom_target(hpl_cjk_text_build DEPENDS "${CJK_LIB}")
 add_library(hpl_cjk_text STATIC IMPORTED GLOBAL)
 set_target_properties(hpl_cjk_text PROPERTIES IMPORTED_LOCATION "${CJK_LIB}")
 add_dependencies(hpl_cjk_text hpl_cjk_text_build)
+if(MSVC)
+  # A Rust staticlib on MSVC needs these system libraries (see tools/build_msvc.cmd).
+  set_target_properties(hpl_cjk_text PROPERTIES
+    INTERFACE_LINK_LIBRARIES "ws2_32;userenv;ntdll;bcrypt;advapi32")
+endif()
 
 add_subdirectory(game game)
 

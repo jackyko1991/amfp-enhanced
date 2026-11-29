@@ -37,7 +37,11 @@
 #include <io.h>
 #include <direct.h>
 
+#if USE_SDL2 // AMFP-2026: the CMake x64 build has SDL2 headers only
+#include "SDL2/SDL.h"
+#else
 #include "SDL/SDL.h"
+#endif
 
 #include "impl/TimerSDL.h"
 #include "impl/ThreadWin32.h"
@@ -736,7 +740,8 @@ namespace hpl {
 
 	bool cPlatform::OpenFileOnShell( const tWString& asPath )
 	{
-		int lStatusCode = (int)ShellExecute(NULL, _W("open"), asPath.c_str(), NULL, NULL, SW_SHOWMAXIMIZED);
+		// AMFP-2026: the HINSTANCE is really a status code (<= 32 on error); keep it as INT_PTR
+		INT_PTR lStatusCode = (INT_PTR)ShellExecute(NULL, _W("open"), asPath.c_str(), NULL, NULL, SW_SHOWMAXIMIZED);
 		bool bRet = (lStatusCode > 32);
 
 		tWString sMessage = _W("Cannot open file '") + asPath + _W("' - \n");
