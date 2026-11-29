@@ -14,11 +14,41 @@
 #include "LuxInputHandler.h"
 
 #include <cstdio>
+#include <cstring>
+#include <vector>
+#include <SDL2/SDL.h>
 #include <fstream>
 #include <iterator>
 #include <sstream>
 
 static int glDevBridgeFrame = 0;
+static std::vector<int> gvDevPadRelease; // buttons to release on the next poll
+
+// Pushes a real SDL controller event, so input goes through the same path as a physical pad.
+static bool DevPushPadButton(int alButton, bool abDown)
+{
+	SDL_GameController *pCtrl = NULL;
+	for(int i = 0; i < SDL_NumJoysticks() && pCtrl == NULL; ++i)
+		if(SDL_IsGameController(i)) pCtrl = SDL_GameControllerOpen(i);
+	if(pCtrl == NULL) return false;
+	SDL_Event ev;
+	memset(&ev, 0, sizeof(ev));
+	ev.type = abDown ? SDL_CONTROLLERBUTTONDOWN : SDL_CONTROLLERBUTTONUP;
+	ev.cbutton.which = SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pCtrl));
+	ev.cbutton.button = (Uint8)alButton;
+	ev.cbutton.state = abDown ? SDL_PRESSED : SDL_RELEASED;
+	ev.cbutton.timestamp = SDL_GetTicks();
+	SDL_PushEvent(&ev);
+	return true;
+}
+
+static int DevPadButtonFromName(const std::string& asName)
+{
+	static const char* vNames[] = { "a", "b", "x", "y", "back", "guide", "start", "ls", "rs", "lb", "rb", "up", "down", "left", "right" };
+	for(int i = 0; i < (int)(sizeof(vNames) / sizeof(vNames[0])); ++i)
+		if(asName == vNames[i]) return i; // same order as SDL_GameControllerButton
+	return -1;
+}
 
 static std::string DevBridgeRun(const cLuxDevCommand& aCmd)
 {
@@ -61,6 +91,15 @@ static std::string DevBridgeRun(const cLuxDevCommand& aCmd)
 		return os.str();
 	}
 
+	if(aCmd.msName == "pad")
+	{
+		int lButton = DevPadButtonFromName(aCmd.msArgs);
+		if(lButton < 0) return "error unknown button";
+		if(DevPushPadButton(lButton, true) == false) return "error no gamepad connected";
+		gvDevPadRelease.push_back(lButton);
+		return "ok";
+	}
+
 	if(aCmd.msName == "perf")
 	{
 		std::ostringstream os;
@@ -87,6 +126,8 @@ void LuxDevBridgeUpdate()
 {
 	if(gpBase == NULL || gpBase->mpConfigHandler == NULL || gpBase->mpConfigHandler->mbDevBridge == false) return;
 	if(++glDevBridgeFrame % 6 != 0) return; // ~10 polls per second
+	for(size_t i = 0; i < gvDevPadRelease.size(); ++i) DevPushPadButton(gvDevPadRelease[i], false);
+	gvDevPadRelease.clear();
 
 	tWString sIn = gpBase->msBaseSavePath + _W("dev_bridge_in.txt");
 	if(cPlatform::FileExists(sIn) == false) return;

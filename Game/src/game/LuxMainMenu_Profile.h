@@ -76,6 +76,14 @@ private:
 	cWidgetTextBox *mpTextEnterName;
 
 	cWidgetButton* mpSelectButton;
+	cWidgetButton* mpNewProfileButton; // AMFP-2026
+	cWidgetButton* mpDeleteButton;
+public:
+	void UpdatePadGlyphs(); // AMFP-2026: cheap, called every frame by the main menu
+private:
+	int mlGlyphMode;
+	bool WindowUIArrow(iWidget* apWidget, const cGuiMessageData& aData);
+	kGuiCallbackDeclarationEnd(WindowUIArrow);
 	cWidgetButton* mpCreateButton;
 
 	std::vector<cLuxGameProfile*> mvProfiles;

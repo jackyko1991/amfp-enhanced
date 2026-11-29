@@ -381,6 +381,10 @@ void cLuxMainMenu::OnLeaveContainer(const tString& asNewContainer)
 
 void cLuxMainMenu::Update(float afTimeStep)
 {
+	// AMFP-2026: button glyphs follow the input the player is using right now.
+	if(mvWindows.size() > eLuxMainMenuWindow_Profiles && mvWindows[eLuxMainMenuWindow_Profiles])
+		static_cast<cLuxMainMenu_Profile*>(mvWindows[eLuxMainMenuWindow_Profiles])->UpdatePadGlyphs();
+
 	//Log("Update start!\n");
 	//Log("1\n");
 	if(mbRecreateGui)

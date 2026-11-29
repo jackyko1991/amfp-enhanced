@@ -18,6 +18,11 @@
  */
 
 #include "LuxMainMenu_Profile.h"
+#include "LuxProfilePad.h"
+#include "LuxInputHandler.h"
+
+static_assert(kLuxUIPrimary == eUIButton_Primary && kLuxUISecondary == eUIButton_Secondary &&
+              kLuxUIDelete == eUIButton_Delete && kLuxUIClear == eUIButton_Clear, "LuxProfilePad.h out of sync");
 
 #include "LuxMap.h"
 #include "LuxMapHandler.h"
@@ -33,6 +38,8 @@
 
 cLuxMainMenu_Profile::cLuxMainMenu_Profile(cGuiSet *apGuiSet, cGuiSkin *apGuiSkin) : iLuxMainMenuWindow(apGuiSet, apGuiSkin)
 {
+	mpSelectButton = mpNewProfileButton = mpDeleteButton = NULL; // AMFP-2026
+	mlGlyphMode = -1;
 	mlLastPickedProfile = -1;
 	msDefaultProfileName = kTranslate("MainMenu","New Player");
 
@@ -89,6 +96,7 @@ void cLuxMainMenu_Profile::OnSetActive(bool abX)
 	{
 		mpGuiSet->SetDefaultFocusNavWidget(mpListProfiles);
 		mpGuiSet->SetFocusedWidget(mpListProfiles);
+		UpdatePadGlyphs(); // AMFP-2026
 		
 		////////////////////////////////////////////////////////////
 		// If no profiles found, start the Create Profile window
@@ -119,6 +127,7 @@ void cLuxMainMenu_Profile::CreateMainGui()
 	mpWindow->SetCloseButtonDisablesWindow(false);
 	mpWindow->AddCallback(eGuiMessage_WindowClose,this, kGuiCallback(WindowCloses));
 	mpWindow->AddCallback(eGuiMessage_UIButtonPress,this,kGuiCallback(WindowUIPress));
+	mpWindow->AddCallback(eGuiMessage_UIArrowPress,this,kGuiCallback(WindowUIArrow)); // AMFP-2026
 	mpWindow->SetGlobalUIInputListener(true);
 
 
@@ -159,6 +168,7 @@ void cLuxMainMenu_Profile::CreateMainGui()
 	//Create
 	pButton = mpGuiSet->CreateWidgetButton(vPos,cVector2f(fButtonLength,30),kTranslate("MainMenu","Create"),mpWindow);
 	pButton->AddCallback(eGuiMessage_ButtonPressed,this, kGuiCallback(PressCreateProfile));
+	mpNewProfileButton = pButton;
 
 	vPos.x += fButtonLength + fButtonSepp;
 
@@ -167,6 +177,7 @@ void cLuxMainMenu_Profile::CreateMainGui()
 	//Delete
 	pButton = mpGuiSet->CreateWidgetButton(vPos,cVector2f(fButtonLength,30),kTranslate("MainMenu","Delete"),mpWindow);
 	pButton->AddCallback(eGuiMessage_ButtonPressed,this, kGuiCallback(PressDeleteProfile));
+	mpDeleteButton = pButton;
 	vPos.x += fButtonLength + fButtonSepp;
 
 	vButtons.push_back(pButton);
@@ -347,8 +358,58 @@ bool cLuxMainMenu_Profile::WindowCloses(iWidget* apWidget, const cGuiMessageData
 }
 kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_Profile, WindowCloses);
 
+void cLuxMainMenu_Profile::UpdatePadGlyphs()
+{
+	// AMFP-2026: A / Y / X glyphs on Select / Create / Delete when the pad is in use.
+	bool bPad = gpBase->mpInputHandler->IsGamepadMode();
+	if((int)bPad == mlGlyphMode) return; // only when the input mode changes
+	mlGlyphMode = (int)bPad;
+	cWidgetButton* vButtons[3] = { mpSelectButton, mpNewProfileButton, mpDeleteButton };
+	const char* vIcons[3] = { "gamepad_a.tga", "gamepad_y.tga", "gamepad_x.tga" };
+	for(int i = 0; i < 3; ++i)
+	{
+		if(vButtons[i] == NULL) continue;
+		if(bPad)
+		{
+			vButtons[i]->SetImage(mpGuiSet->GetGui()->CreateGfxTexture(vIcons[i], eGuiMaterial_Alpha, eTextureType_2D, cColor(1,1), false));
+			vButtons[i]->SetImageAtLeft(true);
+		}
+		else vButtons[i]->SetImage(NULL);
+	}
+}
+
+//-----------------------------------------------------------------------
+
+bool cLuxMainMenu_Profile::WindowUIArrow(iWidget* apWidget, const cGuiMessageData& aData)
+{
+	// AMFP-2026: up / down walk the profile list directly.
+	if(mpTextEnterName->IsVisible() || mpGuiSet->HasPopUp()) return false;
+	int lDir = (aData.mlVal & eUIArrow_Up) ? -1 : ((aData.mlVal & eUIArrow_Down) ? 1 : 0);
+	if(lDir == 0) return false;
+	int lNext = LuxListStep(mpListProfiles->GetSelectedItem(), mpListProfiles->GetItemNum(), lDir);
+	if(lNext >= 0) mpListProfiles->SetSelectedItem(lNext, true);
+	UpdatePadGlyphs();
+	return true;
+}
+kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_Profile, WindowUIArrow);
+
+//-----------------------------------------------------------------------
+
 bool cLuxMainMenu_Profile::WindowUIPress(iWidget* apWidget, const cGuiMessageData& aData)
 {
+	// AMFP-2026: A select, Y create, X delete, B back (LuxProfilePad.h).
+	if(mpTextEnterName->IsVisible() == false && mpGuiSet->HasPopUp() == false)
+	{
+		UpdatePadGlyphs();
+		switch(LuxProfilePadAction(aData.mlVal))
+		{
+		case eLuxProfilePad_Select: if(mpListProfiles->GetSelectedItem() >= 0) PressSelectProfile(mpSelectButton, aData); return true;
+		case eLuxProfilePad_Create: PressCreateProfile(mpNewProfileButton, aData); return true;
+		case eLuxProfilePad_Delete: if(mpListProfiles->GetSelectedItem() >= 0) PressDeleteProfile(mpDeleteButton, aData); return true;
+		default: break;
+		}
+	}
+
 	if(aData.mlVal == eUIButton_Secondary)
 	{
 		if(mpListProfiles->GetIsLocked()) return false;

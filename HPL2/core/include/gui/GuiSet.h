@@ -459,6 +459,7 @@ namespace hpl {
 		void DecContextMenuZ() { mfContextMenuZ-=5; }
 
 		float GetPopUpZ() { return mfLastPopUpZ; }
+		bool HasPopUp() { return mlstPopUps.empty() == false; } // AMFP-2026
 		void IncPopUpZ();
 
 		void AddToTabOrder(iWidget* apWidget);
