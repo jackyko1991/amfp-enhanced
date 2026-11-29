@@ -201,7 +201,8 @@ namespace hpl {
 	class cRendererNodeSortFunc
 	{
 	public:
-		bool operator()(iRenderableContainerNode* apNodeA, iRenderableContainerNode* apNodeB) const;
+		bool operator()(const iRenderableContainerNode* apNodeA,
+						const iRenderableContainerNode* apNodeB) const;
 	};
 
 

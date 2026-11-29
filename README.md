@@ -1,48 +1,71 @@
 AMFP-2026
-=========
+==
+## Before you play
 
-A modernised fork of *Amnesia: A Machine for Pigs* (GPL v3 source from Frictional Games).
-Goals: less motion sickness, on-screen control hints, optional objective guidance, quick
-access to hints and notes, native CJK text, and faster startup with skip.
+This port is still WIP. To play the game you will need to modify the files from
+the original game following these instructions:
 
-**This repo contains no game assets.** The exe runs on your own copy of the game, installed
-side by side as `aamfp_2026.exe`; the original exe is never overwritten.
+* Download and install [Autodesk FBX converter](https://www.autodesk.com/developer-network/platform-technologies/fbx-converter-archives). 
+  You may need to install Windows on some VM for that.
+* Convert all `.FBX` models in the game directory to Collada format (file
+  extension `.dae`).
+* From the top directory where the game assets are invoke the following command:
+  `find . -name "*.ent" -print0 | xargs -0 sed -i.bak 's/\.FBX/\.dae/'`.
 
-Building (Windows, 32-bit)
---------------------------
-Requirements: Visual Studio 2019 (MSVC v142) and Windows 10 SDK 10.0.19041.
+If you do something wrong you will not see manpigs and children in the beginning
+of the game.
 
-    tools\build_msvc.cmd
+## Readme
 
-Output: `Game\redist\aamfp.exe`. The FBX loader is compiled out (`HPL_NO_FBX`), and the
-bundled AngelScript 2.24.1 is rebuilt from source because the shipped lib targets VS2010.
-See `PLAN.md` for the full plan and roadmap.
+This is a port of Amnesia: A Machine For Pigs developed by The Chinese Room and
+published by Frictional Games to Linux/BSD systems. It's 100% binary blob free
+(thanks to buzer2020's port). Only few dependencies are bundled with this fork:
 
-Layout
-------
-- `tools/` – build scripts
-- `poc/rust-ffi/` – proof that a Rust (i686-pc-windows-msvc) staticlib links into the 32-bit exe
-- `PLAN.md` – plan, feature map and roadmap
+* OALWrapper. It's easier to bundle it because it's specific to Frictional
+  Games.
+* Newton Dynamics Engine. Finding the sources for this particular version was a
+  pain (again, thanks to buzer2020 here on GitHub).
+* AngelScript. There is `lang/angelscript` port in FreeBSD ports collection, but
+  that version is too new for this game.
+  
+## Building
 
----
+Just run
 
-Original upstream README
-------------------------
+~~~~
+mkdir build && cd build
+cmake ../Game/src
+make
+~~~~
 
-Amnesia: A Machine For Pigs Source Code
-=======================
+or, alternatively, if you want your game assets installed system-wide:
 
-Currently the engine uses fbx sdk 2012 which isn't avalable anymore which means the engine wont compile. If you want to give a shot anyway you can find the sdk here:
-https://www.autodesk.com/fbx
+~~~~
+mkdir build && cd build
+cmake -DSYSTEMWIDE_RESOURCES=ON -DSYSTEMWIDE_RESOURCES_LOCATION="/path/to/game/assets" ../amnesia/src
+make
+~~~~
 
+This will produce a single executable, `AmnesiaAMFP` which you need to run to play
+the game.
 
-Other than that, here is almost everything you need to build  Amnesia: A Machine For Pigs. Included are project files for Visual Studio 2010 and CMake for Linux & macOS.
+## Dependencies
 
-Contributing Code
------------------
-We encourage everyone to contribute code to this project, so just sign up for a github account, create a fork and hack away at the codebase.
+In addition to those ancient bundled dependencies, the game needs a few newer
+ones:
 
-License Information
--------------------
-All code is under the GPL Version 3 license. Read the LICENSE file for terms of use of the license.
+* OpenGL
+* SDL2
+* libtheora
+* libvorbis
+* libvorbisfile
+* DevIL
+* GLEW
 
+All this libraries can be found in FreeBSD ports.
+
+## Additional notes
+
+The original repository has a bunch of additional tools like level and model
+editors. Because these tools are not suitable for my Wayland environment and
+require X libraries, I do not build them. The sources are still here, however.
