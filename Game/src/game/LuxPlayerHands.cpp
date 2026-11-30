@@ -522,7 +522,15 @@ void cLuxPlayerHands::UpdatePlayerHandsPos(float afTimeStep)
 
 	cVector3f vRotation(pCam->GetPitch(), pCam->GetYaw(), pCam->GetRoll());
 	mlstCamRotations.push_back(vRotation);
-	if(mlstCamRotations.size() > mlMaxCamRotations) mlstCamRotations.pop_front();
+
+	// AMFP-2026: comfort, the arms trail turns by averaging the last camera rotations
+	// (HandsRotationSmoothNum, 13); fewer samples = less lag (LuxComfortArmSamples). The count can
+	// change at any frame (options), so trim with a loop: a smaller count drops the oldest samples
+	// at once, a larger one lets the list grow back one frame at a time. Original keeps the config count.
+	int lMaxCamRotations = mlMaxCamRotations;
+	float fArmLag = mpPlayer->GetComfort().mfArmLag;
+	if(fArmLag < 1.0f) lMaxCamRotations = LuxComfortArmSamples(mlMaxCamRotations, fArmLag);
+	while(!mlstCamRotations.empty() && (int)mlstCamRotations.size() > lMaxCamRotations) mlstCamRotations.pop_front();
 
 	////////////////////////////////////////
 	// Iterate all of the saved rotations and calculate a new
