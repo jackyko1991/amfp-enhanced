@@ -23,6 +23,7 @@
 //----------------------------------------------
 
 #include "LuxBase.h"
+#include "LuxAutoSave.h" // AMFP-2026
 
 //----------------------------------------------
 
@@ -68,6 +69,13 @@ public:
 	void  LoadGameFromFile(const tWString& asFile);
 
 	bool AutoSave();
+	/** AMFP-2026: a manual save (pause menu); never rotated away (LuxAutoSave.h). */
+	bool ManualSave();
+	void OnMapChangeStarted() { mAutoSaveTimer.OnMapChange(); }
+	int GetAutoSaveLevel() const { return mAutoSaveTimer.GetLevel(); }
+	void SetAutoSaveLevel(int alX) { mAutoSaveTimer.SetLevel(alX); }
+	void LoadUserConfig();
+	void SaveUserConfig();
 	bool AutoLoad(bool abResetProgressLogger);
 
 	bool SaveFileExists();
@@ -82,6 +90,7 @@ public:
 private:
 	tWString GetSaveName(const tWString &asPrefix);
 	void DeleteOldestSaveFiles(const tWString &asFolder, int alMax);
+	bool IsSafeToAutoSave();
 	tWString GetNewestSaveFile(const tWString &asFolder);
 
 	bool mbInitialized;
@@ -90,6 +99,7 @@ private:
 	cDate mLatestSaveDate;
 	int mlMaxAutoSaves;
 	int mlSaveNameCount;
+	cLuxAutoSaveTimer mAutoSaveTimer; // AMFP-2026
 
 	cLuxSaveHandlerThreadClass mSaveHandlerThreadClass;
 };

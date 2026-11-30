@@ -1,0 +1,22 @@
+# Saves: pause menu "Save game" writes a manual save; a map change brings an autosave.
+#   pixi run dev --skip-story --tour tools/dev/tours/saves.tour
+# Check after: Documents/Amnesia/AMFP2026_test/dev/save/ has Save_* and AutoSave_* files,
+# and hpl.log has "AMFP-2026: autosave (map change)".
+wait active=1 timeout=60
+pad a
+wait pad_mode=1
+pad start
+wait screen=MainMenu timeout=10
+pad down until ui_focus=Save_game
+shot pause_menu_save
+pad a
+sleep 1
+shot game_saved
+pad a
+sleep 0.5
+pad b
+wait screen=Default timeout=10
+script ChangeMap("02_mansion_02.map", "", "", "");
+wait map=maps/main/02_mansion_02.map active=1 timeout=60
+sleep 8
+shot after_map_change

@@ -627,6 +627,7 @@ void cLuxMapHandler::CheckMapChange(float afTimeStep)
 		///////////////////////////////////////
 		// Draw loading screen
 		unsigned long lLoadStartTime = cPlatform::GetApplicationTime();
+		gpBase->mpSaveHandler->OnMapChangeStarted(); // AMFP-2026: autosave after the change (LuxAutoSave.h)
 		gpBase->mpLoadScreenHandler->DrawGameScreen();
 
 		//////////////////////

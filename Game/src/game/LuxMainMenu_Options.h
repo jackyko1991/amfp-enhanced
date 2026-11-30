@@ -145,6 +145,7 @@ private:
 	//cWidgetCheckBox *mpChBShowDeathHints;
 	cWidgetCheckBox *mpChBShowCrosshair;
 	cWidgetComboBox *mpCBFocusIconStyle;
+	cWidgetComboBox *mpCBAutoSave; // AMFP-2026: LuxAutoSave.h
 	cLuxComfortValues mComfortEdit; // AMFP-2026: the Comfort tab's values (LuxComfort.h)
 	void RefreshComfortWidgets();
 	void AddComfortOptions(cWidgetTab* apTab);

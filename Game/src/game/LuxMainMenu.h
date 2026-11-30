@@ -201,6 +201,10 @@ private:
 
 	bool PressExitAndSave(iWidget* apWidget, const cGuiMessageData& aData);
 	kGuiCallbackDeclarationEnd(PressExitAndSave);
+	bool PressSaveGame(iWidget* apWidget, const cGuiMessageData& aData); // AMFP-2026: manual save
+	kGuiCallbackDeclarationEnd(PressSaveGame);
+	bool ClickedSaveGamePopup(iWidget* apWidget, const cGuiMessageData& aData);
+	kGuiCallbackDeclarationEnd(ClickedSaveGamePopup);
 
 	bool ClickedExitAndSavePopup(iWidget* apWidget, const cGuiMessageData& aData);
 	kGuiCallbackDeclarationEnd(ClickedExitAndSavePopup);

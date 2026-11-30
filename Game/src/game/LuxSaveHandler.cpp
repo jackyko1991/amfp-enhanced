@@ -28,6 +28,8 @@
 #include "LuxJournal.h"
 #include "LuxMusicHandler.h"
 #include "LuxMessageHandler.h"
+#include "LuxEnemy.h" // AMFP-2026: autosave waits while enemies hunt
+#include "LuxInputHandler.h"
 #include "LuxSavedGameTypes.h"
 #include "LuxEffectHandler.h"
 #include "LuxGlobalDataHandler.h"
@@ -183,6 +185,53 @@ void cLuxSaveHandler::OnStart()
 
 void cLuxSaveHandler::Update(float afTimeStep)
 {
+	// AMFP-2026: extra autosaves (map change, every N minutes), only at a safe moment.
+	if(gpBase->mpMapHandler->GetCurrentMap() == NULL || gpBase->mbPTestActivated) return;
+	cLuxPlayer *pPlayer = gpBase->mpPlayer;
+	bool bPlaying = pPlayer->IsActive() && pPlayer->IsDead() == false;
+	if(mAutoSaveTimer.Update(afTimeStep, bPlaying, IsSafeToAutoSave()))
+	{
+		Log("AMFP-2026: autosave (%s)\n", mAutoSaveTimer.IsMapChangePending() ? "map change" : "interval");
+		AutoSave();
+	}
+}
+
+//-----------------------------------------------------------------------
+
+bool cLuxSaveHandler::IsSafeToAutoSave()
+{
+	cLuxPlayer *pPlayer = gpBase->mpPlayer;
+	cLuxMap *pMap = gpBase->mpMapHandler->GetCurrentMap();
+	bool bStory = pPlayer->GetScriptMoveSpeedMul() <= 0.3f || gpBase->mpInputHandler->GetStorySkip()->IsSkipping();
+	bool bMenu = gpBase->mpInputHandler->GetState() != eLuxInputState_Game || gpBase->mpMessageHandler->IsPauseMessageActive();
+	bool bDanger = false;
+	cLuxEntityIterator it = pMap->GetEntityIterator();
+	while(it.HasNext() && bDanger == false)
+	{
+		iLuxEntity *pEntity = it.Next();
+		if(pEntity->GetEntityType() != eLuxEntityType_Enemy || pEntity->IsActive() == false) continue;
+		switch(static_cast<iLuxEnemy*>(pEntity)->GetCurrentEnemyState())
+		{
+		case eLuxEnemyState_Alert: case eLuxEnemyState_Search: case eLuxEnemyState_Hunt: case eLuxEnemyState_HuntPause:
+		case eLuxEnemyState_HuntWander: case eLuxEnemyState_Stalk: case eLuxEnemyState_Track: case eLuxEnemyState_AttackMeleeShort:
+		case eLuxEnemyState_AttackMeleeLong: case eLuxEnemyState_AttackRange: case eLuxEnemyState_BreakDoor:
+			bDanger = true; break;
+		default: break;
+		}
+	}
+	return LuxAutoSaveSafe(pPlayer->IsActive(), pPlayer->IsDead(), bStory, bDanger, bMenu);
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxSaveHandler::LoadUserConfig()
+{
+	mAutoSaveTimer.SetLevel(gpBase->mpUserConfig->GetInt("Game", "AutoSave", eLuxAutoSave_Every10));
+}
+
+void cLuxSaveHandler::SaveUserConfig()
+{
+	gpBase->mpUserConfig->SetInt("Game", "AutoSave", mAutoSaveTimer.GetLevel());
 }
 
 //-----------------------------------------------------------------------
@@ -254,13 +303,24 @@ void cLuxSaveHandler::LoadGameFromFile(const tWString& asFile)
 
 bool cLuxSaveHandler::AutoSave()
 {
-	DeleteOldestSaveFiles(gpBase->msProfileSavePath, mlMaxAutoSaves);
+	DeleteOldestSaveFiles(gpBase->msProfileSavePath, mlMaxAutoSaves); // AMFP-2026: autosaves only
 
-	SaveGameToFile(gpBase->msProfileSavePath+GetSaveName(_W("AutoSave") ));
+	SaveGameToFile(gpBase->msProfileSavePath+GetSaveName(kLuxAutoSavePrefix));
+	mAutoSaveTimer.OnSaved();
 
 	return true;
 }
 
+
+//-----------------------------------------------------------------------
+
+bool cLuxSaveHandler::ManualSave()
+{
+	// AMFP-2026: kept until the player deletes it; autosaves rotate only among themselves.
+	SaveGameToFile(gpBase->msProfileSavePath+GetSaveName(kLuxManualSavePrefix));
+	mAutoSaveTimer.OnSaved();
+	return true;
+}
 
 //-----------------------------------------------------------------------
 
@@ -467,8 +527,11 @@ tWString cLuxSaveHandler::GetProperSaveName(const tWString &asFile)
 	vSaveNameStrings[0][0] = cString::ToUpperCaseW(vSaveNameStrings[0])[0];
 	vSaveNameStrings[1][0] = cString::ToUpperCaseW(vSaveNameStrings[1])[0];
 
-	// Store prefix
-	sProperName = vSaveNameStrings[0];
+	// Store prefix (AMFP-2026: translated, autosave or manual save)
+	int lKind = LuxSaveKind(asFile);
+	if(lKind == eLuxSaveKind_Auto) sProperName = kTranslate("AMFP2026", "SaveKindAuto");
+	else if(lKind == eLuxSaveKind_Manual) sProperName = kTranslate("AMFP2026", "SaveKindManual");
+	else sProperName = vSaveNameStrings[0];
 	sProperName += _W(" ");
 
 	// Store map name
@@ -527,6 +590,9 @@ void cLuxSaveHandler::DeleteOldestSaveFiles(const tWString &asFolder, int alMax)
 	// Get save files
 	tWStringList lstFiles;
 	cPlatform::FindFilesInDir(lstFiles, asFolder, _W("*.sav"));
+	// AMFP-2026: only autosaves rotate; manual saves ("Save_...") stay (LuxAutoSave.h)
+	for(tWStringListIt it = lstFiles.begin(); it != lstFiles.end(); )
+		if(LuxSaveKind(*it) != eLuxSaveKind_Auto) it = lstFiles.erase(it); else ++it;
 
 	//////////////////////////
 	// If more than max, delete the oldest. Continue until delete failed or size is below max.

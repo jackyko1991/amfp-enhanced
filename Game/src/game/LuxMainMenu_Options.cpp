@@ -19,6 +19,7 @@
 
 #include "LuxMainMenu_Options.h"
 #include "LuxPresets.h"
+#include "LuxSaveHandler.h" // AMFP-2026: autosave option
 #include "LuxVideoModeList.h"
 
 #include "LuxMap.h"
@@ -420,6 +421,15 @@ void cLuxMainMenu_Options::Add2026Options(cWidgetTab* apTab)
 	mpCBGuidance->AddItem(kTranslate("AMFP2026", "GuidanceLight"));
 	mpCBGuidance->AddItem(kTranslate("AMFP2026", "GuidanceNormal"));
 	mpCBGuidance->AddItem(kTranslate("AMFP2026", "GuidanceFull"));
+	// Autosave, on the guidance row (LuxAutoSave.h)
+	cWidgetLabel* pSaveLabel = mpGuiSet->CreateWidgetLabel(vPos + cVector3f(pLabel->GetSize().x + 5 + 160, 0, 0), -1, kTranslate("AMFP2026","AutoSave"), apTab);
+	mpCBAutoSave = mpGuiSet->CreateWidgetComboBox(pSaveLabel->GetLocalPosition() + cVector3f(pSaveLabel->GetSize().x + 5,-2,0), cVector2f(140,25), _W(""), apTab);
+	SetUpInput(pSaveLabel, mpCBAutoSave, false, kTranslate("AMFP2026", "AutoSaveTip"));
+	mpCBAutoSave->AddItem(kTranslate("AMFP2026", "AutoSaveOff"));
+	mpCBAutoSave->AddItem(kTranslate("AMFP2026", "AutoSaveMapChange"));
+	mpCBAutoSave->AddItem(kTranslate("AMFP2026", "AutoSave5"));
+	mpCBAutoSave->AddItem(kTranslate("AMFP2026", "AutoSave10"));
+	mpCBAutoSave->AddItem(kTranslate("AMFP2026", "AutoSave15"));
 	vPos.y += mpCBGuidance->GetSize().y + fRow;
 
 	cWidgetCheckBox** vBoxes[] = { &mpChBShowControlsHud, &mpChBJournalToast,
@@ -437,7 +447,11 @@ void cLuxMainMenu_Options::Add2026Options(cWidgetTab* apTab)
 	// Navigation, top to bottom
 	mpCBPreset->SetFocusNavigation(eUIArrow_Right, mpCBHudTextSize);
 	mpCBHudTextSize->SetFocusNavigation(eUIArrow_Left, mpCBPreset);
-	mpCBHudTextSize->SetFocusNavigation(eUIArrow_Down, mpCBGuidance);
+	mpCBHudTextSize->SetFocusNavigation(eUIArrow_Down, mpCBAutoSave);
+	mpCBGuidance->SetFocusNavigation(eUIArrow_Right, mpCBAutoSave);
+	mpCBAutoSave->SetFocusNavigation(eUIArrow_Left, mpCBGuidance);
+	mpCBAutoSave->SetFocusNavigation(eUIArrow_Up, mpCBHudTextSize);
+	mpCBAutoSave->SetFocusNavigation(eUIArrow_Down, mpChBShowControlsHud);
 	iWidget* vOrder[] = { mpCBPreset, mpCBGuidance, mpChBShowControlsHud, mpChBJournalToast,
 						  mpChBFixMouseScale,
 						  mpChBReadableLoadingText, mpChBFixGuiAspect, mpChBSmoothShadows, mpChBHDShadows };
@@ -463,6 +477,7 @@ cLuxPresetValues cLuxMainMenu_Options::GetCurrentPresetValues()
 	v.mbSmoothMouse = mpChBSmoothMouse->IsChecked();
 	v.mbJournalToast = mpChBJournalToast->IsChecked();
 	v.mlGuidance = mpCBGuidance->GetSelectedItem();
+	v.mlAutoSave = mpCBAutoSave->GetSelectedItem();
 	v.mlHudTextSize = mpCBHudTextSize->GetSelectedItem();
 	v.mbPadLookAccel = mpChBPadLookAccel ? mpChBPadLookAccel->IsChecked() : true;
 	v.mlComfort = LuxComfortDetect(mComfortEdit);
@@ -488,6 +503,7 @@ void cLuxMainMenu_Options::ApplyPreset(int alPreset)
 	mpChBSmoothMouse->SetChecked(v.mbSmoothMouse, true);
 	mpChBJournalToast->SetChecked(v.mbJournalToast, true);
 	mpCBGuidance->SetSelectedItem(v.mlGuidance, false, true);
+	mpCBAutoSave->SetSelectedItem(v.mlAutoSave, false, true);
 	mpCBHudTextSize->SetSelectedItem(v.mlHudTextSize, false, true);
 	if(mpChBPadLookAccel) mpChBPadLookAccel->SetChecked(v.mbPadLookAccel, true);
 	mComfortEdit = LuxComfortProfile(v.mlComfort);
@@ -1405,6 +1421,7 @@ void cLuxMainMenu_Options::SetInputValues(cResourceVarsObject& aObj)
 		mpChBShowControlsHud->SetChecked(aObj.GetVarBool("ShowControlsHud"), false);
 		mpChBJournalToast->SetChecked(aObj.GetVarBool("JournalToast"), false);
 		mpCBGuidance->SetSelectedItem(aObj.GetVarInt("Guidance"), false, false);
+		mpCBAutoSave->SetSelectedItem(aObj.GetVarInt("AutoSave"), false, false);
 		mpCBHudTextSize->SetSelectedItem(aObj.GetVarInt("HudTextSize"), false, false);
 		mpChBFixGuiAspect->SetChecked(aObj.GetVarBool("FixGuiAspect"), false);
 		mpChBFixMouseScale->SetChecked(aObj.GetVarBool("FixMouseScale"), false);
@@ -1754,6 +1771,7 @@ void cLuxMainMenu_Options::ApplyChanges()
 		gpBase->mpPlayer->SetShowControlsHud(mpChBShowControlsHud->IsChecked());
 		gpBase->mpPlayer->SetShowJournalToast(mpChBJournalToast->IsChecked());
 		gpBase->mpPlayer->SetGuidance(mpCBGuidance->GetSelectedItem());
+		gpBase->mpSaveHandler->SetAutoSaveLevel(mpCBAutoSave->GetSelectedItem());
 		gpBase->mpPlayer->SetHudTextSize(mpCBHudTextSize->GetSelectedItem());
 		cLuxConfigHandler *pCfg = gpBase->mpConfigHandler;
 		pCfg->mbFixGuiAspect = mpChBFixGuiAspect->IsChecked();
@@ -2078,6 +2096,7 @@ void cLuxMainMenu_Options::DumpInitialValues(cResourceVarsObject &aObj)
 		aObj.AddVarBool("ShowControlsHud", gpBase->mpPlayer->GetShowControlsHud());
 		aObj.AddVarBool("JournalToast", gpBase->mpPlayer->GetShowJournalToast());
 		aObj.AddVarInt("Guidance", gpBase->mpPlayer->GetGuidance());
+		aObj.AddVarInt("AutoSave", gpBase->mpSaveHandler->GetAutoSaveLevel());
 		aObj.AddVarInt("HudTextSize", gpBase->mpPlayer->GetHudTextSize());
 		aObj.AddVarBool("FixGuiAspect", gpBase->mpConfigHandler->mbFixGuiAspect);
 		aObj.AddVarBool("FixMouseScale", gpBase->mpConfigHandler->mbFixMouseScale);
@@ -2187,6 +2206,7 @@ void cLuxMainMenu_Options::DumpCurrentValues(cResourceVarsObject &aObj)
 		aObj.AddVarBool("ShowControlsHud",	mpChBShowControlsHud->IsChecked());
 		aObj.AddVarBool("JournalToast",	mpChBJournalToast->IsChecked());
 		aObj.AddVarInt("Guidance",	mpCBGuidance->GetSelectedItem());
+		aObj.AddVarInt("AutoSave",	mpCBAutoSave->GetSelectedItem());
 		aObj.AddVarInt("HudTextSize",	mpCBHudTextSize->GetSelectedItem());
 		aObj.AddVarBool("FixGuiAspect",	mpChBFixGuiAspect->IsChecked());
 		aObj.AddVarBool("FixMouseScale",	mpChBFixMouseScale->IsChecked());

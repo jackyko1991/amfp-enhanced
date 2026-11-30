@@ -944,6 +944,7 @@ void cLuxMainMenu::CreateTopMenuGui()
 	vLabels.push_back(kTranslate("MainMenu","Exit"));
 	vLabels.push_back(kTranslate("MainMenu","ExitToMainMenu"));
 	vLabels.push_back(kTranslate("MainMenu","ExitAndSave"));
+	vLabels.push_back(kTranslate("AMFP2026","SaveGame"));
 
 
 	float fMaxLabelLength = 0;
@@ -1057,6 +1058,14 @@ void cLuxMainMenu::CreateTopMenuGui()
 	}
 	else
 	{
+		// AMFP-2026: manual save, kept apart from the rotating autosaves (LuxAutoSave.h)
+		if(gpBase->mbPTestActivated==false && gpBase->mpPlayer->IsDead()==false)
+		{
+			pLabel = mpGuiSet->CreateWidgetLabel(vPos,0,kTranslate("AMFP2026","SaveGame"));
+			pLabel->AddCallback(eGuiMessage_MouseDown,this, kGuiCallback(PressSaveGame));
+			SetupTopMenuLabel(pLabel);
+			vPos.y += fRowAdd;
+		}
 		pLabel = mpGuiSet->CreateWidgetLabel(vPos,0,kTranslate("MainMenu","ExitToMainMenu"));
 		pLabel->AddCallback(eGuiMessage_MouseDown,this, kGuiCallback(PressExitToMainMenu));
 
@@ -1538,6 +1547,30 @@ bool cLuxMainMenu::ClickedExitToMainMenuPopup(iWidget* apWidget, const cGuiMessa
 	return true;
 }
 kGuiCallbackDeclaredFuncEnd(cLuxMainMenu, ClickedExitToMainMenuPopup);
+
+//-----------------------------------------------------------------------
+
+bool cLuxMainMenu::PressSaveGame(iWidget* apWidget, const cGuiMessageData& aData)
+{
+	if(mbTopMenuVisible==false)
+		return true;
+
+	gpBase->mpSaveHandler->ManualSave();
+	SetTopMenuVisible(false);
+	mpGuiSet->SetDrawFocus(gpBase->mpInputHandler->IsGamepadPresent());
+	cGuiPopUpMessageBox *pPopUp = mpGuiSet->CreatePopUpMessageBox(_W(""), kTranslate("AMFP2026", "GameSaved"),
+		kTranslate("Global", "OK"), _W(""), this, kGuiCallback(ClickedSaveGamePopup));
+	pPopUp->GetGuiSet()->SetDrawFocus(mpGuiSet->GetDrawFocus());
+	return true;
+}
+kGuiCallbackDeclaredFuncEnd(cLuxMainMenu, PressSaveGame);
+
+bool cLuxMainMenu::ClickedSaveGamePopup(iWidget* apWidget, const cGuiMessageData& aData)
+{
+	SetTopMenuVisible(true);
+	return true;
+}
+kGuiCallbackDeclaredFuncEnd(cLuxMainMenu, ClickedSaveGamePopup);
 
 //-----------------------------------------------------------------------
 

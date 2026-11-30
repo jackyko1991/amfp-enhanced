@@ -53,6 +53,9 @@ int main()
 	// Guidance: Off under Original; Normal under Modern (nudge, colour only when stuck).
 	Expect("original no guidance", o.mlGuidance == eLuxGuidance_Off);
 	Expect("modern guidance normal", m.mlGuidance == eLuxGuidance_Normal);
+	Expect("autosave: off under original, every 10 min under modern", o.mlAutoSave == eLuxAutoSave_Off && m.mlAutoSave == eLuxAutoSave_Every10);
+	c = m; c.mlAutoSave = eLuxAutoSave_Every5;
+	Expect("autosave change makes custom", LuxDetectPreset(c) == eLuxPreset_Custom);
 	c = m; c.mlGuidance = eLuxGuidance_Full;
 	Expect("guidance change makes custom", LuxDetectPreset(c) == eLuxPreset_Custom);
 
