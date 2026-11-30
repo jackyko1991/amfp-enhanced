@@ -1,0 +1,18 @@
+# Map change timing: hops through several maps; hpl.log gets one "AMFP-2026: map change" line each.
+#   pixi run dev --skip-story --set MapLoad.FastPhysicsLoad=false --set MapLoad.FastStaticLoad=false --set MapLoad.FastEntityLoad=false --tour tools/dev/tours/loading.tour
+wait active=1 timeout=60
+script ChangeMap("02_mansion_02.map", "", "", "");
+wait map=maps/main/02_mansion_02.map active=1 timeout=90
+sleep 2
+script ChangeMap("03_cellar.map", "", "", "");
+wait map=maps/main/03_cellar.map active=1 timeout=90
+sleep 2
+script ChangeMap("06_factory.map", "", "", "");
+wait map=maps/main/06_factory.map active=1 timeout=90
+sleep 2
+script ChangeMap("09_bilge.map", "", "", "");
+wait map=maps/main/09_bilge.map active=1 timeout=90
+sleep 2
+script ChangeMap("02_mansion_02.map", "", "", "");
+wait map=maps/main/02_mansion_02.map active=1 timeout=90
+sleep 2

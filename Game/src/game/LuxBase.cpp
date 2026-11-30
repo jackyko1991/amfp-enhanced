@@ -1154,6 +1154,14 @@ bool cLuxBase::InitEngine()
 
 	//Other vars
 	cResources::SetForceCacheLoadingAndSkipSaving(mpConfigHandler->mbForceCacheLoadingAndSkipSaving);
+	// AMFP-2026: the shipped .map_cache files are an older format this engine rejects, so every map
+	// rebuilt its static geometry and physics on every load (2-9 s). Build our own caches once, in
+	// the save folder (never in the game folder), and reuse them.
+	{
+		tWString sCacheDir = msBaseSavePath + _W("amfp_map_cache/");
+		if(cPlatform::FolderExists(sCacheDir) == false) cPlatform::CreateFolder(sCacheDir);
+		if(cPlatform::FolderExists(sCacheDir)) cResources::SetMapCacheFolder(sCacheDir);
+	}
 	cResources::SetCreateAndLoadCompressedMaps(false);
 	//cResources::SetCreateAndLoadCompressedMaps(mbPTestActivated || mpConfigHandler->mbCreateAndLoadCompressedMaps);
     

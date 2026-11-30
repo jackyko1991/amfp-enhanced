@@ -434,19 +434,28 @@ namespace hpl {
 
 	//-----------------------------------------------------------------------
 
+	// AMFP-2026: where the cache of a map lives (our own folder when set, else next to the map).
+	static tWString MapCacheFile(const tWString& asMapFile, const tWString& asExt)
+	{
+		const tWString& sFolder = cResources::GetMapCacheFolder();
+		if(sFolder.empty()) return cString::SetFileExtW(asMapFile, asExt);
+		return sFolder + cString::SetFileExtW(cString::GetFileNameW(asMapFile), asExt);
+	}
+
 	void cWorldLoaderHplMap::LoadCacheFile(const tWString& asFile)
 	{
 #if (defined(__PPC__) || defined(__ppc__))
 		return;
 #endif
-		tWString sCacheFile = cString::SetFileExtW(asFile, msCacheFileExt);
+		tWString sCacheFile = MapCacheFile(asFile, msCacheFileExt);
 
 		////////////////////////////////////////
 		// Check if there is a cache file
 		cDate currentDate = cPlatform::FileModifiedDate(asFile);
 		cDate cacheDate = cPlatform::FileModifiedDate(sCacheFile);
 
-		if(cResources::GetForceCacheLoadingAndSkipSaving()==false)
+		// AMFP-2026: our own caches are always date-checked (a changed map rebuilds its cache)
+		if(cResources::GetForceCacheLoadingAndSkipSaving()==false || cResources::GetMapCacheFolder().empty()==false)
 		{
 			if(cacheDate < currentDate || cPlatform::FileExists(sCacheFile)==false)
 			{
@@ -700,12 +709,13 @@ namespace hpl {
 		return;
 #endif
 		if(mbLoadedCache) return; //No need to save if cache was loaded!
-		if(cResources::GetForceCacheLoadingAndSkipSaving()) return;
+		// AMFP-2026: with our own cache folder, save there even when the game folder is read-only to us
+		if(cResources::GetForceCacheLoadingAndSkipSaving() && cResources::GetMapCacheFolder().empty()) return;
 
 		Log("Saving cache file for '%s'\n", cString::To8Char(asFile).c_str());
 
         size_t iNewtonTotal = 0;
-		tWString sCacheFile = cString::SetFileExtW(asFile, msCacheFileExt);
+		tWString sCacheFile = MapCacheFile(asFile, msCacheFileExt);
 		cBinaryBuffer binBuff(sCacheFile);
 
 		////////////////////////////////////////

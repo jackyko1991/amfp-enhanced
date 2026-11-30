@@ -231,6 +231,10 @@ namespace hpl {
 
 		static void SetForceCacheLoadingAndSkipSaving(bool abX){ mbForceCacheLoadingAndSkipSaving = abX;}
 		static bool GetForceCacheLoadingAndSkipSaving(){ return mbForceCacheLoadingAndSkipSaving ;}
+		/** AMFP-2026: folder for map caches (.map_cache) built by this engine; empty = next to the map
+		 *  (the shipped caches there are an older format this engine rejects). Saved and date-checked. */
+		static void SetMapCacheFolder(const tWString& asX){ msMapCacheFolder = asX;}
+		static const tWString& GetMapCacheFolder(){ return msMapCacheFolder;}
 
 		static void SetCreateAndLoadCompressedMaps(bool abX){ mbCreateAndLoadCompressedMaps = abX;}
 		static bool GetCreateAndLoadCompressedMaps(){ return mbCreateAndLoadCompressedMaps ;}
@@ -276,6 +280,7 @@ namespace hpl {
 		tWString mwsEmptyString;
 
 		static bool mbForceCacheLoadingAndSkipSaving;
+		static tWString msMapCacheFolder;
 		static bool mbCreateAndLoadCompressedMaps;
 	};
 

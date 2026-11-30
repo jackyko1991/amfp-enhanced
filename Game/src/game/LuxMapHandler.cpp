@@ -630,9 +630,11 @@ void cLuxMapHandler::CheckMapChange(float afTimeStep)
 		gpBase->mpSaveHandler->OnMapChangeStarted(); // AMFP-2026: autosave after the change (LuxAutoSave.h)
 		gpBase->mpLoadScreenHandler->DrawGameScreen();
 
+		unsigned long lT0 = cPlatform::GetApplicationTime(); // AMFP-2026: load timing log
 		//////////////////////
 		// Save old map
 		mpSavedGame->SaveMap(mpCurrentMap);
+		unsigned long lT1 = cPlatform::GetApplicationTime();
 
 		//////////////////////
 		// Fadeout sounds and disable stop (meaning they will fade even when sound entities are destroyed)
@@ -642,6 +644,7 @@ void cLuxMapHandler::CheckMapChange(float afTimeStep)
 		// Load new map
 		cLuxMap *pLastMap = mpCurrentMap;
 		cLuxMap *pMap = LoadMap(mMapChangeData.msMapFile,true);
+		unsigned long lT2 = cPlatform::GetApplicationTime();
 		if(pMap == NULL)
 		{
 			Error("Could not load map '%s'!\n", mMapChangeData.msMapFile.c_str());
@@ -677,7 +680,9 @@ void cLuxMapHandler::CheckMapChange(float afTimeStep)
 		bool bFirstTime = mpSavedGame->MapExists(sNewMapName)==false;
 
 		SetCurrentMap(pMap, false, bFirstTime, mMapChangeData.msStartPos);
+		unsigned long lT3 = cPlatform::GetApplicationTime();
 		DestroyMap(pLastMap, false);
+		unsigned long lT4 = cPlatform::GetApplicationTime();
 
 		//////////////////////
 		// Load new map data
@@ -694,6 +699,9 @@ void cLuxMapHandler::CheckMapChange(float afTimeStep)
 		//////////////////////////////////
 		//Check if any more load time needed
 		fTimeTaken = (float)(cPlatform::GetApplicationTime() - lLoadStartTime)/1000.0f;
+		unsigned long lT5 = cPlatform::GetApplicationTime();
+		Log("AMFP-2026: map change to %s: %lu ms (screen %lu, save old %lu, load %lu, set current %lu, destroy old %lu, saved data + scripts %lu)\n",
+			sNewMapName.c_str(), lT5 - lLoadStartTime, lT0 - lLoadStartTime, lT1 - lT0, lT2 - lT1, lT3 - lT2, lT4 - lT3, lT5 - lT4);
 
 		ProgLog(eLuxProgressLogLevel_High, "Entering map "+ mpCurrentMap->GetName());
 	}
