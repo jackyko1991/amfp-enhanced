@@ -25,6 +25,7 @@
 #include "LuxHelpFuncs.h"
 #include "LuxMessageHandler.h"
 #include "LuxCommentaryIcon.h"
+#include "LuxComfortFx.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -549,6 +550,10 @@ cLuxEffect_RadialBlur::cLuxEffect_RadialBlur()
 	mfSizeGoal =0;
 	mfBlurStartDist =0;
 
+	mfOutSize = 0;
+	mfOutStartDist = 0;
+	mfOutBlurMul = -1; // nothing sent yet
+
 	SetActive(true);
 
 	mfValueAtInfectionLevelOne = gpBase->mpGameCfg->GetFloat("Infection_ExtraEffects","RadialBlurLevelOne",0);
@@ -568,11 +573,54 @@ void cLuxEffect_RadialBlur::SetBlurStartDist(float afDist)
 {
 	mfBlurStartDist = afDist;
 
-	cPostEffectParams_RadialBlur radialBlurParams;
-	radialBlurParams.mfSize = mfSize;
-	radialBlurParams.mfBlurStartDist = mfBlurStartDist;
-	gpBase->mpMapHandler->GetPostEffect_RadialBlur()->SetParams(&radialBlurParams);
+	SendParams(mfSize);
+}
 
+//-----------------------------------------------------------------------
+
+// AMFP-2026 comfort (PLAN.md row 1c): the effect keeps its vanilla size and start distance; the blur
+// setting is applied only on the way to the post effect: size x mfBlur, start distance raised so the
+// centre stays sharp. At mfBlur 1 (Original) the params are exactly the vanilla ones.
+void cLuxEffect_RadialBlur::SendParams(float afSize)
+{
+	float fMul = gpBase->mpPlayer ? gpBase->mpPlayer->GetComfort().mfBlur : 1.0f;
+
+	mfOutSize = afSize;
+	mfOutStartDist = mfBlurStartDist;
+	mfOutBlurMul = fMul;
+
+	cPostEffectParams_RadialBlur radialBlurParams;
+	radialBlurParams.mfSize = afSize;
+	radialBlurParams.mfBlurStartDist = mfBlurStartDist;
+	if(fMul < 1)
+	{
+		radialBlurParams.mfSize = LuxComfortAmount(afSize, fMul);
+		radialBlurParams.mfBlurStartDist = LuxComfortBlurStart(mfBlurStartDist, fMul);
+	}
+	gpBase->mpMapHandler->GetPostEffect_RadialBlur()->SetParams(&radialBlurParams);
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxEffect_RadialBlur::UpdateComfort()
+{
+	if(gpBase->mpPlayer == NULL || mfOutBlurMul < 0) return;
+	float fMul = gpBase->mpPlayer->GetComfort().mfBlur;
+
+	// Option changed while a blur is held: apply at once (only on a change, so Original never re-sends).
+	if(fMul != mfOutBlurMul)
+	{
+		float fStart = mfBlurStartDist;
+		mfBlurStartDist = mfOutStartDist;
+		SendParams(mfOutSize);
+		mfBlurStartDist = fStart;
+	}
+
+	if(fMul < 1 && gpBase->mpMapHandler->GetPostEffect_RadialBlur()->IsActive())
+	{
+		gpBase->mpPlayer->ReportComfortRemoved(
+			LuxComfortRemoved(mfOutSize, LuxComfortAmount(mfOutSize, fMul), kLuxComfortBlurFullScale));
+	}
 }
 
 //-----------------------------------------------------------------------
@@ -660,10 +708,7 @@ void cLuxEffect_RadialBlur::Update(float afTimeStep)
 		gpBase->mpMapHandler->GetPostEffect_RadialBlur()->SetActive(true);
 	}
 
-	cPostEffectParams_RadialBlur radialBlurParams;
-	radialBlurParams.mfSize = finalSize;
-	radialBlurParams.mfBlurStartDist = mfBlurStartDist;
-	gpBase->mpMapHandler->GetPostEffect_RadialBlur()->SetParams(&radialBlurParams);
+	SendParams(finalSize); // AMFP-2026 comfort applied on output
 
 	if(finalSize <=0)
 	{
@@ -678,6 +723,10 @@ void cLuxEffect_RadialBlur::Reset()
 	mfSize =0;
 	mfSizeGoal =0;
 	mfBlurStartDist =0;
+
+	mfOutSize = 0;
+	mfOutStartDist = 0;
+	mfOutBlurMul = -1;
 
 	gpBase->mpMapHandler->GetPostEffect_RadialBlur()->Reset();
 	gpBase->mpMapHandler->GetPostEffect_RadialBlur()->SetActive(false);
@@ -992,6 +1041,7 @@ void cLuxEffect_ColorGrading::Reset()
 
 cLuxEffect_ShakeScreen::cLuxEffect_ShakeScreen()
 {
+	mvComfortSmoothAdd = cVector3f(0);
 }
 
 cLuxEffect_ShakeScreen::~cLuxEffect_ShakeScreen()
@@ -1058,6 +1108,7 @@ void cLuxEffect_ShakeScreen::Update(float afTimeStep)
 			{
 				SetActive(false);
 				gpBase->mpPlayer->SetHeadPosAdd(eLuxHeadPosAdd_ScreenShake,0);
+				mvComfortSmoothAdd = cVector3f(0);
 				return;
 			}
 		}
@@ -1067,10 +1118,32 @@ void cLuxEffect_ShakeScreen::Update(float afTimeStep)
 		}
 	}
 
+	// AMFP-2026 comfort (PLAN.md row 1a): the shakes keep their vanilla amounts; the amount reaching
+	// the camera is x mfShake and the per-frame random jitter is low-passed into a slower wobble.
+	// At mfShake 1 (Original) this is exactly the stock code: same random draws, raw offset.
+	float fShakeMul = gpBase->mpPlayer->GetComfort().mfShake;
+	float fApplied = fLargest;
+	if(fShakeMul < 1) fApplied = LuxComfortAmount(fLargest, fShakeMul);
+
 	cVector3f vAdd(0);
-	vAdd.x = cMath::RandRectf(-fLargest,fLargest);
-	vAdd.y = cMath::RandRectf(-fLargest,fLargest);
-	vAdd.z = cMath::RandRectf(-fLargest,fLargest);
+	vAdd.x = cMath::RandRectf(-fApplied,fApplied);
+	vAdd.y = cMath::RandRectf(-fApplied,fApplied);
+	vAdd.z = cMath::RandRectf(-fApplied,fApplied);
+
+	if(fShakeMul < 1)
+	{
+		float fBlend = LuxComfortShakeBlend(fShakeMul, afTimeStep);
+		mvComfortSmoothAdd.x = LuxComfortLowPass(mvComfortSmoothAdd.x, vAdd.x, fBlend);
+		mvComfortSmoothAdd.y = LuxComfortLowPass(mvComfortSmoothAdd.y, vAdd.y, fBlend);
+		mvComfortSmoothAdd.z = LuxComfortLowPass(mvComfortSmoothAdd.z, vAdd.z, fBlend);
+		vAdd = mvComfortSmoothAdd;
+
+		gpBase->mpPlayer->ReportComfortRemoved(LuxComfortRemoved(fLargest, fApplied, kLuxComfortShakeFullScale));
+	}
+	else
+	{
+		mvComfortSmoothAdd = vAdd; // so turning comfort on mid-shake starts from the current offset
+	}
 
 	gpBase->mpPlayer->SetHeadPosAdd(eLuxHeadPosAdd_ScreenShake, vAdd);
 }
@@ -1080,6 +1153,7 @@ void cLuxEffect_ShakeScreen::Update(float afTimeStep)
 void cLuxEffect_ShakeScreen::Reset()
 {
 	mlstShakes.clear();
+	mvComfortSmoothAdd = cVector3f(0);
 }
 
 
@@ -1148,6 +1222,17 @@ void cLuxEffect_ImageTrail::Update(float afTimeStep)
 	
 	cPostEffectParams_ImageTrail imageTrailParams;
 	imageTrailParams.mfAmount = finalAmount;
+
+	// AMFP-2026 comfort (PLAN.md row 1b): the trail keeps its vanilla amount (incl. the infection
+	// floor); the smear handed to the post effect is x mfBlur. At mfBlur 1 (Original) untouched.
+	float fBlurMul = gpBase->mpPlayer->GetComfort().mfBlur;
+	if(fBlurMul < 1)
+	{
+		imageTrailParams.mfAmount = LuxComfortAmount(finalAmount, fBlurMul);
+		if(gpBase->mpMapHandler->GetPostEffect_ImageTrail()->IsActive())
+			gpBase->mpPlayer->ReportComfortRemoved(
+				LuxComfortRemoved(finalAmount, imageTrailParams.mfAmount, kLuxComfortTrailFullScale));
+	}
 	gpBase->mpMapHandler->GetPostEffect_ImageTrail()->SetParams(&imageTrailParams);
 	
 	if(finalAmount <=0)
@@ -2043,6 +2128,9 @@ void cLuxEffectHandler::Update(float afTimeStep)
 		iLuxEffect *pEffect = mvEffects[i];
 		if(pEffect->IsActive()) pEffect->Update(afTimeStep);
 	}
+
+	// AMFP-2026 comfort: the radial blur stops updating once a fade is done, so refresh it here.
+	mpRadialBlur->UpdateComfort();
 }
 
 //-----------------------------------------------------------------------

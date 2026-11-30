@@ -181,11 +181,23 @@ public:
 	void OnDraw(float afFrameTime){}
 	void Reset();
 
+	/** AMFP-2026 comfort: called every frame by the handler, even while this effect is inactive
+	 *  (it stops updating once a fade is done): re-sends the params if the blur setting changed and
+	 *  reports the removed share for the edge cue. */
+	void UpdateComfort();
+
 private:
+	void SendParams(float afSize); // vanilla size + mfBlurStartDist, comfort applied on output
+
 	float mfSize;
 	float mfSizeGoal;
 	float mfFadeSpeed;
 	float mfBlurStartDist;
+
+	// Last values sent to the post effect (vanilla, before comfort) and the blur setting used.
+	float mfOutSize;
+	float mfOutStartDist;
+	float mfOutBlurMul;
 
 	float mfStartDistAtInfectionLevelOne;
 	float mfStartDistAtInfectionLevelTwo;
@@ -302,6 +314,7 @@ public:
 private:
 
 	std::list<cLuxEffect_ShakeScreen_Shake> mlstShakes;
+	cVector3f mvComfortSmoothAdd; // AMFP-2026 comfort: low-passed jitter (follows the raw one at shake 1)
 };
 
 //----------------------------------------------
