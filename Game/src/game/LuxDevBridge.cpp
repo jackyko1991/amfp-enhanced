@@ -209,8 +209,33 @@ static std::string DevBodyState(iPhysicsBody* apBody)
 	return os.str();
 }
 
+// Camera traces for the comfort tour (tools/dev/comfort_check.py): each logic step, the
+// player camera's yaw, pitch, roll (degrees), vertical FOV (degrees), aspect, position.
+struct cDevCamTrace { int mlStepsLeft; int mlStep; std::ofstream* mpOut; };
+static std::vector<cDevCamTrace> gvDevCamTraces;
+
+static void DevCamTraceStep()
+{
+	cCamera *pCam = gpBase->mpPlayer ? gpBase->mpPlayer->GetCamera() : NULL;
+	for(size_t i = 0; i < gvDevCamTraces.size(); )
+	{
+		cDevCamTrace& t = gvDevCamTraces[i];
+		if(pCam)
+		{
+			cVector3f vP = pCam->GetPosition();
+			(*t.mpOut) << t.mlStep << " " << cMath::ToDeg(pCam->GetYaw()) << " " << cMath::ToDeg(pCam->GetPitch()) << " "
+					   << cMath::ToDeg(pCam->GetRoll()) << " " << cMath::ToDeg(pCam->GetFOV()) << " " << pCam->GetAspect() << " "
+					   << vP.x << " " << vP.y << " " << vP.z << "\n";
+		}
+		++t.mlStep;
+		if(--t.mlStepsLeft <= 0) { t.mpOut->close(); delete t.mpOut; gvDevCamTraces.erase(gvDevCamTraces.begin() + i); }
+		else ++i;
+	}
+}
+
 static void DevTraceStep()
 {
+	DevCamTraceStep();
 	for(size_t i = 0; i < gvDevTraces.size(); )
 	{
 		cDevTrace& t = gvDevTraces[i];
@@ -274,6 +299,10 @@ static std::string DevBridgeRun(const cLuxDevCommand& aCmd)
 		   << " window=" << gpBase->mpMainMenu->GetCurrentWindowId()
 		   << " popup=" << (int)gpBase->mpMainMenu->GetSet()->HasPopUp()
 		   << " ui_focus=" << DevFocusName()
+		   << " comfort=" << (pPlayer ? LuxComfortDetect(pPlayer->GetComfort()) : -1)
+		   << " cue=" << (pPlayer ? pPlayer->GetComfortCue() : 0.0f)
+		   << " roll=" << (pPlayer && pPlayer->GetCamera() ? cMath::ToDeg(pPlayer->GetCamera()->GetRoll()) : 0.0f)
+		   << " fov=" << (pPlayer && pPlayer->GetCamera() ? cMath::ToDeg(pPlayer->GetCamera()->GetFOV()) : 0.0f)
 		   << " " << gpBase->mpEffectHandler->GetPlayVoice()->DebugState();
 		return os.str();
 	}
@@ -362,6 +391,30 @@ static std::string DevBridgeRun(const cLuxDevCommand& aCmd)
 		if(sScript.find_first_not_of(' ') != std::string::npos && gpBase->mpMapHandler->GetCurrentMap())
 			gpBase->mpMapHandler->GetCurrentMap()->RunScript(sScript.substr(sScript.find_first_not_of(' ')));
 		return "ok";
+	}
+
+	if(aCmd.msName == "camtrace") // camtrace <steps> <file> [script line run in the same step]
+	{
+		std::istringstream is(aCmd.msArgs);
+		cDevCamTrace t;
+		std::string sFile;
+		if(!(is >> t.mlStepsLeft >> sFile)) return "error usage: camtrace <steps> <file> [script]";
+		t.mlStep = 0;
+		t.mpOut = new std::ofstream(sFile.c_str());
+		gvDevCamTraces.push_back(t);
+		std::string sScript;
+		std::getline(is, sScript);
+		if(sScript.find_first_not_of(' ') != std::string::npos && gpBase->mpMapHandler->GetCurrentMap())
+			gpBase->mpMapHandler->GetCurrentMap()->RunScript(sScript.substr(sScript.find_first_not_of(' ')));
+		return "ok";
+	}
+
+	if(aCmd.msName == "comfort") // comfort original|reduced|comfort: switch the profile (applies at once)
+	{
+		const char* vNames[] = { "original", "reduced", "comfort" };
+		for(int i = 0; i < 3; ++i)
+			if(aCmd.msArgs == vNames[i]) { gpBase->mpPlayer->SetComfort(LuxComfortProfile(i)); return "ok"; }
+		return "error usage: comfort original|reduced|comfort";
 	}
 
 	if(aCmd.msName == "fbxcheck") return DevFbxCheck(aCmd.msArgs); // AMFP-2026: ufbx vs original .anm
