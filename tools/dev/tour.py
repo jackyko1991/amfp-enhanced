@@ -12,6 +12,8 @@ Step file, one step per line, '#' comments:
     sleep <seconds>            only for animations; prefer wait
     exit                       the Esc / Start path (story skip, close menus)
     script <AngelScript>       run in the current map
+    bridge <command> [args]    any dev bridge command that answers ok; {out} = the run folder
+                               (e.g. bridge comfort original, bridge camtrace 300 {out}/x.txt ...)
 
 `window=` also takes names: profiles options keyconfig loadgame customstories customstory title.
 """
@@ -119,6 +121,8 @@ def parse_tour(text: str) -> list[Step]:
             steps.append(Step("exit", n))
         elif op == "script" and rest:
             steps.append(Step("script", n, arg=rest))
+        elif op == "bridge" and rest:
+            steps.append(Step("bridge", n, arg=rest))
         else:
             raise fail("unknown step")
     return steps
@@ -204,6 +208,11 @@ def run_tour(bridge, steps: list[Step], out: Path, poll: float = 0.1, pad_gap: f
             bridge.send("press", "exit")
         elif step.op == "script":
             bridge.send("script", step.arg)
+        elif step.op == "bridge":
+            name, _, args = step.arg.replace("{out}", str(out.resolve()).replace("\\", "/")).partition(" ")
+            res = bridge.send(name, args)
+            if res != "ok":
+                raise TourError(f"line {step.line}: bridge {name} -> {res}")
         note(step.describe())
     return log
 

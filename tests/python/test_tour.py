@@ -109,3 +109,22 @@ def test_axis_step():
         tour.parse_tour("axis zz 1")
     with pytest.raises(tour.TourError, match="line 1"):
         tour.parse_tour("axis rx fast")
+
+
+def test_bridge_step_sends_raw_command_with_out_dir(tmp_path):
+    # e.g. the comfort tour: switch profile, record a camera trace into the run folder
+    steps = tour.parse_tour("bridge comfort original\nbridge camtrace 120 {out}/roll.txt FadePlayerRollTo(45, 5, 100);")
+    assert [s.op for s in steps] == ["bridge", "bridge"]
+    b = FakeBridge(["window=6"])
+    tour.run_tour(b, steps, tmp_path, poll=0.0, pad_gap=0.0)
+    assert ("comfort", "original") in b.sent
+    name, args = b.sent[-1]
+    assert name == "camtrace" and args.startswith("120 " + str(tmp_path.resolve()).replace("\\", "/") + "/roll.txt ")
+
+
+def test_bridge_step_error_stops_the_tour(tmp_path):
+    class Refuses(FakeBridge):
+        def send(self, name, args=""):
+            return "error no" if name == "comfort" else super().send(name, args)
+    with pytest.raises(tour.TourError, match="comfort"):
+        tour.run_tour(Refuses(["x=1"]), tour.parse_tour("bridge comfort nope"), tmp_path, poll=0.0, pad_gap=0.0)
