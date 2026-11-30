@@ -26,6 +26,7 @@
 #include "LuxJournalToast.h"
 #include "LuxGuidance.h"
 #include "LuxPresets.h"
+#include "LuxComfort.h"
 
 //----------------------------------------------
 
@@ -279,12 +280,14 @@ public:
 	void SetShowCrosshair(bool abX) { mbShowCrossHair = abX; }
 
 	eLuxFocusIconStyle GetFocusIconStyle() { return mFocusIconStyle; }
-	// AMFP-2026: strength of script-triggered camera effects (LuxScriptedMotion.h)
-	int GetScriptedMotion() { return mlScriptedMotion; }
+	// AMFP-2026: comfort pass (LuxComfort.h): multipliers applied where effects reach the camera
+	const cLuxComfortValues& GetComfort() const { return mComfort; }
+	void SetComfort(const cLuxComfortValues& aX);
+	/** An effect reports how much of it Comfort removed (0..1); drives the edge darkening. */
+	void ReportComfortRemoved(float afX) { if(afX > mfComfortCueGoal) mfComfortCueGoal = afX; }
+	float GetComfortCue() const { return mfComfortCue; }
 	// AMFP-2026: bottom-right control hints (LuxContextControls.h)
 	bool GetShowControlsHud() { return mbShowControlsHud; }
-	bool GetReduceHeadBob() { return mbReduceHeadBob; }
-	void SetReduceHeadBob(bool abX) { mbReduceHeadBob = abX; }
 	void SetShowControlsHud(bool abX) { mbShowControlsHud = abX; }
 	// AMFP-2026: brief new hint / note rows (Enhanced option)
 	cLuxJournalToast* GetJournalToast() { return &mJournalToast; }
@@ -301,8 +304,6 @@ public:
 	int GetHudTextSize() { return mlHudTextSize; }
 	void SetHudTextSize(int alX) { mlHudTextSize = alX; }
 	float GetHudTextScale() { return LuxHudTextScale(mlHudTextSize); } // AMFP-2026: LuxPresets.h
-	void SetScriptedMotion(int alX) { mlScriptedMotion = alX; }
-	float GetScriptedMotionScale();
 	void SetFocusIconStyle(eLuxFocusIconStyle aX) { mFocusIconStyle = aX; }
 
 	int GetRandomEscapeFailCount() { return mlRandomEscapeFailCount--; }
@@ -467,9 +468,10 @@ private:
 	bool mbScriptShowFocusIconAndCrossHair;
 
 	eLuxFocusIconStyle mFocusIconStyle;
-	int mlScriptedMotion;
+	cLuxComfortValues mComfort;
+	float mfComfortCue;
+	float mfComfortCueGoal;
 	bool mbShowControlsHud;
-	bool mbReduceHeadBob;
 	bool mbShowJournalToast;
 	cLuxJournalToast mJournalToast;
 	int mlGuidance; // eLuxGuidance
@@ -478,6 +480,8 @@ private:
 	float mfObjectiveTime;
 	bool mbObjectiveIsNudge;
 	void DrawGuidance();
+	void UpdateComfortCue(float afTimeStep);
+	void DrawComfortHud(); // LuxComfortHud.cpp
 
 	std::list<float> mlstPrevSpeeds;
 	int mlMaxPrevSpeeds;

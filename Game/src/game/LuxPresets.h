@@ -6,7 +6,7 @@
 #ifndef LUX_PRESETS_H
 #define LUX_PRESETS_H
 
-#include "LuxScriptedMotion.h"
+#include "LuxComfort.h"
 #include "LuxGuidance.h"
 
 enum eLuxPreset
@@ -37,13 +37,12 @@ struct cLuxPresetValues
 	bool mbSmoothShadows;
 	bool mbHDShadows;
 	bool mbControlsHud;
-	bool mbReduceHeadBob;
 	bool mbSmoothMouse;
 	bool mbJournalToast;  // brief new hint / note rows
 	bool mbPadLookAccel;  // gamepad look acceleration
 	int mlGuidance;          // eLuxGuidance: objective line, stuck nudge, clue words
 	int mlHudTextSize;       // eLuxHudText
-	int mlScriptedMotion;
+	int mlComfort;          // eLuxComfortProfile (Custom never matches a preset)
 	int mlTextureFilter;
 	float mfAnisotropy;
 	int mlShadowQuality;
@@ -62,13 +61,12 @@ inline cLuxPresetValues LuxPresetValues(int alPreset)
 	v.mbSmoothShadows = bModern;
 	v.mbHDShadows = bModern;
 	v.mbControlsHud = bModern;
-	v.mbReduceHeadBob = bModern;
 	v.mbSmoothMouse = !bModern;  // stock smoothing lags the camera
 	v.mbJournalToast = bModern;
 	v.mbPadLookAccel = bModern;
 	v.mlGuidance = bModern ? eLuxGuidance_Normal : eLuxGuidance_Off;
 	v.mlHudTextSize = bModern ? eLuxHudText_Large : eLuxHudText_Normal;
-	v.mlScriptedMotion = bModern ? eLuxScriptedMotion_Reduced : eLuxScriptedMotion_Full;
+	v.mlComfort = bModern ? eLuxComfort_Comfort : eLuxComfort_Original; // Comfort is the default (user decision)
 	// Graphics: stock defaults (LuxConfigHandler fallbacks) vs. the 2026 batch.
 	v.mlTextureFilter = bModern ? 2 : 1;           // trilinear : bilinear
 	v.mfAnisotropy = bModern ? 16.0f : 1.0f;
@@ -84,11 +82,11 @@ inline bool LuxPresetMatches(const cLuxPresetValues& a, const cLuxPresetValues& 
 	return a.mbFixGuiAspect == p.mbFixGuiAspect && a.mbFixMouseScale == p.mbFixMouseScale
 		&& a.mbReadableLoadingText == p.mbReadableLoadingText && a.mbSmoothShadows == p.mbSmoothShadows
 		&& a.mbHDShadows == p.mbHDShadows && a.mbControlsHud == p.mbControlsHud
-		&& a.mbReduceHeadBob == p.mbReduceHeadBob && a.mbSmoothMouse == p.mbSmoothMouse
+		&& a.mbSmoothMouse == p.mbSmoothMouse
 		&& a.mbJournalToast == p.mbJournalToast && a.mbPadLookAccel == p.mbPadLookAccel
 		&& a.mlGuidance == p.mlGuidance
 		&& a.mlHudTextSize == p.mlHudTextSize
-		&& a.mlScriptedMotion == p.mlScriptedMotion && a.mlTextureFilter == p.mlTextureFilter
+		&& a.mlComfort == p.mlComfort && a.mlTextureFilter == p.mlTextureFilter
 		&& a.mfAnisotropy == fWantAniso && a.mlShadowQuality == p.mlShadowQuality
 		&& a.mlParallaxQuality == p.mlParallaxQuality && a.mlSSAOSamples == p.mlSSAOSamples;
 }

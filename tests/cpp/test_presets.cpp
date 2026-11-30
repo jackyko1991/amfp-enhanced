@@ -15,22 +15,22 @@ int main()
 
 	// Original = stock behaviour and stock graphics defaults.
 	Expect("original fixes off", !o.mbFixGuiAspect && !o.mbFixMouseScale && !o.mbReadableLoadingText
-		&& !o.mbSmoothShadows && !o.mbHDShadows && !o.mbControlsHud && !o.mbReduceHeadBob);
-	Expect("original stock motion", o.mlScriptedMotion == eLuxScriptedMotion_Full && o.mbSmoothMouse);
+		&& !o.mbSmoothShadows && !o.mbHDShadows && !o.mbControlsHud);
+	Expect("original stock motion", o.mlComfort == eLuxComfort_Original && o.mbSmoothMouse);
 	Expect("original stock graphics", o.mlTextureFilter == 1 && o.mfAnisotropy == 1.0f && o.mlShadowQuality == 1
 		&& o.mlParallaxQuality == 0 && o.mlSSAOSamples == 8);
 
 	// Modern = every fix on, scripted camera effects Reduced (user decision), comfort on.
 	Expect("modern fixes on", m.mbFixGuiAspect && m.mbFixMouseScale && m.mbReadableLoadingText
-		&& m.mbSmoothShadows && m.mbHDShadows && m.mbControlsHud && m.mbReduceHeadBob);
-	Expect("modern motion", m.mlScriptedMotion == eLuxScriptedMotion_Reduced && !m.mbSmoothMouse);
+		&& m.mbSmoothShadows && m.mbHDShadows && m.mbControlsHud);
+	Expect("modern motion: comfort (default)", m.mlComfort == eLuxComfort_Comfort && !m.mbSmoothMouse);
 	Expect("modern graphics", m.mlTextureFilter == 2 && m.mfAnisotropy == 16.0f && m.mlShadowQuality == 2
 		&& m.mlParallaxQuality == 1 && m.mlSSAOSamples == 16);
 
 	// The box shows whichever preset the current values match, else Custom.
 	Expect("detect original", LuxDetectPreset(o) == eLuxPreset_Original);
 	Expect("detect modern", LuxDetectPreset(m) == eLuxPreset_Modern);
-	cLuxPresetValues c = m; c.mlScriptedMotion = eLuxScriptedMotion_Off;
+	cLuxPresetValues c = m; c.mlComfort = eLuxComfort_Reduced;
 	Expect("one change makes custom", LuxDetectPreset(c) == eLuxPreset_Custom);
 	c = m; c.mbControlsHud = false;
 	Expect("hud off makes custom", LuxDetectPreset(c) == eLuxPreset_Custom);

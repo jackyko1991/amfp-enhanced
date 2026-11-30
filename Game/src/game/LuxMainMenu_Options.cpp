@@ -405,14 +405,6 @@ void cLuxMainMenu_Options::Add2026Options(cWidgetTab* apTab)
 	mpCBHudTextSize->AddItem(kTranslate("AMFP2026", "HudTextLarger"));
 	vPos.y += mpCBPreset->GetSize().y + fRow + 6;
 
-	pLabel = mpGuiSet->CreateWidgetLabel(vPos, -1, kTranslate("AMFP2026","ScriptedMotion"), apTab);
-	mpCBScriptedMotion = mpGuiSet->CreateWidgetComboBox(vPos + cVector3f(pLabel->GetSize().x + 5,-2,0), cVector2f(150, 25), _W(""), apTab);
-	SetUpInput(pLabel, mpCBScriptedMotion, false, kTranslate("AMFP2026", "ScriptedMotionTip"));
-	mpCBScriptedMotion->AddItem(kTranslate("AMFP2026", "ScriptedMotionFull"));
-	mpCBScriptedMotion->AddItem(kTranslate("AMFP2026", "ScriptedMotionReduced"));
-	mpCBScriptedMotion->AddItem(kTranslate("AMFP2026", "ScriptedMotionOff"));
-	vPos.y += mpCBScriptedMotion->GetSize().y + fRow;
-
 	// Guidance level (LuxGuidance.h): objective line, stuck nudge, coloured clue words
 	pLabel = mpGuiSet->CreateWidgetLabel(vPos, -1, kTranslate("AMFP2026","Guidance"), apTab);
 	mpCBGuidance = mpGuiSet->CreateWidgetComboBox(vPos + cVector3f(pLabel->GetSize().x + 5,-2,0), cVector2f(150, 25), _W(""), apTab);
@@ -423,12 +415,12 @@ void cLuxMainMenu_Options::Add2026Options(cWidgetTab* apTab)
 	mpCBGuidance->AddItem(kTranslate("AMFP2026", "GuidanceFull"));
 	vPos.y += mpCBGuidance->GetSize().y + fRow;
 
-	cWidgetCheckBox** vBoxes[] = { &mpChBReduceHeadBob, &mpChBShowControlsHud, &mpChBJournalToast,
+	cWidgetCheckBox** vBoxes[] = { &mpChBShowControlsHud, &mpChBJournalToast,
 								   &mpChBFixMouseScale, &mpChBReadableLoadingText, &mpChBFixGuiAspect, &mpChBSmoothShadows, &mpChBHDShadows };
-	const char* vKeys[] = { "ReduceHeadBob", "ShowControlsHud", "JournalToast",
+	const char* vKeys[] = { "ShowControlsHud", "JournalToast",
 							"FixMouseScale", "ReadableLoadingText", "FixGuiAspect", "SmoothShadows", "HDShadows" };
-	bool vRestart[] = { false, false, false, false, false, true, true, true };
-	for(int i = 0; i < 8; ++i)
+	bool vRestart[] = { false, false, false, false, true, true, true };
+	for(int i = 0; i < 7; ++i)
 	{
 		*vBoxes[i] = mpGuiSet->CreateWidgetCheckBox(vPos, 0, kTranslate("AMFP2026", vKeys[i]), apTab);
 		SetUpInput(NULL, *vBoxes[i], vRestart[i], kTranslate("AMFP2026", tString(vKeys[i]) + "Tip"));
@@ -438,11 +430,11 @@ void cLuxMainMenu_Options::Add2026Options(cWidgetTab* apTab)
 	// Navigation, top to bottom
 	mpCBPreset->SetFocusNavigation(eUIArrow_Right, mpCBHudTextSize);
 	mpCBHudTextSize->SetFocusNavigation(eUIArrow_Left, mpCBPreset);
-	mpCBHudTextSize->SetFocusNavigation(eUIArrow_Down, mpCBScriptedMotion);
-	iWidget* vOrder[] = { mpCBPreset, mpCBScriptedMotion, mpCBGuidance, mpChBReduceHeadBob, mpChBShowControlsHud, mpChBJournalToast,
+	mpCBHudTextSize->SetFocusNavigation(eUIArrow_Down, mpCBGuidance);
+	iWidget* vOrder[] = { mpCBPreset, mpCBGuidance, mpChBShowControlsHud, mpChBJournalToast,
 						  mpChBFixMouseScale,
 						  mpChBReadableLoadingText, mpChBFixGuiAspect, mpChBSmoothShadows, mpChBHDShadows };
-	const int lNum = 11;
+	const int lNum = 9;
 	for(int i = 0; i < lNum; ++i)
 	{
 		vOrder[i]->SetFocusNavigation(eUIArrow_Down, i + 1 < lNum ? vOrder[i + 1] : (iWidget*)mpBOK);
@@ -461,13 +453,12 @@ cLuxPresetValues cLuxMainMenu_Options::GetCurrentPresetValues()
 	v.mbSmoothShadows = mpChBSmoothShadows->IsChecked();
 	v.mbHDShadows = mpChBHDShadows->IsChecked();
 	v.mbControlsHud = mpChBShowControlsHud->IsChecked();
-	v.mbReduceHeadBob = mpChBReduceHeadBob->IsChecked();
 	v.mbSmoothMouse = mpChBSmoothMouse->IsChecked();
 	v.mbJournalToast = mpChBJournalToast->IsChecked();
 	v.mlGuidance = mpCBGuidance->GetSelectedItem();
 	v.mlHudTextSize = mpCBHudTextSize->GetSelectedItem();
 	v.mbPadLookAccel = mpChBPadLookAccel ? mpChBPadLookAccel->IsChecked() : true;
-	v.mlScriptedMotion = mpCBScriptedMotion->GetSelectedItem();
+	v.mlComfort = LuxComfortDetect(mComfortEdit);
 	if(mpCBTextureFilter) v.mlTextureFilter = mpCBTextureFilter->GetSelectedItem();
 	if(mpCBAnisotropy) v.mfAnisotropy = GetAnisotropyFromIndex(mpCBAnisotropy->GetSelectedItem());
 	if(mpCBShadowQuality) v.mlShadowQuality = mpCBShadowQuality->GetSelectedItem();
@@ -487,13 +478,13 @@ void cLuxMainMenu_Options::ApplyPreset(int alPreset)
 	mpChBSmoothShadows->SetChecked(v.mbSmoothShadows, true);
 	mpChBHDShadows->SetChecked(v.mbHDShadows, true);
 	mpChBShowControlsHud->SetChecked(v.mbControlsHud, true);
-	mpChBReduceHeadBob->SetChecked(v.mbReduceHeadBob, true);
 	mpChBSmoothMouse->SetChecked(v.mbSmoothMouse, true);
 	mpChBJournalToast->SetChecked(v.mbJournalToast, true);
 	mpCBGuidance->SetSelectedItem(v.mlGuidance, false, true);
 	mpCBHudTextSize->SetSelectedItem(v.mlHudTextSize, false, true);
 	if(mpChBPadLookAccel) mpChBPadLookAccel->SetChecked(v.mbPadLookAccel, true);
-	mpCBScriptedMotion->SetSelectedItem(v.mlScriptedMotion, false, true);
+	mComfortEdit = LuxComfortProfile(v.mlComfort);
+	RefreshComfortWidgets();
 	if(mpCBTextureFilter) mpCBTextureFilter->SetSelectedItem(v.mlTextureFilter, false, true);
 	if(mpCBAnisotropy)
 	{
@@ -1224,6 +1215,51 @@ void cLuxMainMenu_Options::AddSoundOptions(cWidgetTab* apTab)
 
 //-----------------------------------------------------------------------
 
+// AMFP-2026: comfort values in the options' value dumps (initial / current)
+static void AddComfortVars(cResourceVarsObject& aObj, const cLuxComfortValues& v)
+{
+	aObj.AddVarFloat("ComfortHeadBob", v.mfHeadBob);
+	aObj.AddVarFloat("ComfortRoll", v.mfRoll);
+	aObj.AddVarFloat("ComfortShake", v.mfShake);
+	aObj.AddVarFloat("ComfortBlur", v.mfBlur);
+	aObj.AddVarFloat("ComfortZoom", v.mfZoom);
+	aObj.AddVarFloat("ComfortHeadSpin", v.mfHeadSpin);
+	aObj.AddVarFloat("ComfortTurnSpeed", v.mfTurnSpeed);
+	aObj.AddVarFloat("ComfortLanternSway", v.mfLanternSway);
+	aObj.AddVarFloat("ComfortArmLag", v.mfArmLag);
+	aObj.AddVarFloat("ComfortFov", v.mfFov);
+	aObj.AddVarBool("ComfortCentreDot", v.mbCentreDot);
+	aObj.AddVarBool("ComfortEdgeCue", v.mbEdgeCue);
+	aObj.AddVarBool("ComfortSteadyView", v.mbSteadyView);
+}
+
+static void GetComfortVars(cResourceVarsObject& aObj, cLuxComfortValues& v)
+{
+	v.mfHeadBob = aObj.GetVarFloat("ComfortHeadBob");
+	v.mfRoll = aObj.GetVarFloat("ComfortRoll");
+	v.mfShake = aObj.GetVarFloat("ComfortShake");
+	v.mfBlur = aObj.GetVarFloat("ComfortBlur");
+	v.mfZoom = aObj.GetVarFloat("ComfortZoom");
+	v.mfHeadSpin = aObj.GetVarFloat("ComfortHeadSpin");
+	v.mfTurnSpeed = aObj.GetVarFloat("ComfortTurnSpeed");
+	v.mfLanternSway = aObj.GetVarFloat("ComfortLanternSway");
+	v.mfArmLag = aObj.GetVarFloat("ComfortArmLag");
+	v.mfFov = aObj.GetVarFloat("ComfortFov");
+	v.mbCentreDot = aObj.GetVarBool("ComfortCentreDot");
+	v.mbEdgeCue = aObj.GetVarBool("ComfortEdgeCue");
+	v.mbSteadyView = aObj.GetVarBool("ComfortSteadyView");
+	v = LuxComfortSanitize(v);
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxMainMenu_Options::RefreshComfortWidgets()
+{
+	// Comfort tab widgets follow mComfortEdit (filled in with the tab).
+}
+
+//-----------------------------------------------------------------------
+
 void cLuxMainMenu_Options::SetInputValues(cResourceVarsObject& aObj)
 {
 	mbSettingInitialValues = true;
@@ -1240,11 +1276,9 @@ void cLuxMainMenu_Options::SetInputValues(cResourceVarsObject& aObj)
 		mpCBFocusIconStyle->SetSelectedItem(aObj.GetVarInt("FocusIconStyle"), false, false);
 		if(mpCBFocusIconStyle->GetSelectedItem()==-1)
 			mpCBFocusIconStyle->SetSelectedItem(0, false, true);
-		mpCBScriptedMotion->SetSelectedItem(aObj.GetVarInt("ScriptedMotion"), false, false);
-		if(mpCBScriptedMotion->GetSelectedItem()==-1)
-			mpCBScriptedMotion->SetSelectedItem(0, false, true);
+		GetComfortVars(aObj, mComfortEdit);
+		RefreshComfortWidgets();
 		mpChBShowControlsHud->SetChecked(aObj.GetVarBool("ShowControlsHud"), false);
-		mpChBReduceHeadBob->SetChecked(aObj.GetVarBool("ReduceHeadBob"), false);
 		mpChBJournalToast->SetChecked(aObj.GetVarBool("JournalToast"), false);
 		mpCBGuidance->SetSelectedItem(aObj.GetVarInt("Guidance"), false, false);
 		mpCBHudTextSize->SetSelectedItem(aObj.GetVarInt("HudTextSize"), false, false);
@@ -1592,9 +1626,8 @@ void cLuxMainMenu_Options::ApplyChanges()
 		gpBase->mpPlayer->SetShowCrosshair(mpChBShowCrosshair->IsChecked());
 
 		gpBase->mpPlayer->SetFocusIconStyle((eLuxFocusIconStyle)mpCBFocusIconStyle->GetSelectedItem());
-		gpBase->mpPlayer->SetScriptedMotion(mpCBScriptedMotion->GetSelectedItem());
+		gpBase->mpPlayer->SetComfort(mComfortEdit);
 		gpBase->mpPlayer->SetShowControlsHud(mpChBShowControlsHud->IsChecked());
-		gpBase->mpPlayer->SetReduceHeadBob(mpChBReduceHeadBob->IsChecked());
 		gpBase->mpPlayer->SetShowJournalToast(mpChBJournalToast->IsChecked());
 		gpBase->mpPlayer->SetGuidance(mpCBGuidance->GetSelectedItem());
 		gpBase->mpPlayer->SetHudTextSize(mpCBHudTextSize->GetSelectedItem());
@@ -1917,9 +1950,8 @@ void cLuxMainMenu_Options::DumpInitialValues(cResourceVarsObject &aObj)
 
 		aObj.AddVarBool("ShowCrosshair", gpBase->mpPlayer->GetShowCrosshair());
 		aObj.AddVarInt("FocusIconStyle", gpBase->mpPlayer->GetFocusIconStyle());
-		aObj.AddVarInt("ScriptedMotion", gpBase->mpPlayer->GetScriptedMotion());
+		AddComfortVars(aObj, gpBase->mpPlayer->GetComfort());
 		aObj.AddVarBool("ShowControlsHud", gpBase->mpPlayer->GetShowControlsHud());
-		aObj.AddVarBool("ReduceHeadBob", gpBase->mpPlayer->GetReduceHeadBob());
 		aObj.AddVarBool("JournalToast", gpBase->mpPlayer->GetShowJournalToast());
 		aObj.AddVarInt("Guidance", gpBase->mpPlayer->GetGuidance());
 		aObj.AddVarInt("HudTextSize", gpBase->mpPlayer->GetHudTextSize());
@@ -2027,9 +2059,8 @@ void cLuxMainMenu_Options::DumpCurrentValues(cResourceVarsObject &aObj)
 
 		aObj.AddVarBool("ShowCrosshair",	mpChBShowCrosshair->IsChecked());
 		aObj.AddVarInt("FocusIconStyle",	mpCBFocusIconStyle->GetSelectedItem());
-		aObj.AddVarInt("ScriptedMotion",	mpCBScriptedMotion->GetSelectedItem());
+		AddComfortVars(aObj, mComfortEdit);
 		aObj.AddVarBool("ShowControlsHud",	mpChBShowControlsHud->IsChecked());
-		aObj.AddVarBool("ReduceHeadBob",	mpChBReduceHeadBob->IsChecked());
 		aObj.AddVarBool("JournalToast",	mpChBJournalToast->IsChecked());
 		aObj.AddVarInt("Guidance",	mpCBGuidance->GetSelectedItem());
 		aObj.AddVarInt("HudTextSize",	mpCBHudTextSize->GetSelectedItem());

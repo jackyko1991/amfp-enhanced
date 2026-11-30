@@ -19,7 +19,8 @@
 
 #include "LuxPlayer.h"
 #include "LuxKeywordText.h" // AMFP-2026
-#include "LuxScriptedMotion.h"
+#include "LuxComfort.h"
+#include "LuxScriptedMotion.h" // old setting names, for migration
 #include "LuxContextControls.h"
 #include "input/ActionGamepadButton.h"
 #include "input/ActionGamepadAxis.h"
@@ -69,7 +70,9 @@ static_assert((int)eLuxFocusCrosshair_Note == (int)eLuxCtxFocus_Note && (int)eLu
 
 cLuxPlayer::cLuxPlayer() : iLuxUpdateable("LuxPlayer"), iLuxCollideCallbackContainer()
 {
-	mlScriptedMotion = eLuxScriptedMotion_Reduced; // AMFP-2026: Modern until the profile's user config loads
+	mComfort = LuxComfortProfile(eLuxComfort_Comfort); // AMFP-2026: the default until the profile's user config loads
+	mfComfortCue = 0;
+	mfComfortCueGoal = 0;
 	mbShowControlsHud = true;
 	mbShowJournalToast = true;
 	mlHudTextSize = eLuxHudText_Large;
@@ -77,7 +80,6 @@ cLuxPlayer::cLuxPlayer() : iLuxUpdateable("LuxPlayer"), iLuxCollideCallbackConta
 	SetGuidance(eLuxGuidance_Normal);
 	mfObjectiveTime = 0;
 	mbObjectiveIsNudge = false;
-	mbReduceHeadBob = true;
 	mpCtxKeyGfx = NULL;
 
 	//////////////////////////////////
@@ -406,6 +408,7 @@ void cLuxPlayer::Update(float afTimeStep)
 	mStuckTimer.Update(afTimeStep, LuxGuidanceNudges(mlGuidance) && mbActive && IsDead() == false && GetScriptMoveSpeedMul() > 0.3f);
 	if(mStuckTimer.TakeNudge() && gpBase->mpJournal->GetHintNum() > 0) ShowObjective(true);
 	if(mfObjectiveTime > 0) mfObjectiveTime -= afTimeStep;
+	UpdateComfortCue(afTimeStep); // AMFP-2026
 	mfTimeSinceLastVomit += afTimeStep;
 
 	////////////////////////
@@ -482,9 +485,19 @@ void cLuxPlayer::OnDraw(float afFrameTime)
 
 //-----------------------------------------------------------------------
 
-float cLuxPlayer::GetScriptedMotionScale()
+void cLuxPlayer::SetComfort(const cLuxComfortValues& aX)
 {
-	return LuxScriptedMotionScale(mlScriptedMotion);
+	mComfort = LuxComfortSanitize(aX);
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxPlayer::UpdateComfortCue(float afTimeStep)
+{
+	// Effects report what Comfort removed during the frame; the edge darkening eases toward it.
+	float fGoal = mComfort.mbEdgeCue ? mfComfortCueGoal : 0.0f;
+	mfComfortCue = LuxComfortEaseCue(mfComfortCue, fGoal, afTimeStep);
+	mfComfortCueGoal = 0;
 }
 
 //-----------------------------------------------------------------------
@@ -493,9 +506,29 @@ void cLuxPlayer::LoadUserConfig()
 {
 	mbShowCrossHair = gpBase->mpUserConfig->GetBool("Game", "ShowCrossHair", true);
 	mFocusIconStyle = StringToFocusIconStyle(gpBase->mpUserConfig->GetString("Game", "FocusIconStyle", "Default"));
-	mlScriptedMotion = LuxScriptedMotionFromString(gpBase->mpUserConfig->GetString("Game", "ScriptedMotion", "Reduced").c_str());
 	mbShowControlsHud = gpBase->mpUserConfig->GetBool("Game", "ShowControlsHud", true);
-	mbReduceHeadBob = gpBase->mpUserConfig->GetBool("Game", "ReduceHeadBob", true);
+	// Comfort values; profiles from before the comfort tab kept two older settings.
+	{
+		cConfigFile *pCfg = gpBase->mpUserConfig;
+		int lProfile = eLuxComfort_Comfort;
+		tString sOld = pCfg->GetString("Game", "ScriptedMotion", "");
+		if(sOld != "") lProfile = LuxComfortFromOld(LuxScriptedMotionFromString(sOld.c_str()), pCfg->GetBool("Game", "ReduceHeadBob", true));
+		cLuxComfortValues v = LuxComfortProfile(lProfile);
+		v.mfHeadBob = pCfg->GetFloat("Comfort", "HeadBob", v.mfHeadBob);
+		v.mfRoll = pCfg->GetFloat("Comfort", "Roll", v.mfRoll);
+		v.mfShake = pCfg->GetFloat("Comfort", "Shake", v.mfShake);
+		v.mfBlur = pCfg->GetFloat("Comfort", "Blur", v.mfBlur);
+		v.mfZoom = pCfg->GetFloat("Comfort", "Zoom", v.mfZoom);
+		v.mfHeadSpin = pCfg->GetFloat("Comfort", "HeadSpin", v.mfHeadSpin);
+		v.mfTurnSpeed = pCfg->GetFloat("Comfort", "TurnSpeed", v.mfTurnSpeed);
+		v.mfLanternSway = pCfg->GetFloat("Comfort", "LanternSway", v.mfLanternSway);
+		v.mfArmLag = pCfg->GetFloat("Comfort", "ArmLag", v.mfArmLag);
+		v.mfFov = pCfg->GetFloat("Comfort", "FieldOfView", v.mfFov);
+		v.mbCentreDot = pCfg->GetBool("Comfort", "CentreDot", v.mbCentreDot);
+		v.mbEdgeCue = pCfg->GetBool("Comfort", "EdgeCue", v.mbEdgeCue);
+		v.mbSteadyView = pCfg->GetBool("Comfort", "SteadyView", v.mbSteadyView);
+		SetComfort(v);
+	}
 	mbShowJournalToast = gpBase->mpUserConfig->GetBool("Game", "ShowJournalToast", true);
 	mlHudTextSize = gpBase->mpUserConfig->GetInt("Game", "HudTextSize", eLuxHudText_Large);
 	// Guidance level; profiles from before it existed kept two checkboxes.
@@ -510,9 +543,25 @@ void cLuxPlayer::SaveUserConfig()
 {
 	gpBase->mpUserConfig->SetBool("Game", "ShowCrossHair", mbShowCrossHair);
 	gpBase->mpUserConfig->SetString("Game", "FocusIconStyle", FocusIconStyleToString(mFocusIconStyle));
-	gpBase->mpUserConfig->SetString("Game", "ScriptedMotion", LuxScriptedMotionToString(mlScriptedMotion));
 	gpBase->mpUserConfig->SetBool("Game", "ShowControlsHud", mbShowControlsHud);
-	gpBase->mpUserConfig->SetBool("Game", "ReduceHeadBob", mbReduceHeadBob);
+	{
+		cConfigFile *pCfg = gpBase->mpUserConfig;
+		const cLuxComfortValues& v = mComfort;
+		pCfg->SetInt("Comfort", "Profile", LuxComfortDetect(v)); // for reading only; the values rule
+		pCfg->SetFloat("Comfort", "HeadBob", v.mfHeadBob);
+		pCfg->SetFloat("Comfort", "Roll", v.mfRoll);
+		pCfg->SetFloat("Comfort", "Shake", v.mfShake);
+		pCfg->SetFloat("Comfort", "Blur", v.mfBlur);
+		pCfg->SetFloat("Comfort", "Zoom", v.mfZoom);
+		pCfg->SetFloat("Comfort", "HeadSpin", v.mfHeadSpin);
+		pCfg->SetFloat("Comfort", "TurnSpeed", v.mfTurnSpeed);
+		pCfg->SetFloat("Comfort", "LanternSway", v.mfLanternSway);
+		pCfg->SetFloat("Comfort", "ArmLag", v.mfArmLag);
+		pCfg->SetFloat("Comfort", "FieldOfView", v.mfFov);
+		pCfg->SetBool("Comfort", "CentreDot", v.mbCentreDot);
+		pCfg->SetBool("Comfort", "EdgeCue", v.mbEdgeCue);
+		pCfg->SetBool("Comfort", "SteadyView", v.mbSteadyView);
+	}
 	gpBase->mpUserConfig->SetBool("Game", "ShowJournalToast", mbShowJournalToast);
 	gpBase->mpUserConfig->SetInt("Game", "HudTextSize", mlHudTextSize);
 	gpBase->mpUserConfig->SetInt("Game", "Guidance", mlGuidance);
@@ -1264,6 +1313,7 @@ void cLuxPlayer::DrawHud(float afFrameTime)
 
 	DrawContextControls();
 	DrawGuidance(); // AMFP-2026
+	DrawComfortHud(); // AMFP-2026: edge darkening, centre dot
 	DrawStorySkip();
 }
 

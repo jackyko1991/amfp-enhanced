@@ -1209,7 +1209,7 @@ void __stdcall cLuxScriptHandler::FadeOut(float afTime)
 
 void __stdcall cLuxScriptHandler::FadeImageTrailTo(float afAmount, float afSpeed)
 {
-	gpBase->mpEffectHandler->GetImageTrail()->FadeTo(LuxScaleEffectAmount(afAmount, gpBase->mpPlayer->GetScriptedMotionScale()), afSpeed); // AMFP-2026
+	gpBase->mpEffectHandler->GetImageTrail()->FadeTo(afAmount, afSpeed); // AMFP-2026: comfort scale applied on output (LuxComfort.h)
 }
 
 //-----------------------------------------------------------------------
@@ -1223,7 +1223,7 @@ void __stdcall cLuxScriptHandler::FadeSepiaColorTo(float afAmount, float afSpeed
 
 void __stdcall cLuxScriptHandler::FadeRadialBlurTo(float afSize, float afSpeed)
 {
-	gpBase->mpEffectHandler->GetRadialBlur()->FadeTo(LuxScaleEffectAmount(afSize, gpBase->mpPlayer->GetScriptedMotionScale()), afSpeed); // AMFP-2026
+	gpBase->mpEffectHandler->GetRadialBlur()->FadeTo(afSize, afSpeed); // AMFP-2026: comfort scale applied on output
 }
 
 void __stdcall cLuxScriptHandler::SetRadialBlurStartDist(float afStartDist)
@@ -1566,7 +1566,7 @@ void __stdcall cLuxScriptHandler::SetEffectVoiceOverCallback(string& asFunc)
 
 void __stdcall cLuxScriptHandler::StartScreenShake(float afAmount, float afTime, float afFadeInTime,float afFadeOutTime)
 {
-	gpBase->mpEffectHandler->GetScreenShake()->Start(LuxScaleEffectAmount(afAmount, gpBase->mpPlayer->GetScriptedMotionScale()), afTime, afFadeInTime, afFadeOutTime); // AMFP-2026
+	gpBase->mpEffectHandler->GetScreenShake()->Start(afAmount, afTime, afFadeInTime, afFadeOutTime); // AMFP-2026: comfort scale applied on output
 }
 
 //-----------------------------------------------------------------------
@@ -1760,17 +1760,17 @@ void __stdcall cLuxScriptHandler::GivePlayerDamage(float afAmount, string& asTyp
 
 void __stdcall cLuxScriptHandler::FadePlayerFOVMulTo(float afX, float afSpeed)
 {
-	gpBase->mpPlayer->FadeFOVMulTo(LuxScaleEffectMul(afX, gpBase->mpPlayer->GetScriptedMotionScale()), afSpeed); // AMFP-2026
+	gpBase->mpPlayer->FadeFOVMulTo(afX, afSpeed); // AMFP-2026: comfort scale applied on output
 }
 
 void __stdcall cLuxScriptHandler::FadePlayerAspectMulTo(float afX, float afSpeed)
 {
-	gpBase->mpPlayer->FadeAspectMulTo(LuxScaleEffectMul(afX, gpBase->mpPlayer->GetScriptedMotionScale()), afSpeed); // AMFP-2026
+	gpBase->mpPlayer->FadeAspectMulTo(afX, afSpeed); // AMFP-2026: comfort scale applied on output
 }
 
 void __stdcall cLuxScriptHandler::FadePlayerRollTo(float afX, float afSpeedMul, float afMaxSpeed)
 {
-	gpBase->mpPlayer->FadeRollTo(cMath::ToRad(LuxScaleEffectAmount(afX, gpBase->mpPlayer->GetScriptedMotionScale())), afSpeedMul, cMath::ToRad(afMaxSpeed)); // AMFP-2026
+	gpBase->mpPlayer->FadeRollTo(cMath::ToRad(afX), afSpeedMul, cMath::ToRad(afMaxSpeed)); // AMFP-2026: comfort scale applied on output
 }
 
 void __stdcall cLuxScriptHandler::FadePlayerPitchTo(float afX, float afSpeedMul, float afMaxSpeed)

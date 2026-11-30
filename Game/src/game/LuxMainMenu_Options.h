@@ -24,6 +24,7 @@
 
 #include "LuxMainMenu.h"
 #include "LuxPadGlyphs.h"
+#include "LuxComfort.h" // AMFP-2026
 
 //----------------------------------------------
 
@@ -144,7 +145,8 @@ private:
 	//cWidgetCheckBox *mpChBShowDeathHints;
 	cWidgetCheckBox *mpChBShowCrosshair;
 	cWidgetComboBox *mpCBFocusIconStyle;
-	cWidgetComboBox *mpCBScriptedMotion; // AMFP-2026
+	cLuxComfortValues mComfortEdit; // AMFP-2026: the Comfort tab's values (LuxComfort.h)
+	void RefreshComfortWidgets();
 	cWidgetCheckBox *mpChBShowControlsHud; // AMFP-2026
 	cWidgetComboBox *mpCBPreset;
 	cWidgetCheckBox *mpChBFixGuiAspect;
@@ -152,7 +154,6 @@ private:
 	cWidgetCheckBox *mpChBReadableLoadingText;
 	cWidgetCheckBox *mpChBSmoothShadows;
 	cWidgetCheckBox *mpChBHDShadows;
-	cWidgetCheckBox *mpChBReduceHeadBob;
 	cWidgetCheckBox *mpChBJournalToast; // AMFP-2026: brief new hint / note rows
 	cWidgetComboBox *mpCBGuidance; // AMFP-2026: LuxGuidance.h
 	cWidgetComboBox *mpCBHudTextSize; // AMFP-2026: LuxPresets.h
