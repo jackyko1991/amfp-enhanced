@@ -350,30 +350,102 @@ Open:
   engine) are left out so the colour keeps its meaning. Bitmap fonts have no bold or italic, so
   colour (warm amber) is the emphasis. Drawn in hints, journal notes and the objective line.
 
-### Motion sickness: next steps (audit 2026-11-30, not started)
-Today: ReduceHeadBob scales only the walk/run/crouch bob (x0.3); ScriptedMotion (Full / Reduced
-0.35 / Off 0) scales only six script calls in LuxScriptHandler.cpp (FadeImageTrailTo,
-FadeRadialBlurTo, StartScreenShake, FadePlayerFOVMulTo, FadePlayerAspectMulTo, FadePlayerRollTo).
-Effects the C++ code starts itself are not covered. Planned, in order of value:
-1. Move the ScriptedMotion scale into the effects and player methods instead of the script
-   wrappers (no double scaling): cLuxEffect_ImageTrail::FadeTo and cLuxEffect_RadialBlur::FadeTo
-   (LuxEffectHandler.cpp, incl. infection floors), cLuxEffect_ShakeScreen::Start, and
-   cLuxPlayer::FadeFOVMulTo / FadeAspectMulTo / FadeRollTo. Covers voice flashbacks
-   (LuxPlayerHelpers.cpp:251-270, the biggest one), flashback areas, emotion flash, infection hit
-   zoom, the enemy-in-view blur pulse (LuxPlayerHelpers.cpp:1769-1796) and slime shake.
-2. Damage head spin (about 46 deg in 0.2 s on every enemy hit): scale mfHeadSpinDamageSpeed
-   (LuxPlayer.cpp:1688-1718) by the ScriptedMotion scale; Off = no spin.
-3. ReduceHeadBob also scales the landing bounce (LuxMoveState_Normal.cpp:687-702) and the hurt
-   panting bob (LuxPlayerHelpers.cpp:1012-1053).
-4. Centre dot that scripts cannot hide (ShowPlayerCrossHairIcons(false), 14 calls) as a comfort
-   option, on under Modern.
-5. Field of view slider (stock 70 deg vertical; LuxPlayer.cpp:95-97, re-apply in Reset and on
-   load, LuxSavedGameTypes.cpp:1567).
-6. Lean tilt option: keep the sideways step, drop the 15 deg roll (LuxPlayerHelpers.cpp:2744-2755).
-7. Cap the speed of forced turns under Reduced / Off (StartPlayerLookAt 66 calls,
-   FadePlayerPitchTo, MovePlayerHeadPos); keep them, they direct the story.
-8. Smaller: lantern pendulum sway (LuxHandObject_LightSource.cpp:276-355), hand lag of 13
-   samples (LuxPlayerHands.cpp:517-565), infection look lag when SmoothMouse is off
-   (LuxPlayerHelpers.cpp:565-658, LuxInputHandler.cpp:844-859), death roll; Modern could also
-   set the stock image trail / radial blur checkboxes.
-Items 1-4 ride on the existing options (no new checkboxes); 5 and 6 are new settings.
+### Comfort pass: anti motion sickness (design for review, 2026-11-30, not started)
+
+**Principle.** Separate what makes the body sick (vestibular triggers) from what tells the story
+(the fever, the injuries, the panic).
+- Never break the player's spatial reference. Under Comfort: no camera roll (level horizon), no
+  view or input lag, no sudden fast turns, and the centre 70 % of the screen stays sharp.
+- Keep the feeling by other means. All audio stays (heartbeat, tinnitus, breathing). Where a visual
+  distortion is clamped or removed, keep or substitute a peripheral-only cue (vignette, mild
+  desaturation or tint) only if the engine already does it cleanly (to verify: the sepia/colour
+  fade behind FadeSepiaColorTo, the screen fade overlay; no new shader unless it is cheap).
+- Opt-in. Original must stay 100 % vanilla.
+
+**Scale on output, not on input.** Today ScriptedMotion scales the goal values inside six script
+wrappers (LuxScriptHandler.cpp:1212, 1226, 1569, 1763, 1768, 1773). That misses effects the C++
+code starts itself, bakes scaled values into save games, and does not react when the option
+changes mid-effect. Instead, the effects keep the vanilla goal values, and the comfort values
+are applied where each one reaches the camera or the post effect. The six wrappers then go back
+to vanilla (otherwise the scale would apply twice).
+
+#### Interception points (from the camera motion audit; line numbers as of 51791a4)
+| # | What | Where | How (values from the schema below) |
+|---|---|---|---|
+| 1a | Screen shake | cLuxEffect_ShakeScreen, LuxEffectHandler.cpp:1003-1076 (scripts, and slime damage LuxArea_SlimeDamage.cpp:145) | amount x ShakeAmount where the offset reaches the camera; ShakeSmoothing low-passes the per-frame random jitter |
+| 1b | Image trail (smear) | cLuxEffect_ImageTrail, LuxEffectHandler.cpp:1108-1157, incl. the infection floor :1136-1142 | value x ImageTrail when handed to the post effect |
+| 1c | Radial blur | cLuxEffect_RadialBlur, LuxEffectHandler.cpp:613-672, incl. the infection floor :643-656 | size x RadialBlur; start distance raised to at least RadialBlurMinStart (0.7 keeps the centre 70 % sharp) |
+| 1d | FOV and aspect animation | cLuxPlayer::FadeFOVMulTo / FadeAspectMulTo and their update, LuxPlayer.cpp:1088-1098, 1535-1556 | final multiplier = 1 + (m - 1) x FovAnim, clamped to [FovMulMin, FovMulMax] |
+| 1e | Scripted roll | cLuxPlayer::FadeRollTo and its update, LuxPlayer.cpp:1100-1105, 1561-1572 | roll x Roll (0 under Comfort) |
+| 1f | Covered by 1a-1e for free | voice flashbacks LuxPlayerHelpers.cpp:251-270; flashback areas :1176-1218; emotion flash LuxEffectHandler.cpp:444-484; infection hit zoom LuxPlayerHelpers.cpp:1738-1765; enemy-in-view blur pulse :1769-1796; melee charge LuxHandObject_Melee.cpp:227-269 | nothing extra; a tour checks each one |
+| 2 | Hit head spin | LuxPlayer.cpp:683, 1688-1718 (mfHeadSpinDamageSpeed; about 46 deg in 0.2 s) | speed x HeadSpin, total angle capped at HeadSpinMaxDeg (6-8); hit sound and damage flash stay |
+| 3 | Landing bounce, hurt bob | LuxMoveState_Normal.cpp:687-702 and :901-902 (fall damage x3.5); hurt panting LuxPlayerHelpers.cpp:1012-1053 | follow the walk bob multiplier (:612-613), with their own LandingBounce / HurtBob keys for tuning |
+| 4 | Field of view | base mfFOV LuxPlayer.cpp:95-97; re-apply in Reset (:382) and on load (LuxSavedGameTypes.cpp:1567) | per-player vertical FOV (default 70, the vanilla value); under Comfort the animated multipliers are clamped (1d) |
+| 5 | Lean tilt | roll LuxPlayerHelpers.cpp:2744-2755 (mfMaxRotation, 15 deg), LuxPlayer.cpp:1593-1607 | roll x LeanRoll; the 0.5 m sideways step is untouched |
+| 6 | Forced camera turns (66 StartPlayerLookAt, 4 FadePlayerPitchTo, 31 MovePlayerHeadPos) | look-at LuxPlayerHelpers.cpp:1305-1339; pitch LuxPlayer.cpp:1107-1122, 1576-1589; head move :1493-1521 | kept; per-frame angular step capped by ForcedTurnMaxDegPerSec (45-60), head moves by ForcedHeadMoveMaxSpeed. First check the units of the script speed values |
+| 7 | Rest frame (centre dot) | crosshair draw LuxPlayer.cpp:1197-1216; scripts hide it with ShowPlayerCrossHairIcons(false) (:1200, 14 calls) | CentreDot option: a small low-alpha dot drawn even while scripts hide the crosshair; never over the journal, menus or death screen |
+| 8a | Infection look lag | LuxPlayerHelpers.cpp:565-658 (used at LuxPlayer.cpp:752, 766); max-infection mouse LuxInputHandler.cpp:844-859, 1458-1461 | InfectionLookLag false: raw input, no averaging (mouse and pad) |
+| 8b | Lantern pendulum | LuxHandObject_LightSource.cpp:276-355 | swing velocity and max angle x LanternSway; the light follows the damped swing |
+| 8c | Arms trailing on turns | LuxPlayerHands.cpp:48-49, 517-565 (13-sample average) | sample count = HandLagSamples |
+| 8d | Death roll, collapse roll | LuxPlayerHelpers.cpp:2208-2211, 2357-2373; :459-466 (unused) | x Roll; the fade to black stays |
+
+#### Config schema
+- **Profile values** live in our own file, `amfp_enhanced/comfort.cfg` (source:
+  overlay/amfp_enhanced/comfort.cfg; installed side by side; read at start, so tuning needs no
+  recompile). Original is not in the file: it is the built-in identity, so no edit can make
+  Original differ from vanilla.
+
+  ```xml
+  <Comfort>
+    <!-- multipliers: 1 = vanilla, 0 = none -->
+    <Profile Name="Reduced"
+      HeadBob="0.3" LandingBounce="0.3" HurtBob="0.3"
+      Roll="0.35" LeanRoll="0.35"
+      ShakeAmount="0.35" ShakeSmoothing="0.5"
+      ImageTrail="0.35" RadialBlur="0.35" RadialBlurMinStart="0.5"
+      FovAnim="0.35" FovMulMin="0.85" FovMulMax="1.15"
+      HeadSpin="0.35" HeadSpinMaxDeg="15"
+      ForcedTurnMaxDegPerSec="120" ForcedHeadMoveMaxSpeed="2.0"
+      InfectionLookLag="false" LanternSway="0.6" HandLagSamples="6" />
+    <Profile Name="Comfort"
+      HeadBob="0" LandingBounce="0" HurtBob="0"
+      Roll="0" LeanRoll="0"
+      ShakeAmount="0.15" ShakeSmoothing="1"
+      ImageTrail="0" RadialBlur="0.25" RadialBlurMinStart="0.7"
+      FovAnim="0.2" FovMulMin="0.95" FovMulMax="1.05"
+      HeadSpin="0.15" HeadSpinMaxDeg="7"
+      ForcedTurnMaxDegPerSec="50" ForcedHeadMoveMaxSpeed="1.0"
+      InfectionLookLag="false" LanternSway="0.3" HandLagSamples="3" />
+  </Comfort>
+  ```
+
+  Values are clamped on load (no negatives, multipliers at most 1, MinStart within 0..1). A
+  missing key falls back to that profile's built-in value.
+- **Per-player settings** (user_settings.cfg, Game section): `Comfort` = 0 Original / 1 Reduced /
+  2 Comfort; `FieldOfView` = vertical degrees (default 70, range 60-90); `CentreDot` = bool.
+- **Options, Enhanced tab:** one "Comfort" combo (Original / Reduced / Comfort) replaces the
+  "Scripted camera effects" combo and the "Reduce head bob" checkbox; plus a "Field of view"
+  slider and a "Centre dot" checkbox. Old profiles migrate: ScriptedMotion Full with
+  ReduceHeadBob off -> Original; ScriptedMotion Off -> Comfort; anything else -> Reduced.
+- **Presets:** Original -> Comfort Original, FOV 70, no dot. Modern -> Reduced, dot on (Reduced
+  matches today's Modern: ScriptedMotion Reduced plus head bob x0.3). Comfort stays opt-in.
+
+#### Code shape and tests
+- `LuxComfort.h` (pure, unit tested): the values struct, built-in profiles, clamping, and the
+  helpers (scale, FOV clamp, angular step cap, spin angle cap). Tests: Original is exactly the
+  identity; Comfort <= Reduced <= Original for every value; caps hold for big time steps; old
+  settings migrate as above. Reading the XML is a thin layer on top.
+- Player and effect classes ask one place for the current values (`gpBase->mpPlayer->GetComfort()`).
+- In-game checks with tours: add camera roll, FOV and per-frame angular speed to the dev bridge
+  `state` / `trace`. A comfort tour calls FadePlayerRollTo, StartScreenShake, FadeImageTrailTo,
+  FadeRadialBlurTo, FadePlayerFOVMulTo, GivePlayerDamage (head spin), StartPlayerLookAt and
+  leaning under each profile, and asserts: Original matches vanilla traces, Comfort has zero
+  roll, FOV within bounds, angular speed under the cap.
+- Physics and story timing are untouched; Original traces must match today's.
+
+#### Open questions for review
+1. Modern preset on Reduced (as today) or on Comfort?
+2. Forced turns: at 50 deg/s under Comfort some story turns may finish late. Cap them, or let
+   them complete under a short fade?
+3. Peripheral substitute cue (vignette or tint) where Comfort removes a distortion, or audio only?
+4. Is an FOV range of 60-90 vertical (about 91-121 deg horizontal at 16:9) enough?
