@@ -1,0 +1,68 @@
+# Comfort pass check: the same camera effects under Original and Comfort, with camera traces
+# (yaw pitch roll fov aspect pos per logic step) for tools/dev/comfort_check.py.
+#   pixi run dev --skip-story --tour tools/dev/tours/comfort.tour
+#   pixi run python tools/dev/comfort_check.py _tour/comfort
+wait active=1 timeout=60
+
+# ---------------- original
+bridge comfort original              # reset the view the same way each time
+script StartPlayerLookAt("BedCeilingLookTarget", 10, 10, "");
+sleep 3
+script StopPlayerLookAt();
+bridge comfort original
+sleep 0.5
+bridge camtrace 300 {out}/original_lookat.txt StartPlayerLookAt("BedDoorLookTarget", 10, 10, "");
+sleep 5.5
+script StopPlayerLookAt();
+bridge camtrace 240 {out}/original_roll.txt FadePlayerRollTo(40, 3, 120);
+sleep 1.5
+shot original_roll
+script FadePlayerRollTo(0, 3, 120);
+sleep 2.5
+bridge camtrace 120 {out}/original_spin.txt GivePlayerDamage(5, "Claws", true, false);
+sleep 2.5
+bridge camtrace 180 {out}/original_fov.txt FadePlayerFOVMulTo(0.5, 2);
+sleep 1
+shot original_zoom
+script FadePlayerFOVMulTo(1, 2);
+sleep 2
+script FadeRadialBlurTo(0.3, 2);
+script FadeImageTrailTo(1.5, 2);
+bridge camtrace 180 {out}/original_shake.txt StartScreenShake(0.05, 3, 0.3, 0.3);
+sleep 1.5
+shot original_blur_shake
+script FadeRadialBlurTo(0, 2);
+script FadeImageTrailTo(0, 2);
+sleep 3
+
+# ---------------- comfort
+bridge comfort original              # reset the view the same way each time
+script StartPlayerLookAt("BedCeilingLookTarget", 10, 10, "");
+sleep 3
+script StopPlayerLookAt();
+bridge comfort comfort
+sleep 0.5
+bridge camtrace 300 {out}/comfort_lookat.txt StartPlayerLookAt("BedDoorLookTarget", 10, 10, "");
+sleep 5.5
+script StopPlayerLookAt();
+bridge camtrace 240 {out}/comfort_roll.txt FadePlayerRollTo(40, 3, 120);
+sleep 1.5
+shot comfort_roll
+script FadePlayerRollTo(0, 3, 120);
+sleep 2.5
+bridge camtrace 120 {out}/comfort_spin.txt GivePlayerDamage(5, "Claws", true, false);
+sleep 2.5
+bridge camtrace 180 {out}/comfort_fov.txt FadePlayerFOVMulTo(0.5, 2);
+sleep 1
+shot comfort_zoom
+script FadePlayerFOVMulTo(1, 2);
+sleep 2
+script FadeRadialBlurTo(0.3, 2);
+script FadeImageTrailTo(1.5, 2);
+bridge camtrace 180 {out}/comfort_shake.txt StartScreenShake(0.05, 3, 0.3, 0.3);
+sleep 1.5
+shot comfort_blur_shake
+script FadeRadialBlurTo(0, 2);
+script FadeImageTrailTo(0, 2);
+sleep 3
+bridge comfort comfort
