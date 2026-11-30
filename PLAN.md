@@ -462,3 +462,14 @@ to vanilla (otherwise the scale would apply twice).
    fixed and widen with the screen (Hor+), so ultrawide gains width, not zoom. Slider 60-90 deg
    vertical. Original and Reduced default to 70.
    Settings: Original preset FOV 70; Modern preset FOV 75 with Comfort and the centre dot on.
+
+#### Built (2026-11-30)
+- Done as designed, with one change: the tuning lives in an in-game **Comfort tab** (profile box,
+  ten sliders, three checkboxes; any change shows Custom) and in user_settings.cfg [Comfort],
+  instead of a separate comfort.cfg. Original stays the built-in identity.
+- Checked with tools/dev/tours/comfort.tour and tools/dev/comfort_check.py (camera traces, Original
+  vs Comfort): roll 35 deg -> 0, forced turn 76 -> 52.5 deg/s, hit jolt 42 -> 5.5 deg, zoom pulse
+  37-69 -> 68-75 deg FOV, shake jitter 0.20 m -> under 0.01 m per frame.
+- Still to watch in real play: scenes whose timing depends on a forced turn finishing (decision 2),
+  lantern and arm feel, the edge darkening's strength in bright scenes, and that stock AMFP radial
+  blur fades may not animate at all (a vanilla quirk, left as is).
