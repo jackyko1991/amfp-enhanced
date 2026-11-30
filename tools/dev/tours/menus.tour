@@ -12,6 +12,8 @@ pad rb x2                          # Game > Graphics > Input
 shot options_input                 # gamepad column: layout, acceleration, vertical speed, dead zone
 pad rb x2                          # > Sound > Enhanced
 shot options_enhanced
+pad rb                             # > Comfort
+shot options_comfort               # profile, ten sliders, centre dot / edge darkening / steady view
 pad y                              # Y = OK from anywhere in the window
 wait window=title
 

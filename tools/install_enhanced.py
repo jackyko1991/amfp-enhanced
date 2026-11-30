@@ -154,6 +154,10 @@ def _planned(game: Path, payload: Path, save_folder: str = SAVE_FOLDER) -> dict[
             files[f"{DIR}/lang_main/{f.name}"] = f.read_bytes()
     for f in sorted((payload / "lang").glob("*.lang")):
         files[f"{DIR}/lang/{f.name}"] = f.read_bytes()
+    # Our own resources (textures such as the comfort edge vignette): found first via resources.cfg.
+    for f in sorted((payload / "override").rglob("*")) if (payload / "override").is_dir() else []:
+        if f.is_file():
+            files[f"{DIR}/override/{f.relative_to(payload / 'override').as_posix()}"] = f.read_bytes()
     # The 64-bit game and its DLLs: in our own folder, because the game root already has the
     # original game's 32-bit DLLs with the same names (SDL2.dll, OpenAL32.dll, glew32.dll ...).
     for f in sorted((payload / "bin").glob("*")):
@@ -266,6 +270,9 @@ def default_payload() -> Path:
         shutil.copy2(dll, payload / "bin" / dll.name)
     for f in (ROOT / "overlay" / "amfp_enhanced" / "lang").glob("*.lang"):
         shutil.copy2(f, payload / "lang" / f.name)
+    override = ROOT / "overlay" / "amfp_enhanced" / "override"
+    if override.is_dir():
+        shutil.copytree(override, payload / "override")
     return payload
 
 

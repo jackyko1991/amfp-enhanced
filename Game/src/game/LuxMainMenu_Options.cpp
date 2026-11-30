@@ -131,6 +131,11 @@ cLuxMainMenu_Options::cLuxMainMenu_Options(cGuiSet *apGuiSet, cGuiSkin *apGuiSki
 	mbSettingInitialValues = false;
 	mbApplyingPreset = false;
 	mpCBPreset = NULL;
+	mbRefreshingComfort = false;
+	mpTabComfort = NULL; mpCBComfortProfile = NULL;
+	for(int i = 0; i < 10; ++i) { mpSComfort[i] = NULL; mpLComfort[i] = NULL; }
+	for(int i = 0; i < 3; ++i) mpChBComfort[i] = NULL;
+	mComfortEdit = LuxComfortProfile(eLuxComfort_Comfort);
 
 	mbKeyConfigOpen = false;
 }
@@ -240,6 +245,7 @@ void cLuxMainMenu_Options::CreateMainGui()
 	mpTabSound = pTabFrame->AddTab(kTranslate("MainMenu","OptionsSound"));
 #endif
 	mpTab2026 = pTabFrame->AddTab(kTranslate("AMFP2026","OptionsTab")); // AMFP-2026
+	mpTabComfort = pTabFrame->AddTab(kTranslate("AMFP2026","ComfortTab")); // AMFP-2026: LuxComfort.h
 
 #if USE_GAMEPAD
 	///////////////////
@@ -275,6 +281,7 @@ void cLuxMainMenu_Options::CreateMainGui()
 	AddGraphicsOptions(mpTabGraphics);
 	AddSoundOptions(mpTabSound);
 	Add2026Options(mpTab2026);
+	AddComfortOptions(mpTabComfort);
 #endif
 	AddGameOptions(mpTabGame);
 	AddInputOptions(mpTabInput);
@@ -1253,10 +1260,127 @@ static void GetComfortVars(cResourceVarsObject& aObj, cLuxComfortValues& v)
 
 //-----------------------------------------------------------------------
 
+// Slider rows: 0-4 left column, 5-9 right column. Multipliers 0..1 (shown as %), FOV in degrees.
+static const char* const gvComfortSliderKeys[10] = { "ComfortHeadBob", "ComfortRoll", "ComfortShake", "ComfortBlur", "ComfortZoom",
+	"ComfortHeadSpin", "ComfortTurnSpeed", "ComfortLanternSway", "ComfortArmLag", "ComfortFov" };
+static const char* const gvComfortCheckKeys[3] = { "ComfortCentreDot", "ComfortEdgeCue", "ComfortSteadyView" };
+
+static float* ComfortSliderField(cLuxComfortValues& v, int i)
+{
+	float* vFields[10] = { &v.mfHeadBob, &v.mfRoll, &v.mfShake, &v.mfBlur, &v.mfZoom,
+						   &v.mfHeadSpin, &v.mfTurnSpeed, &v.mfLanternSway, &v.mfArmLag, &v.mfFov };
+	return vFields[i];
+}
+static bool* ComfortCheckField(cLuxComfortValues& v, int i)
+{
+	bool* vFields[3] = { &v.mbCentreDot, &v.mbEdgeCue, &v.mbSteadyView };
+	return vFields[i];
+}
+static float ComfortSliderMin(int i) { return i == 9 ? kLuxFovMin : 0.0f; }
+static float ComfortSliderMax(int i) { return i == 9 ? kLuxFovMax : 1.0f; }
+static float ComfortSliderStep(int i) { return i == 9 ? 1.0f : 0.05f; }
+
+void cLuxMainMenu_Options::AddComfortOptions(cWidgetTab* apTab)
+{
+	// AMFP-2026: Comfort tab (PLAN.md "Comfort pass"): a profile, the values behind it, extras.
+	float fBorderSize = 15;
+	cVector3f vPos(fBorderSize, 6 + fBorderSize + 4, 0.1f);
+
+	cWidgetLabel* pLabel = mpGuiSet->CreateWidgetLabel(vPos, -1, kTranslate("AMFP2026", "ComfortProfile"), apTab);
+	mpCBComfortProfile = mpGuiSet->CreateWidgetComboBox(vPos + cVector3f(pLabel->GetSize().x + 5, -2, 0), cVector2f(150, 25), _W(""), apTab);
+	mpCBComfortProfile->AddItem(kTranslate("AMFP2026", "ComfortOriginal"));
+	mpCBComfortProfile->AddItem(kTranslate("AMFP2026", "ComfortReduced"));
+	mpCBComfortProfile->AddItem(kTranslate("AMFP2026", "ComfortComfort"));
+	mpCBComfortProfile->AddItem(kTranslate("AMFP2026", "ComfortCustom"));
+	mpCBComfortProfile->AddCallback(eGuiMessage_SelectionChange, this, kGuiCallback(ComfortProfile_OnChange));
+	SetUpInput(pLabel, mpCBComfortProfile, false, kTranslate("AMFP2026", "ComfortProfileTip"));
+	vPos.y += mpCBComfortProfile->GetSize().y + 14;
+
+	const float fRowHeight = 30, fSliderX = 150, fColumnX = 290;
+	for(int i = 0; i < 10; ++i)
+	{
+		cVector3f vRow = vPos + cVector3f(i < 5 ? 0 : fColumnX, (float)(i % 5) * fRowHeight, 0);
+		pLabel = mpGuiSet->CreateWidgetLabel(vRow, -1, kTranslate("AMFP2026", gvComfortSliderKeys[i]), apTab);
+		mpSComfort[i] = mpGuiSet->CreateWidgetSlider(eWidgetSliderOrientation_Horizontal, vRow + cVector3f(fSliderX - 10, 0, 0), cVector2f(110, 20), 0, apTab);
+		SetUpSlider(mpSComfort[i], ComfortSliderMin(i), ComfortSliderMax(i), ComfortSliderStep(i), kGuiCallback(ComfortWidget_OnChange), &mpLComfort[i]);
+		SetUpInput(pLabel, mpSComfort[i], false, kTranslate("AMFP2026", tString(gvComfortSliderKeys[i]) + "Tip"));
+	}
+	vPos.y += 5 * fRowHeight + 4;
+
+	for(int i = 0; i < 3; ++i)
+	{
+		mpChBComfort[i] = mpGuiSet->CreateWidgetCheckBox(vPos, 0, kTranslate("AMFP2026", gvComfortCheckKeys[i]), apTab);
+		mpChBComfort[i]->AddCallback(eGuiMessage_CheckChange, this, kGuiCallback(ComfortWidget_OnChange));
+		SetUpInput(NULL, mpChBComfort[i], false, kTranslate("AMFP2026", tString(gvComfortCheckKeys[i]) + "Tip"));
+		vPos.y += mpChBComfort[i]->GetSize().y + 8;
+	}
+
+	// Navigation: one chain, top to bottom, left column then right (left / right move sliders).
+	iWidget* vOrder[14] = { mpCBComfortProfile, mpSComfort[0], mpSComfort[1], mpSComfort[2], mpSComfort[3], mpSComfort[4],
+							mpSComfort[5], mpSComfort[6], mpSComfort[7], mpSComfort[8], mpSComfort[9],
+							mpChBComfort[0], mpChBComfort[1], mpChBComfort[2] };
+	for(int i = 0; i < 14; ++i)
+	{
+		vOrder[i]->SetFocusNavigation(eUIArrow_Down, i + 1 < 14 ? vOrder[i + 1] : (iWidget*)mpBOK);
+		if(i > 0) vOrder[i]->SetFocusNavigation(eUIArrow_Up, vOrder[i - 1]);
+	}
+	apTab->GetTabLabel()->SetUserData(mpCBComfortProfile);
+	RefreshComfortWidgets();
+}
+
+void cLuxMainMenu_Options::SetComfortValueLabel(int i)
+{
+	if(mpLComfort[i] == NULL) return;
+	float fValue = *ComfortSliderField(mComfortEdit, i);
+	if(i == 9) mpLComfort[i]->SetText(cString::ToStringW((float)cMath::RoundToInt(fValue), 0, true));
+	else mpLComfort[i]->SetText(cString::ToStringW((float)cMath::RoundToInt(fValue * 100.0f), 0, true) + _W("%"));
+}
+
 void cLuxMainMenu_Options::RefreshComfortWidgets()
 {
-	// Comfort tab widgets follow mComfortEdit (filled in with the tab).
+	if(mpCBComfortProfile == NULL) return;
+	mbRefreshingComfort = true;
+	for(int i = 0; i < 10; ++i)
+	{
+		SetSliderValue(mpSComfort[i], *ComfortSliderField(mComfortEdit, i), false, ComfortSliderMin(i), ComfortSliderMax(i));
+		SetComfortValueLabel(i);
+	}
+	for(int i = 0; i < 3; ++i) mpChBComfort[i]->SetChecked(*ComfortCheckField(mComfortEdit, i), false);
+	mpCBComfortProfile->SetSelectedItem(LuxComfortDetect(mComfortEdit), false, false);
+	mbRefreshingComfort = false;
 }
+
+void cLuxMainMenu_Options::ReadComfortWidgets()
+{
+	for(int i = 0; i < 10; ++i)
+	{
+		float fValue = GetSliderValue(mpSComfort[i], ComfortSliderMin(i), ComfortSliderMax(i));
+		*ComfortSliderField(mComfortEdit, i) = i == 9 ? (float)cMath::RoundToInt(fValue) : (float)cMath::RoundToInt(fValue * 20.0f) / 20.0f;
+		SetComfortValueLabel(i);
+	}
+	for(int i = 0; i < 3; ++i) *ComfortCheckField(mComfortEdit, i) = mpChBComfort[i]->IsChecked();
+}
+
+bool cLuxMainMenu_Options::ComfortProfile_OnChange(iWidget* apWidget, const cGuiMessageData& aData)
+{
+	if(mbSettingInitialValues || mbRefreshingComfort) return true;
+	int lProfile = mpCBComfortProfile->GetSelectedItem();
+	if(lProfile >= 0 && lProfile < eLuxComfort_Custom) mComfortEdit = LuxComfortProfile(lProfile);
+	RefreshComfortWidgets();   // Custom: the values stay, the box shows what they are
+	return true;
+}
+kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_Options, ComfortProfile_OnChange);
+
+bool cLuxMainMenu_Options::ComfortWidget_OnChange(iWidget* apWidget, const cGuiMessageData& aData)
+{
+	if(mbSettingInitialValues || mbRefreshingComfort || mpCBComfortProfile == NULL) return true;
+	ReadComfortWidgets();
+	mbRefreshingComfort = true;
+	mpCBComfortProfile->SetSelectedItem(LuxComfortDetect(mComfortEdit), false, false);
+	mbRefreshingComfort = false;
+	return true;
+}
+kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_Options, ComfortWidget_OnChange);
 
 //-----------------------------------------------------------------------
 

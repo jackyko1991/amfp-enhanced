@@ -147,6 +147,19 @@ private:
 	cWidgetComboBox *mpCBFocusIconStyle;
 	cLuxComfortValues mComfortEdit; // AMFP-2026: the Comfort tab's values (LuxComfort.h)
 	void RefreshComfortWidgets();
+	void AddComfortOptions(cWidgetTab* apTab);
+	void ReadComfortWidgets();
+	void SetComfortValueLabel(int alIdx);
+	cWidgetTab *mpTabComfort;
+	cWidgetComboBox *mpCBComfortProfile;
+	cWidgetSlider *mpSComfort[10];
+	cWidgetLabel *mpLComfort[10];
+	cWidgetCheckBox *mpChBComfort[3];
+	bool mbRefreshingComfort;
+	bool ComfortProfile_OnChange(iWidget* apWidget, const cGuiMessageData& aData);
+	kGuiCallbackDeclarationEnd(ComfortProfile_OnChange);
+	bool ComfortWidget_OnChange(iWidget* apWidget, const cGuiMessageData& aData);
+	kGuiCallbackDeclarationEnd(ComfortWidget_OnChange);
 	cWidgetCheckBox *mpChBShowControlsHud; // AMFP-2026
 	cWidgetComboBox *mpCBPreset;
 	cWidgetCheckBox *mpChBFixGuiAspect;

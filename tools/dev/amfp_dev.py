@@ -209,6 +209,9 @@ def stage(language: str | None, extra: list[str] | None = None) -> Path:
     lang_dir.mkdir(parents=True, exist_ok=True)
     for f in (ROOT / "overlay" / "amfp_enhanced" / "lang").glob("*.lang"):
         shutil.copy2(f, lang_dir / f.name)
+    override = ROOT / "overlay" / "amfp_enhanced" / "override"
+    if override.is_dir():  # our own textures (comfort vignette), found first via resources.cfg
+        shutil.copytree(override, STAGE / "amfp_enhanced" / "override", dirs_exist_ok=True)
     folder = save_folder()
     folder.mkdir(parents=True, exist_ok=True)
     settings = folder / "main_settings.cfg"

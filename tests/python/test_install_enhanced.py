@@ -189,3 +189,13 @@ def test_shortcuts_point_at_the_enhanced_exe(game, tmp_path):
     assert len(calls) == 1
     assert str(game / "aamfp_enhanced.exe") in calls[0] and str(game) in calls[0]   # target and working dir
     assert "AMFP Enhanced.lnk" in calls[0]
+
+
+def test_override_files_are_installed(game, payload):
+    # our own textures (e.g. the comfort edge vignette) go to amfp_enhanced/override, found first
+    (payload / "override" / "gui").mkdir(parents=True)
+    (payload / "override" / "gui" / "amfp_comfort_vignette.tga").write_bytes(b"tga")
+    inst.install(game, payload)
+    assert (game / "amfp_enhanced" / "override" / "gui" / "amfp_comfort_vignette.tga").read_bytes() == b"tga"
+    inst.uninstall(game)
+    assert not (game / "amfp_enhanced" / "override" / "gui" / "amfp_comfort_vignette.tga").exists()
