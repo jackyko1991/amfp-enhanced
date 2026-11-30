@@ -1564,8 +1564,12 @@ void cLuxPlayer_SaveData::ToPlayer(cLuxMap *apMap,cLuxPlayer *apPlayer)
 	pCam->SetPitch(mvCameraAngles.x);
 	pCam->SetYaw(mvCameraAngles.y);
 	pCam->SetRoll(mvCameraAngles.z);
-	pCam->SetFOV(apPlayer->mfFOV * mfFOVMul);
-	pCam->SetAspect(apPlayer->mfAspect * mfAspectMul);
+	// AMFP-2026: comfort pass. The save keeps vanilla multipliers; the camera gets them as the
+	// current Comfort setting shapes them (Original: exactly mfFOV * mfFOVMul, mfAspect * mfAspectMul),
+	// and the roll is re-applied from the restored values on the next update.
+	apPlayer->ApplyCameraFovAspect();
+	apPlayer->mfCameraRollMul = -1.0f;
+	apPlayer->mbCamPrevValid = false;
 
 	if(apPlayer->mvHeadPosAdds.size() == mvHeadPosAdds.Size())
 	{

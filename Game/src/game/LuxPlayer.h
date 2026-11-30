@@ -286,6 +286,10 @@ public:
 	/** An effect reports how much of it Comfort removed (0..1); drives the edge darkening. */
 	void ReportComfortRemoved(float afX) { if(afX > mfComfortCueGoal) mfComfortCueGoal = afX; }
 	float GetComfortCue() const { return mfComfortCue; }
+	// AMFP-2026: camera readings for the dev bridge checks (comfort tour)
+	float GetCameraRollDeg() const;           // current camera roll, degrees
+	float GetCameraFovDeg() const;            // current vertical FOV, degrees
+	float GetCameraAngularSpeedDeg() const { return mfCamAngularSpeedDeg; } // last frame, yaw + pitch, deg/s
 	// AMFP-2026: bottom-right control hints (LuxContextControls.h)
 	bool GetShowControlsHud() { return mbShowControlsHud; }
 	void SetShowControlsHud(bool abX) { mbShowControlsHud = abX; }
@@ -357,6 +361,11 @@ private:
 	
 	void SpinHead(float afSpeed);
 	void UpdateHeadSpin(float afTimeStep);
+	// AMFP-2026: comfort pass, camera side (LuxComfortCam.h): the values that reach the camera
+	float GetCameraFOVTarget();
+	float GetCameraAspectTarget();
+	void ApplyCameraFovAspect();
+	void UpdateCameraAngularSpeed(float afTimeStep);
 
 	void CreateCharacterBody(iPhysicsWorld *apPhysicsWorld);
 
@@ -508,6 +517,13 @@ private:
 
 	float mfAspect;
 	float mfFOV;
+	// AMFP-2026: comfort pass, camera side
+	float mfCameraRollMul;      // roll multiplier last applied to the camera (re-applies on change)
+	float mfHeadSpinCueTime;    // how long a vanilla head spin would still run (edge darkening)
+	float mfCamPrevPitch;
+	float mfCamPrevYaw;
+	bool mbCamPrevValid;
+	float mfCamAngularSpeedDeg;
 
 	float mfTerrorIncSpeed;
 	float mfTerrorDecSpeed;
