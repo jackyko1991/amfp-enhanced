@@ -349,3 +349,31 @@ Open:
   only (winch, fuse box, candlestick, altar...). Words that appear everywhere (machine, steam,
   engine) are left out so the colour keeps its meaning. Bitmap fonts have no bold or italic, so
   colour (warm amber) is the emphasis. Drawn in hints, journal notes and the objective line.
+
+### Motion sickness: next steps (audit 2026-11-30, not started)
+Today: ReduceHeadBob scales only the walk/run/crouch bob (x0.3); ScriptedMotion (Full / Reduced
+0.35 / Off 0) scales only six script calls in LuxScriptHandler.cpp (FadeImageTrailTo,
+FadeRadialBlurTo, StartScreenShake, FadePlayerFOVMulTo, FadePlayerAspectMulTo, FadePlayerRollTo).
+Effects the C++ code starts itself are not covered. Planned, in order of value:
+1. Move the ScriptedMotion scale into the effects and player methods instead of the script
+   wrappers (no double scaling): cLuxEffect_ImageTrail::FadeTo and cLuxEffect_RadialBlur::FadeTo
+   (LuxEffectHandler.cpp, incl. infection floors), cLuxEffect_ShakeScreen::Start, and
+   cLuxPlayer::FadeFOVMulTo / FadeAspectMulTo / FadeRollTo. Covers voice flashbacks
+   (LuxPlayerHelpers.cpp:251-270, the biggest one), flashback areas, emotion flash, infection hit
+   zoom, the enemy-in-view blur pulse (LuxPlayerHelpers.cpp:1769-1796) and slime shake.
+2. Damage head spin (about 46 deg in 0.2 s on every enemy hit): scale mfHeadSpinDamageSpeed
+   (LuxPlayer.cpp:1688-1718) by the ScriptedMotion scale; Off = no spin.
+3. ReduceHeadBob also scales the landing bounce (LuxMoveState_Normal.cpp:687-702) and the hurt
+   panting bob (LuxPlayerHelpers.cpp:1012-1053).
+4. Centre dot that scripts cannot hide (ShowPlayerCrossHairIcons(false), 14 calls) as a comfort
+   option, on under Modern.
+5. Field of view slider (stock 70 deg vertical; LuxPlayer.cpp:95-97, re-apply in Reset and on
+   load, LuxSavedGameTypes.cpp:1567).
+6. Lean tilt option: keep the sideways step, drop the 15 deg roll (LuxPlayerHelpers.cpp:2744-2755).
+7. Cap the speed of forced turns under Reduced / Off (StartPlayerLookAt 66 calls,
+   FadePlayerPitchTo, MovePlayerHeadPos); keep them, they direct the story.
+8. Smaller: lantern pendulum sway (LuxHandObject_LightSource.cpp:276-355), hand lag of 13
+   samples (LuxPlayerHands.cpp:517-565), infection look lag when SmoothMouse is off
+   (LuxPlayerHelpers.cpp:565-658, LuxInputHandler.cpp:844-859), death roll; Modern could also
+   set the stock image trail / radial blur checkboxes.
+Items 1-4 ride on the existing options (no new checkboxes); 5 and 6 are new settings.
