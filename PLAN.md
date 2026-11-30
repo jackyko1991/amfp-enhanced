@@ -360,7 +360,7 @@ Open:
   distortion is clamped or removed, keep or substitute a peripheral-only cue (vignette, mild
   desaturation or tint) only if the engine already does it cleanly (to verify: the sepia/colour
   fade behind FadeSepiaColorTo, the screen fade overlay; no new shader unless it is cheap).
-- Opt-in. Original must stay 100 % vanilla.
+- Comfort by default (Modern preset); Original must stay 100 % vanilla.
 
 **Scale on output, not on input.** Today ScriptedMotion scales the goal values inside six script
 wrappers (LuxScriptHandler.cpp:1212, 1226, 1569, 1763, 1768, 1773). That misses effects the C++
@@ -427,8 +427,8 @@ to vanilla (otherwise the scale would apply twice).
   "Scripted camera effects" combo and the "Reduce head bob" checkbox; plus a "Field of view"
   slider and a "Centre dot" checkbox. Old profiles migrate: ScriptedMotion Full with
   ReduceHeadBob off -> Original; ScriptedMotion Off -> Comfort; anything else -> Reduced.
-- **Presets:** Original -> Comfort Original, FOV 70, no dot. Modern -> Reduced, dot on (Reduced
-  matches today's Modern: ScriptedMotion Reduced plus head bob x0.3). Comfort stays opt-in.
+- **Presets:** Original -> Comfort Original, FOV 70, no dot. Modern -> Comfort, FOV 75, dot on (see Decisions). Reduced
+  is today's Modern (ScriptedMotion Reduced plus head bob x0.3) and stays selectable.
 
 #### Code shape and tests
 - `LuxComfort.h` (pure, unit tested): the values struct, built-in profiles, clamping, and the
@@ -443,9 +443,22 @@ to vanilla (otherwise the scale would apply twice).
   roll, FOV within bounds, angular speed under the cap.
 - Physics and story timing are untouched; Original traces must match today's.
 
-#### Open questions for review
-1. Modern preset on Reduced (as today) or on Comfort?
-2. Forced turns: at 50 deg/s under Comfort some story turns may finish late. Cap them, or let
-   them complete under a short fade?
-3. Peripheral substitute cue (vignette or tint) where Comfort removes a distortion, or audio only?
-4. Is an FOV range of 60-90 vertical (about 91-121 deg horizontal at 16:9) enough?
+#### Decisions (user review, 2026-11-30)
+1. **Comfort is the default.** The Modern preset uses Comfort (the user still feels sick with
+   today's Reduced); the Comfort box keeps all three levels to choose from. Original stays vanilla.
+2. **Forced turns are capped, then checked.** Record each kind (StartPlayerLookAt,
+   FadePlayerPitchTo, MovePlayerHeadPos) with the dev bridge trace and screenshots, before and
+   after the cap, on the maps that use them. A turn that ends too late for its scene (still turning
+   when the script moves on) gets a short fade instead of the cap; note those turns in this file.
+3. **Substitute cue: subtle edge darkening, plus a mild tint.** Where Comfort removes or clamps a
+   distortion (roll, blur, smear, shake, FOV pulse, head spin), the removed amount drives a
+   full-screen vignette drawn on the HUD set: our own radial gradient texture
+   (overlay/amfp_enhanced/textures, generated, not a game asset), edges only, centre untouched,
+   eased in and out over about 0.3 s, at most about 0.35 alpha. A slight desaturated or warm tint
+   uses the existing sepia/colour fade if it reads well; otherwise darkening only. Audio is untouched.
+4. **Field of view.** Comfort default 75 deg vertical (about 108 deg horizontal at 16:9; vanilla is
+   70, about 102). A slightly wider view lowers the visual and vestibular mismatch; past about
+   110 deg horizontal the edges stretch, which brings its own discomfort. Keep the vertical angle
+   fixed and widen with the screen (Hor+), so ultrawide gains width, not zoom. Slider 60-90 deg
+   vertical. Original and Reduced default to 70.
+   Settings: Original preset FOV 70; Modern preset FOV 75 with Comfort and the centre dot on.
