@@ -22,6 +22,9 @@
 
 #include "LuxHelpFuncs.h"
 #include "LuxInputHandler.h"
+#if USE_SDL2
+#include <SDL2/SDL.h> // AMFP-2026: SDL_PumpEvents during long loads
+#endif
 
 //-----------------------------------------------------------------------
 
@@ -31,6 +34,14 @@
 // ~1.9:1) or plain white on a light menu image (~1.6:1). On the parchment screens draw solid
 // dark ink (~8.6:1); on the black loading-only screen a light fill inside a thin dark outline
 // (the user's picks). [Text] ReadableLoadingText="false" restores the stock look.
+// AMFP-2026: the engine calls this during map loads (cResources::SetLoadTickCallback)
+static void LuxLoadTick(int alStage, int alDone, int alTotal)
+{
+	if(gpBase && gpBase->mpLoadScreenHandler) gpBase->mpLoadScreenHandler->OnLoadTick(alStage, alDone, alTotal);
+}
+
+static tWString LoadTimesFile() { return gpBase->msBaseSavePath + _W("amfp_map_cache/load_times.cfg"); }
+
 static void DrawLoadingLabel(cGuiSet *apSet, const tWString& asText, iFontData *apFont, const cVector3f& avPos,
 							 const cVector2f& avSize, const cColor& aStockColor, bool abOnParchment)
 {
@@ -68,6 +79,8 @@ cLuxLoadScreenHandler::cLuxLoadScreenHandler() : iLuxUpdateable("LuxLoadScreenHa
 	//Get Engine
 	mpGui = gpBase->mpEngine->GetGui();
 	mpScene = gpBase->mpEngine->GetScene();
+	mbShowPercent = false; mbProgressMenuScreen = false; mlLastProgressDraw = 0; mpMenuLoadImage = NULL; // AMFP-2026
+	mbQuickTransitions = true; mbLoadDone = false;
 	mpGraphics = gpBase->mpEngine->GetGraphics();
 
 	///////////////////////////////
@@ -219,6 +232,7 @@ void cLuxLoadScreenHandler::GameScreenLoadDone(const tString& asEndSound ,float 
 	mfExtraTime = 0;
 	mfLoadingAlpha = 1.0f;
 	mState = eLuxLoadScreenState_Game;
+	mbLoadDone = true; // AMFP-2026
 	msGameScreenEndSound = asEndSound;
 
 	/////////////////////////////
@@ -229,7 +243,8 @@ void cLuxLoadScreenHandler::GameScreenLoadDone(const tString& asEndSound ,float 
 		float fTimeWanted = gpBase->mpHelpFuncs->GetStringDuration(sLoadText)*mfTextDurationMul;
 		if(fTimeWanted > afLoadTime)
 		{
-			mfExtraTime = cMath::Max(1.0f, fTimeWanted - afLoadTime - 3.0f);
+			// AMFP-2026: the picture fade counts as reading time (3 s, or 1 s with Quick transitions)
+			mfExtraTime = cMath::Max(1.0f, fTimeWanted - afLoadTime - (mbQuickTransitions ? 1.0f : 3.0f));
 		}
 
 		//Log("TimeTaken: %f TimeWanted: %f\n", afLoadTime,fTimeWanted);
@@ -279,13 +294,13 @@ void cLuxLoadScreenHandler::DrawGameScreen()
 
 void cLuxLoadScreenHandler::DrawMenuScreen()
 {
-	tWString sLoading = kTranslate("General", "Loading");
+	tWString sLoading = LoadingText();
 
 	cGuiSet *pSet = gpBase->mpHelpFuncs->GetSet();
 
 	//////////////////////
-	//Load Image
-	cGuiGfxElement *pImage = mpGui->CreateGfxTexture("menu_loading_screen.jpg", eGuiMaterial_Alpha, eTextureType_Rect);
+	//Load Image (AMFP-2026: kept while the percentage redraws)
+	cGuiGfxElement *pImage = mpMenuLoadImage ? mpMenuLoadImage : mpGui->CreateGfxTexture("menu_loading_screen.jpg", eGuiMaterial_Alpha, eTextureType_Rect);
 
 	//////////////////////
 	//Draw Image
@@ -302,7 +317,82 @@ void cLuxLoadScreenHandler::DrawMenuScreen()
 
 	//////////////////////
 	//Destroy Image
-	mpGui->DestroyGfx(pImage);
+	if(mbShowPercent && mbProgressMenuScreen) mpMenuLoadImage = pImage;
+	else if(pImage != mpMenuLoadImage) mpGui->DestroyGfx(pImage);
+}
+
+//-----------------------------------------------------------------------
+
+tWString cLuxLoadScreenHandler::LoadingText()
+{
+	tWString s = kTranslate("General", "Loading");
+	if(mbShowPercent == false) return s;
+	int lPct = mLoadProgress.Percent(cPlatform::GetApplicationTime());
+	return s + _W(" ") + cString::ToStringW((float)lPct, 0, true) + _W("%");
+}
+
+void cLuxLoadScreenHandler::BeginLoadProgress(const tString& asMapFile, bool abMenuScreen)
+{
+	msProgressMap = cString::SetFileExt(cString::GetFileName(asMapFile), "");
+	float vExpected[eLuxLoadPhase_LastEnum];
+	bool bKnown = false;
+	cConfigFile cfg(LoadTimesFile());
+	if(cfg.Load())
+		for(int i = 0; i < eLuxLoadPhase_LastEnum; ++i)
+		{
+			vExpected[i] = cfg.GetFloat("Map_" + msProgressMap, "Phase" + cString::ToString(i), 0);
+			bKnown = bKnown || vExpected[i] > 0;
+		}
+	mLoadProgress.Begin(bKnown ? vExpected : NULL, cPlatform::GetApplicationTime());
+	mbShowPercent = true;
+	mbProgressMenuScreen = abMenuScreen;
+	mlLastProgressDraw = cPlatform::GetApplicationTime();
+	cResources::SetLoadTickCallback(LuxLoadTick);
+}
+
+void cLuxLoadScreenHandler::SetLoadPhase(int alPhase)
+{
+	if(mLoadProgress.IsActive() == false) return;
+	mLoadProgress.SetPhase(alPhase, cPlatform::GetApplicationTime());
+	OnLoadTick(0, 0, 0);
+}
+
+void cLuxLoadScreenHandler::EndLoadProgress()
+{
+	if(mLoadProgress.IsActive() == false) return;
+	cResources::SetLoadTickCallback(NULL);
+	float vTaken[eLuxLoadPhase_LastEnum];
+	mLoadProgress.Finish(cPlatform::GetApplicationTime(), vTaken);
+	// Remember this map's phase times for the next estimate.
+	cConfigFile cfg(LoadTimesFile());
+	cfg.Load();
+	for(int i = 0; i < eLuxLoadPhase_LastEnum; ++i)
+		cfg.SetFloat("Map_" + msProgressMap, "Phase" + cString::ToString(i), vTaken[i]);
+	cfg.Save();
+	if(mpMenuLoadImage) { mpGui->DestroyGfx(mpMenuLoadImage); mpMenuLoadImage = NULL; }
+	if(mbProgressMenuScreen) mbShowPercent = false;   // the game screen keeps 100% while it fades
+}
+
+void cLuxLoadScreenHandler::OnLoadTick(int alStage, int alDone, int alTotal)
+{
+	if(mLoadProgress.IsActive() == false) return;
+	unsigned long lNow = cPlatform::GetApplicationTime();
+	if(alStage == 1) { mLoadProgress.SetPhase(eLuxLoadPhase_Static, lNow); mLoadProgress.SetCount(alDone, alTotal); }
+	else if(alStage == 2) { mLoadProgress.SetPhase(eLuxLoadPhase_Entities, lNow); mLoadProgress.SetCount(alDone, alTotal); }
+	if(lNow - mlLastProgressDraw < 100) return;
+	mlLastProgressDraw = lNow;
+#if USE_SDL2
+	SDL_PumpEvents(); // keeps Windows from calling a long load "Not responding"
+#endif
+	if(gpBase->mpConfigHandler->mbDevBridge) // dev runs: the shown value, for tools/dev checks
+		Log("AMFP-2026: loading %d%% (phase %d)\n", mLoadProgress.Percent(lNow), mLoadProgress.GetPhase());
+	if(mbProgressMenuScreen) DrawMenuScreen();
+	else
+	{
+		mfLoadingAlpha = 1.0f;
+		DrawGameScreen(gpBase->mpHelpFuncs->GetSet());
+		gpBase->mpHelpFuncs->DrawSetToScreen();
+	}
 }
 
 //-----------------------------------------------------------------------
@@ -313,6 +403,26 @@ void cLuxLoadScreenHandler::DrawBlankScreen()
 }
 
 //-----------------------------------------------------------------------
+
+void cLuxLoadScreenHandler::LoadUserConfig()
+{
+	mbQuickTransitions = gpBase->mpUserConfig->GetBool("Game", "QuickTransitions", true); // AMFP-2026
+}
+
+void cLuxLoadScreenHandler::SaveUserConfig()
+{
+	gpBase->mpUserConfig->SetBool("Game", "QuickTransitions", mbQuickTransitions);
+}
+
+void cLuxLoadScreenHandler::AnyKeyPressed()
+{
+	// AMFP-2026: Quick transitions: the load is done, the player has read enough; go on.
+	if(mbQuickTransitions && mState == eLuxLoadScreenState_Game && mbLoadDone)
+	{
+		mfLoadingAlpha = 0;
+		mfExtraTime = 0;
+	}
+}
 
 void cLuxLoadScreenHandler::ExitPressed()
 {
@@ -333,6 +443,8 @@ void cLuxLoadScreenHandler::ExitPressed()
 
 void cLuxLoadScreenHandler::Exit()
 {
+	mbShowPercent = false; // AMFP-2026
+	mbLoadDone = false;
 	if(mpCurrentImage)
 	{
 		mpGui->DestroyGfx(mpCurrentImage);
@@ -405,7 +517,8 @@ void cLuxLoadScreenHandler::UpdateGameState(float afTimeStep)
 	// LoadAlpha
 	if(mfLoadingAlpha >0)
 	{
-		mfLoadingAlpha -= afTimeStep*0.33f;
+		// AMFP-2026: Quick transitions fade the picture in 1 s instead of 3 (reading time is kept below)
+		mfLoadingAlpha -= afTimeStep*(mbQuickTransitions ? 1.0f : 0.33f);
 		if(mfLoadingAlpha<0)mfLoadingAlpha =0;
 		return;
 	}
@@ -477,20 +590,24 @@ void cLuxLoadScreenHandler::DrawGameScreen(cGuiSet *apSet)
 
 		///////////////////
 		//Loading
-		tWString sLoading = kTranslate("General", "Loading");
+		tWString sLoading = LoadingText(); // AMFP-2026: with the percentage
 		tWString sContinue = kTranslate("Game", "DeathPress");
 		cVector3f vPos(400, mfLoadingY,1);
 		
 		float fLoadAlpha = cMath::Max(0.0f, mfLoadingAlpha);
 
 		DrawLoadingLabel(apSet, sLoading, mpFontDefault, vPos, mvLoadingFontSize, cColor(mLoadingFontColor.r,mLoadingFontColor.g,mLoadingFontColor.b,mLoadingFontColor.a * fLoadAlpha), true);
+		// AMFP-2026: Quick transitions: once loaded, any key continues (fades in as "Loading" fades)
+		if(mbQuickTransitions && mbLoadDone && mState == eLuxLoadScreenState_Game)
+			DrawLoadingLabel(apSet, kTranslate("AMFP2026", "LoadContinue"), mpFontDefault, vPos, mvLoadingFontSize,
+				cColor(mLoadingFontColor.r,mLoadingFontColor.g,mLoadingFontColor.b,mLoadingFontColor.a * (1.0f - fLoadAlpha)), false); // light: the picture has faded to black
 		//apSet->DrawFont(sContinue, mpFontDefault, vPos, mvLoadingFontSize, cColor(mLoadingFontColor.r,mLoadingFontColor.g,mLoadingFontColor.b,mLoadingFontColor.a * fContinueAlpha), eFontAlign_Center);
 	}
 	//////////////////////
 	//Draw loading only
 	else
 	{
-		tWString sLoading = kTranslate("General", "Loading");
+		tWString sLoading = LoadingText(); // AMFP-2026: with the percentage
 		cVector3f vPos(400, 300-mvLoadingFontSize.y/2,1);
 
 		DrawLoadingLabel(apSet, sLoading, mpFontDefault, vPos, mvLoadingFontSize, mLoadingFontColor, false);

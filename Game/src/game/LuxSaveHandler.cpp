@@ -293,6 +293,7 @@ void cLuxSaveHandler::LoadGameFromFile(const tWString& asFile)
 	//cSerializeClass::SetLog(false);
 
 	LoadSaveGameData(pSaveGame);
+	gpBase->mpLoadScreenHandler->EndLoadProgress(); // AMFP-2026
 
 	hplDelete(pSaveGame);
 
@@ -393,6 +394,7 @@ void cLuxSaveHandler::LoadSaveGameData(cLuxSaveGame_SaveData *apSave)
 
 	//////////////////////////////////////
 	// Draw loading screen
+	gpBase->mpLoadScreenHandler->BeginLoadProgress(apSave->mMap.msFileName, true); // AMFP-2026: percentage
 	gpBase->mpLoadScreenHandler->DrawMenuScreen();
 
 	//////////////////////////////////////
@@ -447,6 +449,7 @@ void cLuxSaveHandler::LoadSaveGameData(cLuxSaveGame_SaveData *apSave)
 		cLuxMap *pNewMap = gpBase->mpMapHandler->LoadMap(apSave->mMap.msFileName, false);
 		if(pNewMap==NULL) FatalError("Could not load quicksave map '%s'\n", apSave->mMap.msFileName.c_str());
 
+		gpBase->mpLoadScreenHandler->SetLoadPhase(eLuxLoadPhase_Enter); // AMFP-2026
 		// Destroy old and set new
 		if(pCurrentMap) gpBase->mpMapHandler->DestroyMap(pCurrentMap, false);
 		gpBase->mpMapHandler->SetCurrentMap(pNewMap, false, false,"");

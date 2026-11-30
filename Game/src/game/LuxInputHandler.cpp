@@ -336,6 +336,7 @@ static tString gsLuxInputStringSeparator = ".";
 cLuxInputHandler::cLuxInputHandler() : iLuxUpdateable("LuxInputHandler")
 {
 	mbPrevPadB = false; // AMFP-2026
+	mbPrevLoadAnyKey = true;
 	mbDevPressExit = false;
 	mbSkipMuted = false;
 	mbGamepadMode = false;
@@ -1764,6 +1765,15 @@ void cLuxInputHandler::UpdateLoadScreenInput()
 	{
 		gpBase->mpLoadScreenHandler->ExitPressed();
 	}
+
+	// AMFP-2026: Quick transitions: any key, mouse button or pad button (a fresh press) continues.
+	bool bAny = mpInput->GetKeyboard()->KeyIsPressed() ||
+				mpInput->GetMouse()->ButtonIsDown(eMouseButton_Left) || mpInput->GetMouse()->ButtonIsDown(eMouseButton_Right);
+#ifdef USE_GAMEPAD
+	if(mpPad) for(int i = 0; i < eGamepadButton_LastEnum && !bAny; ++i) bAny = mpPad->ButtonIsDown((eGamepadButton)i);
+#endif
+	if(bAny && mbPrevLoadAnyKey == false) gpBase->mpLoadScreenHandler->AnyKeyPressed();
+	mbPrevLoadAnyKey = bAny;
 }
 
 //-----------------------------------------------------------------------

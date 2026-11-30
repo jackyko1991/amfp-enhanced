@@ -62,6 +62,7 @@ namespace hpl {
 
 	bool cResources::mbForceCacheLoadingAndSkipSaving = false;
 	tWString cResources::msMapCacheFolder = _W("");
+	cResources::tLoadTickFunc cResources::mpLoadTick = NULL;
 	bool cResources::mbCreateAndLoadCompressedMaps= false;
 
 	//-----------------------------------------------------------------------

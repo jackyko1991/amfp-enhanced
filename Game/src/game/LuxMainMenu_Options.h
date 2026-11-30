@@ -162,6 +162,7 @@ private:
 	bool ComfortWidget_OnChange(iWidget* apWidget, const cGuiMessageData& aData);
 	kGuiCallbackDeclarationEnd(ComfortWidget_OnChange);
 	cWidgetCheckBox *mpChBShowControlsHud; // AMFP-2026
+	cWidgetCheckBox *mpChBQuickTransitions; // AMFP-2026
 	cWidgetComboBox *mpCBPreset;
 	cWidgetCheckBox *mpChBFixGuiAspect;
 	cWidgetCheckBox *mpChBFixMouseScale;

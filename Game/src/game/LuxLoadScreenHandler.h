@@ -23,6 +23,7 @@
 //----------------------------------------------
 
 #include "LuxBase.h"
+#include "LuxLoadProgress.h" // AMFP-2026
 
 enum eLuxLoadScreenState
 {
@@ -61,6 +62,19 @@ public:
 	void DrawBlankScreen();
 
 	void ExitPressed();
+	/** AMFP-2026: any key / button after a load (Quick transitions): continue now. */
+	void AnyKeyPressed();
+	bool GetQuickTransitions() const { return mbQuickTransitions; }
+	void SetQuickTransitions(bool abX) { mbQuickTransitions = abX; }
+	void LoadUserConfig();
+	void SaveUserConfig();
+
+	// AMFP-2026: loading percentage (LuxLoadProgress.h). Begin before a map load, phases from the
+	// map handler, ticks from the engine (cResources::LoadTick); redraws at most every 100 ms.
+	void BeginLoadProgress(const tString& asMapFile, bool abMenuScreen);
+	void SetLoadPhase(int alPhase);
+	void EndLoadProgress();
+	void OnLoadTick(int alStage, int alDone, int alTotal);
 
 	/////////////////////
 	//Properties
@@ -82,6 +96,15 @@ private:
 	void UpdateGameState(float afTimeStep);
 	void DrawGameState(float afFrameTime);
 	void DrawGameScreen(cGuiSet *apSet);
+	tWString LoadingText();
+	cLuxLoadProgress mLoadProgress;
+	bool mbShowPercent;
+	bool mbProgressMenuScreen;
+	unsigned long mlLastProgressDraw;
+	tString msProgressMap;
+	cGuiGfxElement *mpMenuLoadImage;
+	bool mbQuickTransitions;
+	bool mbLoadDone;
 
 	//////////////////
 	// Data

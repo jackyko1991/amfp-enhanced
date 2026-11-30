@@ -410,7 +410,8 @@ void cLuxMapHandler::ChangeMap(const tString& asMapName, const tString& asStartP
 
     gpBase->mpHelpFuncs->PlayGuiSoundData(asStartSound, eSoundEntryType_Gui);
 
-	gpBase->mpEffectHandler->GetFade()->FadeOut(1.5f);
+	// AMFP-2026: Quick transitions halve the fade to black before a load
+	gpBase->mpEffectHandler->GetFade()->FadeOut(gpBase->mpLoadScreenHandler->GetQuickTransitions() ? 0.75f : 1.5f);
 
 	gpBase->mpPlayer->SetActive(false);
 }
@@ -599,7 +600,7 @@ void cLuxMapHandler::CheckMapChange(float afTimeStep)
 	///////////////////////////////////////
 	// Fade out and disable player
 	mMapChangeData.mbActive = false;
-	gpBase->mpEffectHandler->GetFade()->FadeIn(2.0f);
+	gpBase->mpEffectHandler->GetFade()->FadeIn(gpBase->mpLoadScreenHandler->GetQuickTransitions() ? 1.0f : 2.0f); // AMFP-2026
 	gpBase->mpPlayer->SetActive(true);
 
 	///////////////////////////////////////
@@ -628,6 +629,7 @@ void cLuxMapHandler::CheckMapChange(float afTimeStep)
 		// Draw loading screen
 		unsigned long lLoadStartTime = cPlatform::GetApplicationTime();
 		gpBase->mpSaveHandler->OnMapChangeStarted(); // AMFP-2026: autosave after the change (LuxAutoSave.h)
+		gpBase->mpLoadScreenHandler->BeginLoadProgress(mMapChangeData.msMapFile, false); // AMFP-2026: percentage
 		gpBase->mpLoadScreenHandler->DrawGameScreen();
 
 		unsigned long lT0 = cPlatform::GetApplicationTime(); // AMFP-2026: load timing log
@@ -645,6 +647,7 @@ void cLuxMapHandler::CheckMapChange(float afTimeStep)
 		cLuxMap *pLastMap = mpCurrentMap;
 		cLuxMap *pMap = LoadMap(mMapChangeData.msMapFile,true);
 		unsigned long lT2 = cPlatform::GetApplicationTime();
+		gpBase->mpLoadScreenHandler->SetLoadPhase(eLuxLoadPhase_Enter); // AMFP-2026
 		if(pMap == NULL)
 		{
 			Error("Could not load map '%s'!\n", mMapChangeData.msMapFile.c_str());
@@ -700,6 +703,7 @@ void cLuxMapHandler::CheckMapChange(float afTimeStep)
 		//Check if any more load time needed
 		fTimeTaken = (float)(cPlatform::GetApplicationTime() - lLoadStartTime)/1000.0f;
 		unsigned long lT5 = cPlatform::GetApplicationTime();
+		gpBase->mpLoadScreenHandler->EndLoadProgress(); // AMFP-2026
 		Log("AMFP-2026: map change to %s: %lu ms (screen %lu, save old %lu, load %lu, set current %lu, destroy old %lu, saved data + scripts %lu)\n",
 			sNewMapName.c_str(), lT5 - lLoadStartTime, lT0 - lLoadStartTime, lT1 - lT0, lT2 - lT1, lT3 - lT2, lT4 - lT3, lT5 - lT4);
 

@@ -504,8 +504,11 @@ namespace hpl {
 
 		////////////////////////////////////////
 		// Iterate Mesh Bodies
+		const int lTickTotal = lStaticMeshBodyNum + lStaticShapeBodyNum + lStaticMeshEntities; // AMFP-2026: progress
+		int lTickDone = 0;
 		for(int i=0; i<lStaticMeshBodyNum; ++i)
 		{
+			cResources::LoadTick(1, lTickDone++, lTickTotal);
 			//////////////////////////////////////
 			// General properties
 			tString sName, sMaterial;
@@ -533,6 +536,7 @@ namespace hpl {
 		// Iterate Shape Bodies
 		for(int i=0; i<lStaticShapeBodyNum; ++i)
 		{
+			cResources::LoadTick(1, lTickDone++, lTickTotal);
 			cHplMapShapeBody shapeBody;
 
 			binBuff.GetString(&shapeBody.msMaterial);
@@ -560,6 +564,7 @@ namespace hpl {
 		// Iterate Meshes
 		for(int mesh=0; mesh<lStaticMeshEntities; ++mesh)
 		{
+			cResources::LoadTick(1, lTickDone++, lTickTotal);
 			/////////////////////////
 			// General Data
 			tString sName, sMaterial;
@@ -995,10 +1000,13 @@ namespace hpl {
 		//Iterate and load static objects to a container
 		lStartTime = cPlatform::GetApplicationTime();
 		cXmlElement* pXmlStaticObjects = apXmlContents->GetFirstElement("StaticObjects");
+		int lTickTotal = 0, lTickDone = 0; // AMFP-2026: load progress (no cache: rebuild)
+		{ cXmlNodeListIterator countIt = pXmlStaticObjects->GetChildIterator(); while(countIt.HasNext()) { countIt.Next(); ++lTickTotal; } }
 		cXmlNodeListIterator it= pXmlStaticObjects->GetChildIterator();
 		while(it.HasNext())
 		{
 			cXmlElement* pXmlEntity = it.Next()->ToElement();
+			cResources::LoadTick(1, lTickDone++, lTickTotal);
 
 			CreateStaticObjectEntity(pXmlEntity, lstMeshEntities, pTempContainer);
 		}
@@ -2176,10 +2184,13 @@ namespace hpl {
 		/////////////////////////////////////
 		//Iterate all entities in contents
 		cXmlElement* pXmlEntities = apXmlContents->GetFirstElement("Entities");
+		int lTickTotal = 0, lTickDone = 0; // AMFP-2026: load progress
+		{ cXmlNodeListIterator countIt = pXmlEntities->GetChildIterator(); while(countIt.HasNext()) { countIt.Next(); ++lTickTotal; } }
 		cXmlNodeListIterator it = pXmlEntities->GetChildIterator();
 		while(it.HasNext())
 		{
 			cXmlElement* pXmlEntity = it.Next()->ToElement();
+			cResources::LoadTick(2, lTickDone++, lTickTotal);
 
 			CreateLoadedEntity(pXmlEntity, &lstLightBillboardListConnections);
 		}

@@ -59,6 +59,9 @@
     <Entry Name="ShowControlsHudTip">Shows which button to press when you can use or carry something.</Entry>
     <Entry Name="JournalToast">Show new hint / note shortcut</Entry>
     <Entry Name="JournalToastTip">When a hint or note is added, briefly show the button that opens it.</Entry>
+    <Entry Name="QuickTransitions">Quick transitions</Entry>
+    <Entry Name="QuickTransitionsTip">Shorter fades around map changes. Once loaded, any key continues; wait to read the text.</Entry>
+    <Entry Name="LoadContinue">Press any key to continue</Entry>
     <Entry Name="Guidance">Guidance:</Entry>
     <Entry Name="GuidanceTip">Light: objective on D-pad down or O. Normal: it returns when you are stuck, clue words coloured later. Full: always coloured.</Entry>
     <Entry Name="GuidanceOff">Off</Entry>

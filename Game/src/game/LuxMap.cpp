@@ -18,6 +18,7 @@
  */
 
 #include "LuxMap.h"
+#include "LuxLoadScreenHandler.h" // AMFP-2026
 
 #include "LuxConfigHandler.h"
 
@@ -192,6 +193,7 @@ bool cLuxMap::LoadFromFile(const tString & asFile, bool abLoadEntities)
 
 	//Load the world
 	mpWorld = mpEngine->GetScene()->LoadWorld(asFile,lFlags);
+	gpBase->mpLoadScreenHandler->SetLoadPhase(eLuxLoadPhase_Setup); // AMFP-2026: loading percentage
 	if(mpWorld==NULL)
 		FatalError("Could not load world file '%s'\n", asFile.c_str());
 

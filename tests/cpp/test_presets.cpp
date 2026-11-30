@@ -54,6 +54,7 @@ int main()
 	Expect("original no guidance", o.mlGuidance == eLuxGuidance_Off);
 	Expect("modern guidance normal", m.mlGuidance == eLuxGuidance_Normal);
 	Expect("autosave: off under original, every 10 min under modern", o.mlAutoSave == eLuxAutoSave_Off && m.mlAutoSave == eLuxAutoSave_Every10);
+	Expect("quick transitions under modern only", m.mbQuickTransitions && !o.mbQuickTransitions);
 	c = m; c.mlAutoSave = eLuxAutoSave_Every5;
 	Expect("autosave change makes custom", LuxDetectPreset(c) == eLuxPreset_Custom);
 	c = m; c.mlGuidance = eLuxGuidance_Full;

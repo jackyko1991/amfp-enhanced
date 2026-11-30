@@ -150,6 +150,7 @@ private:
 	bool mbDevPressExit;
 	bool mbSkipMuted;
 	bool mbGamepadMode;
+	bool mbPrevLoadAnyKey; // AMFP-2026: load screen continue (fresh presses only)
 	void UpdateInputMode();
 	int mlPadLayout;
 	bool mbPadLookAccel;

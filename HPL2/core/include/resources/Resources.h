@@ -235,6 +235,11 @@ namespace hpl {
 		 *  (the shipped caches there are an older format this engine rejects). Saved and date-checked. */
 		static void SetMapCacheFolder(const tWString& asX){ msMapCacheFolder = asX;}
 		static const tWString& GetMapCacheFolder(){ return msMapCacheFolder;}
+		/** AMFP-2026: load progress callback. Stage 0: a resource was loaded (no counts);
+		 *  1: static geometry / physics, done of total; 2: map entities, done of total. */
+		typedef void (*tLoadTickFunc)(int alStage, int alDone, int alTotal);
+		static void SetLoadTickCallback(tLoadTickFunc apX){ mpLoadTick = apX;}
+		static void LoadTick(int alStage, int alDone, int alTotal){ if(mpLoadTick) mpLoadTick(alStage, alDone, alTotal);}
 
 		static void SetCreateAndLoadCompressedMaps(bool abX){ mbCreateAndLoadCompressedMaps = abX;}
 		static bool GetCreateAndLoadCompressedMaps(){ return mbCreateAndLoadCompressedMaps ;}
@@ -281,6 +286,7 @@ namespace hpl {
 
 		static bool mbForceCacheLoadingAndSkipSaving;
 		static tWString msMapCacheFolder;
+		static tLoadTickFunc mpLoadTick;
 		static bool mbCreateAndLoadCompressedMaps;
 	};
 

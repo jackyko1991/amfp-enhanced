@@ -25,6 +25,7 @@
 #include "resources/LowLevelResources.h"
 #include "resources/FileSearcher.h"
 #include "resources/ResourceBase.h"
+#include "resources/Resources.h" // AMFP-2026: load progress
 
 #include "system/LowLevelSystem.h"
 
@@ -211,6 +212,7 @@ namespace hpl {
 
 	void iResourceManager::AddResource(iResourceBase* apResource, bool abLog, bool abAddToSet)
 	{
+		cResources::LoadTick(0, 0, 0); // AMFP-2026: a real load happened (redraw chance for the load screen)
 		tString sName = cString::ToLowerCase(apResource->GetName());
 
 		if(abAddToSet)
