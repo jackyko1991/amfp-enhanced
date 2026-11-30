@@ -491,3 +491,10 @@ to vanilla (otherwise the scale would apply twice).
   (20, game.cfg MaxAutoSaves); Enhanced "Autosave": Off / Map change / every 5, 10, 15 min at a
   safe moment (Modern: 10 min).
 - Each map change logs one timing line in hpl.log (tools/dev/tours/loading.tour).
+
+### Pending (next session)
+- Autosaves: keep the newest 5 instead of 20 (user approved 2026-11-30). Our own setting, not the
+  stock game.cfg MaxAutoSaves, so Original stays as shipped if wanted.
+- Mac (Apple Silicon) build: AngelScript 2.24 x64 assembly blocks ARM64.
+- Comfort pass, real play: forced-turn scene timing, lantern and arm feel, edge darkening strength.
+- Nexus packaging, tagged GitHub release, Linux pad layout strings.
