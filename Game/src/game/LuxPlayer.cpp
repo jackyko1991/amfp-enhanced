@@ -20,6 +20,7 @@
 #include "LuxPlayer.h"
 #include "LuxKeywordText.h" // AMFP-2026
 #include "LuxComfort.h"
+#include "LuxComfortCam.h"
 #include "LuxScriptedMotion.h" // old setting names, for migration
 #include "LuxContextControls.h"
 #include "input/ActionGamepadButton.h"
@@ -73,6 +74,12 @@ cLuxPlayer::cLuxPlayer() : iLuxUpdateable("LuxPlayer"), iLuxCollideCallbackConta
 	mComfort = LuxComfortProfile(eLuxComfort_Comfort); // AMFP-2026: the default until the profile's user config loads
 	mfComfortCue = 0;
 	mfComfortCueGoal = 0;
+	mfCameraRollMul = 1.0f;
+	mfHeadSpinCueTime = 0;
+	mfCamPrevPitch = 0;
+	mfCamPrevYaw = 0;
+	mbCamPrevValid = false;
+	mfCamAngularSpeedDeg = 0;
 	mbShowControlsHud = true;
 	mbShowJournalToast = true;
 	mlHudTextSize = eLuxHudText_Large;
@@ -382,8 +389,9 @@ void cLuxPlayer::Reset()
 	mpCamera->SetRoll(0.0f);
 	mpCamera->SetPitch(0.0f);
 	mpCamera->SetYaw(0.0f);
-	mpCamera->SetFOV(mfFOV*mfFOVMul);
-	mpCamera->SetAspect(mfAspect*mfAspectMul);
+	ApplyCameraFovAspect(); // AMFP-2026: base FOV and pulses as Comfort sets them (Original: stock)
+	mfHeadSpinCueTime = 0;
+	mbCamPrevValid = false;
 
 	////////////////////////
 	// Reset Helpers
@@ -443,6 +451,7 @@ void cLuxPlayer::Update(float afTimeStep)
 	// Update misc
 	CheckCollisionCallback("Player", gpBase->mpMapHandler->GetCurrentMap());
 	UpdateCamera(afTimeStep);
+	UpdateCameraAngularSpeed(afTimeStep); // AMFP-2026: for the dev bridge trace
 	UpdateTerror(afTimeStep);
 	UpdateFocusText(afTimeStep);
 	UpdateAvgSpeed(afTimeStep);
@@ -649,8 +658,8 @@ void cLuxPlayer::OnMapLeave(cLuxMap *apMap)
 	mfLeanRollMaxSpeed=0;
 
 	mpCamera->SetRoll(0.0f);
-	mpCamera->SetFOV(mfFOV*mfFOVMul);
-	mpCamera->SetAspect(mfAspect*mfAspectMul);
+	ApplyCameraFovAspect(); // AMFP-2026
+	mbCamPrevValid = false;
 }
 
 //-----------------------------------------------------------------------
@@ -1567,6 +1576,12 @@ void cLuxPlayer::UpdateHeadPosAdd(float afTimeStep)
 			
 			//If close enough to goal, slow down.
             float fSpeed = pPosAdd->mfMoveSpeed;
+			// AMFP-2026: scripted head moves (MovePlayerHeadPos, m/s) are capped with the turn speed.
+			if(i == eLuxHeadPosAdd_Script && mComfort.mfTurnSpeed < 1)
+			{
+				float fCap = LuxComfortHeadMoveCap(mComfort.mfTurnSpeed);
+				if(fCap > 0 && fSpeed > fCap) fSpeed = fCap;
+			}
 			if(fDist < pPosAdd->mfMoveSlowDownDist)
 			{
 				fSpeed *= fDist / pPosAdd->mfMoveSlowDownDist;
@@ -1602,8 +1617,6 @@ void cLuxPlayer::UpdateCamera(float afTimeStep)
 		
 		if(cMath::Abs(mfFOVMulGoal - mfFOVMul) < 0.004f) 
 			mfFOVMul = mfFOVMulGoal;
-
-		mpCamera->SetFOV(mfFOV*mfFOVMul);
 	}
 
 	////////////////
@@ -1614,8 +1627,16 @@ void cLuxPlayer::UpdateCamera(float afTimeStep)
 		mfAspectMul += afTimeStep * fSpeed;
 		
 		if(cMath::Abs(mfAspectMulGoal - mfAspectMul) < 0.004f) mfAspectMul = mfAspectMulGoal;
+	}
 
-		mpCamera->SetAspect(mfAspect*mfAspectMul);
+	// AMFP-2026: the pulses keep vanilla values; Comfort scales them where they reach the camera,
+	// every frame, so a changed option or FOV applies at once (cCamera ignores an unchanged value).
+	ApplyCameraFovAspect();
+	if(mComfort.mfZoom < 1)
+	{
+		float fFovGone = LuxComfortRemoved(mfFOVMul, LuxComfortMul(mfFOVMul, mComfort.mfZoom), kLuxCueFullFovMul);
+		float fAspectGone = LuxComfortRemoved(mfAspectMul, LuxComfortMul(mfAspectMul, mComfort.mfZoom), kLuxCueFullFovMul);
+		ReportComfortRemoved(fFovGone > fAspectGone ? fFovGone : fAspectGone);
 	}
 
 	bool bUpdatedRoll = false;
@@ -1641,8 +1662,13 @@ void cLuxPlayer::UpdateCamera(float afTimeStep)
 		float fSpeed = (mfPitchGoal - mpCamera->GetPitch()) * mfPitchSpeedMul;
 		if(fSpeed > mfPitchMaxSpeed) fSpeed = mfPitchMaxSpeed;
 		if(fSpeed < -mfPitchMaxSpeed) fSpeed = -mfPitchMaxSpeed;
+
+		// AMFP-2026: forced pitch fades (rad/s) are capped by the comfort turn speed. No momentum,
+		// so the capped fade still ends at its goal, only later (mbFadingPitch is not script-visible).
+		float fStep = afTimeStep * fSpeed;
+		if(mComfort.mfTurnSpeed < 1) fStep = LuxComfortLimitStep(fStep, afTimeStep, LuxComfortTurnCapDeg(mComfort.mfTurnSpeed));
 		
-        mpCamera->SetPitch( mpCamera->GetPitch() + afTimeStep * fSpeed );
+        mpCamera->SetPitch( mpCamera->GetPitch() + fStep );
 
 		if(cMath::Abs(mfPitchGoal - mpCamera->GetPitch()) < 0.004f)
         {
@@ -1666,8 +1692,17 @@ void cLuxPlayer::UpdateCamera(float afTimeStep)
 		bUpdatedRoll = true;
 	}
 
-	if(bUpdatedRoll)
-		mpCamera->SetRoll(mfRoll + mfLeanRoll);
+	// AMFP-2026: scripted roll, death / collapse roll and lean tilt keep vanilla values; Comfort
+	// scales their sum where it reaches the camera (the lean's sideways step is untouched).
+	if(bUpdatedRoll || mComfort.mfRoll != mfCameraRollMul)
+	{
+		float fRoll = mfRoll + mfLeanRoll;
+		if(mComfort.mfRoll < 1) fRoll *= mComfort.mfRoll;
+		mpCamera->SetRoll(fRoll);
+		mfCameraRollMul = mComfort.mfRoll;
+	}
+	if(mComfort.mfRoll < 1 && mfRoll != 0) // the share of scripted / death roll removed
+		ReportComfortRemoved(LuxComfortRemoved(mfRoll, mfRoll * mComfort.mfRoll, kLuxCueFullRollRad));
 
 	////////////////
 	// Cam pos
@@ -1750,6 +1785,13 @@ void cLuxPlayer::UpdateTerror(float afTimeStep)
 
 void cLuxPlayer::SpinHead(float afSpeed)
 {
+	// AMFP-2026: comfort scales the spin angle (Comfort about 7 deg instead of 46); the hit sound
+	// and the damage flash stay. The edge darkening runs as long as the vanilla spin would.
+	if(mComfort.mfHeadSpin < 1)
+	{
+		if(mfHeadSpinDeacc > 0) mfHeadSpinCueTime = afSpeed / mfHeadSpinDeacc;
+		afSpeed = LuxComfortSpinSpeed(afSpeed, mComfort.mfHeadSpin);
+	}
 	mvHeadSpinSpeed = cVector2f(cMath::RandRectf(-1,1), cMath::RandRectf(0,0.5f));
 	if(mvHeadSpinSpeed.x == 0 && mvHeadSpinSpeed.y == 0) mvHeadSpinSpeed.x = 1;
 	else mvHeadSpinSpeed.Normalize();
@@ -1762,6 +1804,11 @@ void cLuxPlayer::SpinHead(float afSpeed)
 
 void cLuxPlayer::UpdateHeadSpin(float afTimeStep)
 {
+	if(mfHeadSpinCueTime > 0) // AMFP-2026: the share of the spin Comfort removed
+	{
+		mfHeadSpinCueTime -= afTimeStep;
+		ReportComfortRemoved(1.0f - LuxComfortClamp01(mComfort.mfHeadSpin));
+	}
 	if(mvHeadSpinSpeed == 0)
 	{
 		return;
@@ -1778,6 +1825,49 @@ void cLuxPlayer::UpdateHeadSpin(float afTimeStep)
 	fLength -= afTimeStep * mfHeadSpinDeacc;
 	if(fLength < 0) fLength = 0;
     mvHeadSpinSpeed = vDir * fLength;	
+}
+
+//-----------------------------------------------------------------------
+
+// AMFP-2026: comfort pass, camera side. Original (FOV 70, zoom 1) gives exactly the stock
+// mfFOV * mfFOVMul and mfAspect * mfAspectMul.
+float cLuxPlayer::GetCameraFOVTarget()
+{
+	float fMul = mfFOVMul;
+	if(mComfort.mfZoom < 1) fMul = LuxComfortMul(fMul, mComfort.mfZoom);
+	return LuxComfortBaseFovRad(mfFOV, mComfort.mfFov) * fMul;
+}
+
+float cLuxPlayer::GetCameraAspectTarget()
+{
+	float fMul = mfAspectMul;
+	if(mComfort.mfZoom < 1) fMul = LuxComfortMul(fMul, mComfort.mfZoom);
+	return mfAspect * fMul;
+}
+
+void cLuxPlayer::ApplyCameraFovAspect()
+{
+	mpCamera->SetFOV(GetCameraFOVTarget());
+	mpCamera->SetAspect(GetCameraAspectTarget());
+}
+
+void cLuxPlayer::UpdateCameraAngularSpeed(float afTimeStep)
+{
+	float fPitch = mpCamera->GetPitch(), fYaw = mpCamera->GetYaw();
+	mfCamAngularSpeedDeg = mbCamPrevValid ? LuxComfortAngularSpeedDeg(mfCamPrevPitch, mfCamPrevYaw, fPitch, fYaw, afTimeStep) : 0;
+	mfCamPrevPitch = fPitch;
+	mfCamPrevYaw = fYaw;
+	mbCamPrevValid = true;
+}
+
+float cLuxPlayer::GetCameraRollDeg() const
+{
+	return cMath::ToDeg(mpCamera->GetRoll());
+}
+
+float cLuxPlayer::GetCameraFovDeg() const
+{
+	return cMath::ToDeg(mpCamera->GetFOV());
 }
 
 //-----------------------------------------------------------------------

@@ -20,6 +20,7 @@
 #include "LuxPlayerHelpers.h"
 
 #include "LuxPlayer.h"
+#include "LuxComfortCam.h"
 #include "LuxMapHelper.h"
 #include "LuxMapHandler.h"
 #include "LuxMap.h"
@@ -603,6 +604,7 @@ void cLuxPlayerCamDirEffects::Update(float afTimeStep)
 
 float cLuxPlayerCamDirEffects::AddAndGetYawAdd(float afX)
 {
+	if(mpPlayer->GetComfort().mbSteadyView) return afX; // AMFP-2026: no look lag at high infection
 	float fYaw = afX;
 	if(mlstPrevAdd.empty()==false) fYaw = mvSwayAdd.x * mfSwayAlpha + afX *(1-mfSwayAlpha);
 
@@ -612,6 +614,7 @@ float cLuxPlayerCamDirEffects::AddAndGetYawAdd(float afX)
 
 float cLuxPlayerCamDirEffects::AddAndGetPitchAdd(float afX)
 {
+	if(mpPlayer->GetComfort().mbSteadyView) return afX; // AMFP-2026: no look lag at high infection
 	float fPitch = afX;
 	if(mlstPrevAdd.empty()==false) fPitch = mvSwayAdd.y*mfSwayAlpha + afX *(1-mfSwayAlpha);
 
@@ -1050,7 +1053,10 @@ void cLuxPlayerHurt::Update(float afTimeStep)
 	}
 
 
-	mpPlayer->SetHeadPosAdd(eLuxHeadPosAdd_Hurt, cVector3f(0,mfPantPosAdd,0));
+	// AMFP-2026: the panting bob follows the head bob comfort setting (the sound stays).
+	float fPantPosAdd = mfPantPosAdd;
+	if(mpPlayer->GetComfort().mfHeadBob < 1) fPantPosAdd *= mpPlayer->GetComfort().mfHeadBob;
+	mpPlayer->SetHeadPosAdd(eLuxHeadPosAdd_Hurt, cVector3f(0,fPantPosAdd,0));
 
 }
 
@@ -1323,6 +1329,16 @@ void cLuxPlayerLookAt::Update(float afTimeStep)
 
 	cVector3f vSpeedDiff = vWantedSpeed - mvCurrentSpeed;
 	mvCurrentSpeed += vSpeedDiff*afTimeStep*10;
+
+	// AMFP-2026: comfort caps the turn rate (speeds are rad/s). The eased speed itself is clamped,
+	// so no momentum builds up behind the cap: the turn keeps its direction, overshoots no more
+	// than vanilla and still reaches the target, where the script callback fires as before.
+	if(mpPlayer->GetComfort().mfTurnSpeed < 1)
+	{
+		float fScale = LuxComfortTurnSpeedScale(mvCurrentSpeed.x, mvCurrentSpeed.y, LuxComfortTurnCapDeg(mpPlayer->GetComfort().mfTurnSpeed));
+		mvCurrentSpeed.x *= fScale;
+		mvCurrentSpeed.y *= fScale;
+	}
 
 	//Add Pitch
 	pCam->AddPitch(mvCurrentSpeed.x * afTimeStep);
