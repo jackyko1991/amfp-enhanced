@@ -328,7 +328,10 @@ tWString cLuxLoadScreenHandler::LoadingText()
 	tWString s = kTranslate("General", "Loading");
 	if(mbShowPercent == false) return s;
 	int lPct = mLoadProgress.Percent(cPlatform::GetApplicationTime());
-	return s + _W(" ") + cString::ToStringW((float)lPct, 0, true) + _W("%");
+	// "Loading (42%)...": the percentage goes before the translation's own trailing dots
+	size_t lEnd = s.size();
+	while(lEnd > 0 && (s[lEnd-1] == L'.' || s[lEnd-1] == 0x2026 || s[lEnd-1] == 0x3002 || s[lEnd-1] == L' ')) --lEnd;
+	return s.substr(0, lEnd) + _W(" (") + cString::ToStringW((float)lPct, 0, true) + _W("%)") + s.substr(lEnd);
 }
 
 void cLuxLoadScreenHandler::BeginLoadProgress(const tString& asMapFile, bool abMenuScreen)
@@ -595,12 +598,15 @@ void cLuxLoadScreenHandler::DrawGameScreen(cGuiSet *apSet)
 		cVector3f vPos(400, mfLoadingY,1);
 		
 		float fLoadAlpha = cMath::Max(0.0f, mfLoadingAlpha);
+		// AMFP-2026: Quick transitions: "Loading" fades out first, then the prompt fades in (no overlap)
+		bool bPrompt = mbQuickTransitions && mbLoadDone && mState == eLuxLoadScreenState_Game;
+		if(bPrompt) fLoadAlpha = cMath::Max(0.0f, 2.0f * mfLoadingAlpha - 1.0f);
 
 		DrawLoadingLabel(apSet, sLoading, mpFontDefault, vPos, mvLoadingFontSize, cColor(mLoadingFontColor.r,mLoadingFontColor.g,mLoadingFontColor.b,mLoadingFontColor.a * fLoadAlpha), true);
 		// AMFP-2026: Quick transitions: once loaded, any key continues (fades in as "Loading" fades)
-		if(mbQuickTransitions && mbLoadDone && mState == eLuxLoadScreenState_Game)
+		if(bPrompt)
 			DrawLoadingLabel(apSet, kTranslate("AMFP2026", "LoadContinue"), mpFontDefault, vPos, mvLoadingFontSize,
-				cColor(mLoadingFontColor.r,mLoadingFontColor.g,mLoadingFontColor.b,mLoadingFontColor.a * (1.0f - fLoadAlpha)), false); // light: the picture has faded to black
+				cColor(mLoadingFontColor.r,mLoadingFontColor.g,mLoadingFontColor.b,mLoadingFontColor.a * cMath::Min(1.0f, cMath::Max(0.0f, 1.0f - 2.0f * mfLoadingAlpha))), false); // light: the picture has faded to black
 		//apSet->DrawFont(sContinue, mpFontDefault, vPos, mvLoadingFontSize, cColor(mLoadingFontColor.r,mLoadingFontColor.g,mLoadingFontColor.b,mLoadingFontColor.a * fContinueAlpha), eFontAlign_Center);
 	}
 	//////////////////////

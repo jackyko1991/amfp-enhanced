@@ -29,6 +29,7 @@
 #include "LuxSaveHandler.h"
 #include "LuxConfigHandler.h"
 #include "LuxLoadScreenHandler.h"
+#include "LuxPreloader.h" // AMFP-2026
 #include "LuxMainMenu.h"
 
 #include "LuxEnemy.h"
@@ -218,6 +219,7 @@ cLuxMapHandler::cLuxMapHandler() : iLuxUpdateable("LuxMapHandler")
 	//////////////////////////
 	//Threading
 	mpSavedGameMutex = cPlatform::CreateMutEx();
+	mpPreloader = hplNew(cLuxPreloader, ()); // AMFP-2026
 
 	//////////////////////////
 	//Variables
@@ -231,6 +233,7 @@ cLuxMapHandler::cLuxMapHandler() : iLuxUpdateable("LuxMapHandler")
 
 cLuxMapHandler::~cLuxMapHandler()
 {
+	hplDelete(mpPreloader); // AMFP-2026
 	hplDelete(mpSavedGame);
 	hplDelete(mpSavedGameMutex);
 	hplDelete(mpSoundCallback);
@@ -444,9 +447,19 @@ void cLuxMapHandler::DestroyMap(cLuxMap* apMap, bool abLoadingSaveGame)
 
 //-----------------------------------------------------------------------
 
+void cLuxMapHandler::StopPreload()
+{
+	mpPreloader->Stop();
+}
+
+//-----------------------------------------------------------------------
+
 void cLuxMapHandler::SetCurrentMap(cLuxMap* apMap, bool abRunScript, bool abFirstTime, const tString& asPlayerPos)
 {
 	if(mpCurrentMap == apMap) return;
+	// AMFP-2026: warm the files of the maps after this one (or stop when leaving)
+	if(apMap && apMap->GetWorld()) mpPreloader->Start(apMap->GetWorld()->GetFilePath(), cResources::GetMapCacheFolder());
+	else mpPreloader->Stop();
 
 	//////////////////////////////////
 	//Unload stuff from previous map
@@ -629,6 +642,7 @@ void cLuxMapHandler::CheckMapChange(float afTimeStep)
 		// Draw loading screen
 		unsigned long lLoadStartTime = cPlatform::GetApplicationTime();
 		gpBase->mpSaveHandler->OnMapChangeStarted(); // AMFP-2026: autosave after the change (LuxAutoSave.h)
+		mpPreloader->Stop(); // AMFP-2026: the load needs the disk now
 		gpBase->mpLoadScreenHandler->BeginLoadProgress(mMapChangeData.msMapFile, false); // AMFP-2026: percentage
 		gpBase->mpLoadScreenHandler->DrawGameScreen();
 

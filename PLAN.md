@@ -473,3 +473,21 @@ to vanilla (otherwise the scale would apply twice).
 - Still to watch in real play: scenes whose timing depends on a forced turn finishing (decision 2),
   lantern and arm feel, the edge darkening's strength in bright scenes, and that stock AMFP radial
   blur fades may not animate at all (a vanilla quirk, left as is).
+
+### Loading and saves (built 2026-11-30)
+- **Map caches:** the shipped .map_cache files are an older format (version 11) the open-source
+  engine rejects, so every load rebuilt static geometry and physics. The engine now writes its own
+  caches once to Documents/Amnesia/<save>/amfp_map_cache/ (never the game folder; about 1.2 GB
+  when all maps are cached) and reuses them. Second visits: Cellar 15.9 -> 2.9 s, Factory 21.7 ->
+  4.6 s. Physics identical to a rebuild (door, chair, lever traces).
+- **Loading (42%)...** on map changes and save loads: engine counters for static objects and
+  entities, learned per-map phase times (amfp_map_cache/load_times.cfg) for the rest.
+- **Quick transitions** (Modern): fades 0.75 / 1 / 1 s instead of 1.5 / 3 / 2 s; once loaded,
+  any key continues; waiting keeps the reading time of the loading text.
+- **Preloading:** a low-priority thread reads the next maps' files (from ChangeMap calls and level
+  doors) into the OS file cache while you play: our cache file, the map, and the model, material
+  and texture folders it indexes (up to 1.5 GB). File reads only; stopped before every load.
+- **Saves:** pause menu "Save game" (manual, never rotated); autosaves rotate among themselves
+  (20, game.cfg MaxAutoSaves); Enhanced "Autosave": Off / Map change / every 5, 10, 15 min at a
+  safe moment (Modern: 10 min).
+- Each map change logs one timing line in hpl.log (tools/dev/tours/loading.tour).

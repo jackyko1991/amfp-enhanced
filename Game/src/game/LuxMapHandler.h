@@ -23,6 +23,7 @@
 //----------------------------------------------
 
 #include "LuxBase.h"
+class cLuxPreloader; // AMFP-2026
 
 //----------------------------------------------
 
@@ -140,6 +141,10 @@ public:
 	//////////////////////////////////
 	// Used to lock the SavedMapCollection
     iMutex *mpSavedGameMutex;
+    cLuxPreloader *mpPreloader; // AMFP-2026: warms the next map's files
+public:
+    void StopPreload();
+private:
 private:
 	void LoadMainConfig();
 	void SaveMainConfig();

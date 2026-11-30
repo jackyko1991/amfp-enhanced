@@ -394,6 +394,7 @@ void cLuxSaveHandler::LoadSaveGameData(cLuxSaveGame_SaveData *apSave)
 
 	//////////////////////////////////////
 	// Draw loading screen
+	gpBase->mpMapHandler->StopPreload(); // AMFP-2026: the load needs the disk now
 	gpBase->mpLoadScreenHandler->BeginLoadProgress(apSave->mMap.msFileName, true); // AMFP-2026: percentage
 	gpBase->mpLoadScreenHandler->DrawMenuScreen();
 
