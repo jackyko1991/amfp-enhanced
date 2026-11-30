@@ -27,6 +27,7 @@
 #include "LuxMapHandler.h"
 #include "LuxHelpFuncs.h"
 #include "LuxDebugHandler.h"
+#include "LuxComfortBody.h"
 #include <limits>
 
 //////////////////////////////////////////////////////////////////////////
@@ -275,6 +276,8 @@ void cLuxHandObject_LightSource::SetFlickering(bool abX)
 
 void cLuxHandObject_LightSource::UpdateSwayPhysics(float afTimeStep)
 {
+	float fSwayRestAngle = 0; // AMFP-2026: comfort, where the pendulum hangs at rest (straight down)
+
 	/////////////////////////////
 	// Update vel
 	{
@@ -284,6 +287,7 @@ void cLuxHandObject_LightSource::UpdateSwayPhysics(float afTimeStep)
 		float fDownAngle = pCam->GetPitch() * -1.0f;
 		fDownAngle += pCam->GetRoll() * mfSwayCameraRollMul;
 		fDownAngle = cMath::Clamp(fDownAngle, mvSwayDownAngleLimits.x, mvSwayDownAngleLimits.y);
+		fSwayRestAngle = fDownAngle;
 
 		float fAngle = mfSwayAngle - fDownAngle;
 
@@ -325,9 +329,19 @@ void cLuxHandObject_LightSource::UpdateSwayPhysics(float afTimeStep)
 	}
 
 	/////////////////////////////
+	// AMFP-2026: comfort, damp the pendulum as shown (LuxComfortBody.h): the physics above stay
+	// vanilla, the swing away from rest is scaled by LanternSway, so the amplitude and the swing
+	// speed shrink together with nothing new to oscillate. The light below turns with the damped
+	// swing. Original (1) shows the vanilla angle unchanged.
+	float fShownSwayAngle = mfSwayAngle;
+	float fSwayComfort = gpBase->mpPlayer->GetComfort().mfLanternSway;
+	if(fSwayComfort < 1.0f)
+		fShownSwayAngle = LuxComfortSwayAngle(mfSwayAngle, fSwayRestAngle, fSwayComfort, mvSwayAngleLimits.x, mvSwayAngleLimits.y);
+
+	/////////////////////////////
 	// Update Model matrix
-	cMatrixf mtxSway = cMath::MatrixRotate(mvSwayPinDir * mfSwayAngle, eEulerRotationOrder_XYZ);
-	cMatrixf mtxSwayLight = cMath::MatrixRotate(mvSwayPinDir * mfSwayAngle * 0.125f, eEulerRotationOrder_XYZ);
+	cMatrixf mtxSway = cMath::MatrixRotate(mvSwayPinDir * fShownSwayAngle, eEulerRotationOrder_XYZ);
+	cMatrixf mtxSwayLight = cMath::MatrixRotate(mvSwayPinDir * fShownSwayAngle * 0.125f, eEulerRotationOrder_XYZ);
 	//cMatrixf mtxTrans = cMath::MatrixMul(m_mtxOffset, mtxSway);
 	//mpMeshEntity->SetMatrix(mtxTrans);
 

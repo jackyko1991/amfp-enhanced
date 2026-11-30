@@ -688,11 +688,17 @@ void cLuxMoveState_Normal::UpdateHeadBob(float afTimeStep)
 	{
 		mfHeadGroundBounce += afTimeStep * mfGroundBounceSpeed * mfBounceSpeedMul;
 		
+		// AMFP-2026: comfort, the landing bounce (and its x3.5 fall-damage size) follows the head bob
+		// multiplier; it is added after the walk bob was scaled, so it escaped it. Timing, landing
+		// sound and damage are untouched. Original multiplies by exactly 1 (bit-exact vanilla).
+		float fBounceComfort = mpPlayer->GetComfort().mfHeadBob;
+		if(fBounceComfort > 1.0f) fBounceComfort = 1.0f;
+
 		//Slow down on way down, and back up go slow, speed up and then slow.
 		if(mfHeadGroundBounce < 0.5f)
-			mvHeadBob.y += sin(kPif + mfHeadGroundBounce * kPif) * mfGroundBounceSize * mfBounceSizeMul;
+			mvHeadBob.y += sin(kPif + mfHeadGroundBounce * kPif) * mfGroundBounceSize * mfBounceSizeMul * fBounceComfort;
 		else
-			mvHeadBob.y += (cMath::SmoothCurve( (mfHeadGroundBounce-0.5f)*2.0f )-1) * mfGroundBounceSize * mfBounceSizeMul;
+			mvHeadBob.y += (cMath::SmoothCurve( (mfHeadGroundBounce-0.5f)*2.0f )-1) * mfGroundBounceSize * mfBounceSizeMul * fBounceComfort;
 
 		if(mfHeadGroundBounce >= 1)
 		{

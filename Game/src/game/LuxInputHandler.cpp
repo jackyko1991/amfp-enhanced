@@ -1455,7 +1455,10 @@ void cLuxInputHandler::UpdateGamePlayerInput()
 	cVector2f vFinalPos;
 	//Check if position should be smoothed.
 
-	if ( mpPlayer->IsAtMaxInfectionLevel() )
+	// AMFP-2026: comfort, steady view drops the max-infection look lag (the last 30 mouse moves
+	// averaged, older ones weighted more): the mouse then behaves as at any other time (raw, or the
+	// player's own Smooth mouse choice). Original (steady view off) keeps the sluggish mouse.
+	if ( mpPlayer->IsAtMaxInfectionLevel() && mpPlayer->GetComfort().mbSteadyView == false )
 	{
 		vFinalPos = GetSluggishMousePos(vRelPos);
 	}
