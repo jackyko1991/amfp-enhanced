@@ -46,6 +46,41 @@ int main()
 		Expect("robust to odd steps", !t.TakeNudge());
 	}
 
+	// Two layers (Normal): plain nudge at 3 min, coloured at 6 min, colour stays until progress.
+	{
+		cLuxStuckTimer t(180.0f, 360.0f);
+		t.Update(179.0f, true);
+		Expect("layers: nothing before 3 min", !t.TakeNudge() && !t.IsColourLayer());
+		t.Update(1.0f, true);
+		Expect("layers: plain nudge at 3 min", t.TakeNudge() && !t.IsColourLayer());
+		t.Update(179.0f, true);
+		Expect("layers: quiet until 6 min", !t.TakeNudge() && !t.IsColourLayer());
+		t.Update(1.0f, true);
+		Expect("layers: coloured nudge at 6 min", t.TakeNudge() && t.IsColourLayer());
+		t.Update(359.0f, true);
+		Expect("layers: colour stays", !t.TakeNudge() && t.IsColourLayer());
+		t.Update(1.0f, true);
+		Expect("layers: then every 6 min", t.TakeNudge());
+		t.OnProgress();
+		Expect("layers: progress clears the colour", !t.IsColourLayer());
+		t.Update(1000.0f, true);
+		Expect("layers: a long frame gives one nudge", t.TakeNudge() && !t.TakeNudge());
+	}
+	{
+		cLuxStuckTimer t(180.0f, LuxGuidanceRepeat(eLuxGuidance_Full));
+		t.Update(180.0f, true); Expect("full: nudge at 3 min", t.TakeNudge());
+		t.Update(180.0f, true); Expect("full: every 3 min", t.TakeNudge());
+		Expect("full: no timed colour layer (always on)", !t.IsColourLayer() && LuxGuidanceKeywordsAlways(eLuxGuidance_Full));
+	}
+
+	// Levels.
+	Expect("off: nothing", !LuxGuidanceObjective(eLuxGuidance_Off) && !LuxGuidanceNudges(eLuxGuidance_Off));
+	Expect("light: objective only", LuxGuidanceObjective(eLuxGuidance_Light) && !LuxGuidanceNudges(eLuxGuidance_Light));
+	Expect("normal: nudges, colour only when stuck", LuxGuidanceNudges(eLuxGuidance_Normal) && !LuxGuidanceKeywordsAlways(eLuxGuidance_Normal)
+		&& LuxGuidanceRepeat(eLuxGuidance_Normal) == kLuxStuckColourTime);
+	Expect("old checkboxes", LuxGuidanceFromChecks(false, false) == eLuxGuidance_Off && LuxGuidanceFromChecks(true, false) == eLuxGuidance_Light
+		&& LuxGuidanceFromChecks(true, true) == eLuxGuidance_Normal);
+
 	if(gFailures == 0) std::printf("test_guidance: all passed\n");
 	return gFailures == 0 ? 0 : 1;
 }

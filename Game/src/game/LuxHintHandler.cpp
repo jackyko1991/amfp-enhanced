@@ -19,6 +19,7 @@
 
 #include "LuxHintHandler.h"
 #include "LuxPlayer.h" // AMFP-2026: HUD text size
+#include "LuxKeywordText.h" // AMFP-2026: clue words
 
 #include "LuxHelpFuncs.h"
 #include "input/Gamepad.h"
@@ -201,15 +202,13 @@ void cLuxHintHandler::DrawHintText(float afFrameTime, cGuiSet *apGuiSet)
 	mpFont->GetWordWrapRows(fMaxWidth,15, vFontSize, msCurrentText, &vRows);
     if(vRows.size()==1)
 	{
-		apGuiSet->DrawFont(mpFont, cVector3f(400,fStartY,20),vFontSize,cColor(1,mfAlpha), eFontAlign_Center, eGuiMaterial_FontNormal,
-							_W(" %ls"), msCurrentText.c_str());
+		LuxDrawTextRow(apGuiSet, mpFont, cVector3f(400,fStartY,20), vFontSize, cColor(1,mfAlpha), _W(" ") + msCurrentText, eFontAlign_Center);
 	}
 	else
 	{
 		for(size_t i=0; i<vRows.size(); ++i)
 		{
-			apGuiSet->DrawFont(mpFont, cVector3f(400-fMaxWidth*0.5f, fStartY + (float)i* (vFontSize.y+2.0f), 20),vFontSize,cColor(1,mfAlpha), eFontAlign_Left, eGuiMaterial_FontNormal,
-								_W(" %ls"), vRows[i].c_str());
+			LuxDrawTextRow(apGuiSet, mpFont, cVector3f(400-fMaxWidth*0.5f, fStartY + (float)i* (vFontSize.y+2.0f), 20), vFontSize, cColor(1,mfAlpha), _W(" ") + vRows[i]);
 		}
 	}
 

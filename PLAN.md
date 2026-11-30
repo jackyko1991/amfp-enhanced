@@ -336,3 +336,16 @@ Open:
 - Stuck nudge: after a few minutes without progress, one quiet line pointing to the journal
   hint (D-pad right).
 - Both are Enhanced options, on under Modern, off under Original, each with its own switch.
+
+### Guidance levels and clue colour (decision 2026-11-30, supersedes the two switches)
+- One Enhanced combo, Guidance: Off (Original) / Light / Normal (Modern) / Full.
+  - Light: the objective line (latest hint's title and first sentence) on new hints and on
+    D-pad down / O.
+  - Normal: also the stuck nudge. After 3 minutes without progress the objective comes back
+    plain; after 6 minutes again, now with clue words coloured, until the player progresses.
+    The colour is the second hint layer, so it only appears when someone is really stuck.
+  - Full: clue words always coloured; nudge every 3 minutes.
+- Clue words: a translatable list (AMFP2026/Keywords, "|" separated), puzzle objects and places
+  only (winch, fuse box, candlestick, altar...). Words that appear everywhere (machine, steam,
+  engine) are left out so the colour keeps its meaning. Bitmap fonts have no bold or italic, so
+  colour (warm amber) is the emphasis. Drawn in hints, journal notes and the objective line.

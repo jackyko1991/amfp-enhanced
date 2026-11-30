@@ -33,10 +33,13 @@
     <Entry Name="ShowControlsHudTip">Shows which button to press when you can use or carry something.</Entry>
     <Entry Name="JournalToast">Show new hint / note shortcut</Entry>
     <Entry Name="JournalToastTip">When a hint or note is added, briefly show the button that opens it.</Entry>
-    <Entry Name="ObjectiveReminder">Objective reminder</Entry>
-    <Entry Name="ObjectiveReminderTip">Show the latest hint's first line when it is new, and on D-pad down or O.</Entry>
-    <Entry Name="StuckNudge">Stuck nudge</Entry>
-    <Entry Name="StuckNudgeTip">After a while without progress, bring the latest hint back up.</Entry>
+    <Entry Name="Guidance">Guidance:</Entry>
+    <Entry Name="GuidanceTip">Light: objective on D-pad down or O. Normal: it returns when you are stuck, clue words coloured later. Full: always coloured.</Entry>
+    <Entry Name="GuidanceOff">Off</Entry>
+    <Entry Name="GuidanceLight">Light</Entry>
+    <Entry Name="GuidanceNormal">Normal</Entry>
+    <Entry Name="GuidanceFull">Full</Entry>
+    <Entry Name="Keywords">attic|painting|trophy room|guest bathroom|gate|fuse|fuse box|electrical switch|barrel|winch|fuelling station|church|truck|canister|fuel pump|candlestick|altar|lever|piston|control system|bilge|bilge pump|padlock|mixing device|ingredient|Compound X|sluice pump|decontamination chamber|cog|ignition controls|steam regulator|pipe|pressure system|pneumatic lift|coolant|valve|crank</Entry>
     <Entry Name="PadLayout">Gamepad layout</Entry>
     <Entry Name="PadLayoutClassic">Classic</Entry>
     <Entry Name="PadLayoutModern">Modern</Entry>

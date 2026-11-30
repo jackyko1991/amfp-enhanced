@@ -18,6 +18,7 @@
  */
 
 #include "LuxJournal.h"
+#include "LuxKeywordText.h" // AMFP-2026: clue words
 
 #include "LuxMapHandler.h"
 #include "LuxInputHandler.h"
@@ -298,7 +299,7 @@ void cLuxJournalStateData::OnDraw(float afFrameTime)
 		
 		for(size_t i=0; i<pPage->mvRows.size(); ++i)
 		{
-			mpJournal->mpGuiSet->DrawFont(pPage->mvRows[i], mpJournal->mpFontDefault, vPos, mpJournal->mvNoteFontSize, cColor(1,fAlpha));
+			LuxDrawTextRow(mpJournal->mpGuiSet, mpJournal->mpFontDefault, vPos, mpJournal->mvNoteFontSize, cColor(1,fAlpha), pPage->mvRows[i]); // AMFP-2026: clue words
 			vPos.y += mpJournal->mfNoteRowDist;
 		}
 	}
@@ -2450,6 +2451,19 @@ bool cLuxJournal::ListTextOnDraw(iWidget* apWidget, const cGuiMessageData& aData
 		apWidget->SetDefaultFontColor(cColor(232.0f/255.0f, 201.0f/255.0f, 28.0f/255.0f, apWidget->GetColorMul().a));
 	else
 		apWidget->SetDefaultFontColor(cColor(1.0f, apWidget->GetColorMul().a));
+
+	// AMFP-2026: clue words (LuxKeywordText.h). The label has already drawn by now, so it goes
+	// transparent (from the next frame) and the row is drawn here with its clue words coloured.
+	if(apWidget->HasFocus() == false && LuxKeywordsActive())
+	{
+		cWidgetLabel *pRow = static_cast<cWidgetLabel*>(apWidget);
+		apWidget->SetDefaultFontColor(cColor(1.0f, 0.0f));
+		cVector3f vPos = apWidget->GetGlobalPosition();
+		if(pRow->GetTextAlign() == eFontAlign_Center) vPos.x += apWidget->GetSize().x * 0.5f;
+		else if(pRow->GetTextAlign() == eFontAlign_Right) vPos.x += apWidget->GetSize().x;
+		LuxDrawTextRow(mpGuiSet, apWidget->GetDefaultFontType(), vPos, apWidget->GetDefaultFontSize(),
+					   cColor(1.0f, apWidget->GetColorMul().a), apWidget->GetText(), pRow->GetTextAlign());
+	}
 
 	return true;
 	/*

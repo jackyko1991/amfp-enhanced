@@ -18,6 +18,7 @@
  */
 
 #include "LuxPlayer.h"
+#include "LuxKeywordText.h" // AMFP-2026
 #include "LuxScriptedMotion.h"
 #include "LuxContextControls.h"
 #include "input/ActionGamepadButton.h"
@@ -72,8 +73,8 @@ cLuxPlayer::cLuxPlayer() : iLuxUpdateable("LuxPlayer"), iLuxCollideCallbackConta
 	mbShowControlsHud = true;
 	mbShowJournalToast = true;
 	mlHudTextSize = eLuxHudText_Large;
-	mbObjectiveReminder = true;
-	mbStuckNudge = true;
+	mlGuidance = -1;
+	SetGuidance(eLuxGuidance_Normal);
 	mfObjectiveTime = 0;
 	mbObjectiveIsNudge = false;
 	mbReduceHeadBob = true;
@@ -402,7 +403,7 @@ void cLuxPlayer::Update(float afTimeStep)
 {
 	mJournalToast.Update(afTimeStep); // AMFP-2026: only runs while playing
 	// AMFP-2026: the stuck timer counts only while the player walks around freely.
-	mStuckTimer.Update(afTimeStep, mbStuckNudge && mbActive && IsDead() == false && GetScriptMoveSpeedMul() > 0.3f);
+	mStuckTimer.Update(afTimeStep, LuxGuidanceNudges(mlGuidance) && mbActive && IsDead() == false && GetScriptMoveSpeedMul() > 0.3f);
 	if(mStuckTimer.TakeNudge() && gpBase->mpJournal->GetHintNum() > 0) ShowObjective(true);
 	if(mfObjectiveTime > 0) mfObjectiveTime -= afTimeStep;
 	mfTimeSinceLastVomit += afTimeStep;
@@ -497,8 +498,10 @@ void cLuxPlayer::LoadUserConfig()
 	mbReduceHeadBob = gpBase->mpUserConfig->GetBool("Game", "ReduceHeadBob", true);
 	mbShowJournalToast = gpBase->mpUserConfig->GetBool("Game", "ShowJournalToast", true);
 	mlHudTextSize = gpBase->mpUserConfig->GetInt("Game", "HudTextSize", eLuxHudText_Large);
-	mbObjectiveReminder = gpBase->mpUserConfig->GetBool("Game", "ObjectiveReminder", true);
-	mbStuckNudge = gpBase->mpUserConfig->GetBool("Game", "StuckNudge", true);
+	// Guidance level; profiles from before it existed kept two checkboxes.
+	int lOldGuidance = LuxGuidanceFromChecks(gpBase->mpUserConfig->GetBool("Game", "ObjectiveReminder", true),
+											 gpBase->mpUserConfig->GetBool("Game", "StuckNudge", true));
+	SetGuidance(gpBase->mpUserConfig->GetInt("Game", "Guidance", lOldGuidance));
 
 	RunHelperLuxMessage(eLuxUpdateableMessage_LoadUserConfig,0);
 }
@@ -512,8 +515,7 @@ void cLuxPlayer::SaveUserConfig()
 	gpBase->mpUserConfig->SetBool("Game", "ReduceHeadBob", mbReduceHeadBob);
 	gpBase->mpUserConfig->SetBool("Game", "ShowJournalToast", mbShowJournalToast);
 	gpBase->mpUserConfig->SetInt("Game", "HudTextSize", mlHudTextSize);
-	gpBase->mpUserConfig->SetBool("Game", "ObjectiveReminder", mbObjectiveReminder);
-	gpBase->mpUserConfig->SetBool("Game", "StuckNudge", mbStuckNudge);
+	gpBase->mpUserConfig->SetInt("Game", "Guidance", mlGuidance);
 
 	RunHelperLuxMessage(eLuxUpdateableMessage_SaveUserConfig,0);
 }
@@ -1310,8 +1312,19 @@ void cLuxPlayer::DrawStorySkip()
 
 //-----------------------------------------------------------------------
 
+void cLuxPlayer::SetGuidance(int alX)
+{
+	if(alX < eLuxGuidance_Off || alX >= eLuxGuidance_LastEnum) alX = eLuxGuidance_Normal;
+	if(alX == mlGuidance) return;
+	mlGuidance = alX;
+	mStuckTimer.SetTimes(kLuxStuckNudgeTime, LuxGuidanceRepeat(alX));
+}
+
+//-----------------------------------------------------------------------
+
 void cLuxPlayer::ShowObjective(bool abNudge)
 {
+	if(LuxGuidanceObjective(mlGuidance) == false) return; // AMFP-2026: Guidance Off
 	mfObjectiveTime = kLuxObjectiveShowTime;
 	mbObjectiveIsNudge = abNudge;
 }
@@ -1355,7 +1368,7 @@ void cLuxPlayer::DrawGuidance()
 	pSet->DrawFont(sHeader, mpFocusFont, cVector3f(fLeft, fY, 9.6f), fHeaderSize, cColor(0.85f, 0.75f, 0.55f, 0.8f * fAlpha), eFontAlign_Left);
 	fY += fHeaderSize + 6;
 	for(size_t i = 0; i < vRows.size(); ++i, fY += fRowHeight)
-		pSet->DrawFont(vRows[i], mpFocusFont, cVector3f(fLeft, fY, 9.6f), fSize, cColor(0.92f, 0.85f * fAlpha), eFontAlign_Left);
+		LuxDrawTextRow(pSet, mpFocusFont, cVector3f(fLeft, fY, 9.6f), fSize, cColor(0.92f, 0.85f * fAlpha), vRows[i]);
 }
 
 //-----------------------------------------------------------------------

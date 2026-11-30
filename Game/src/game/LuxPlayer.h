@@ -293,11 +293,11 @@ public:
 	// AMFP-2026: objective reminder and stuck nudge (LuxGuidance.h)
 	void ShowObjective(bool abNudge);
 	void OnGuidanceProgress() { mStuckTimer.OnProgress(); }
-	void OnNewHint() { mStuckTimer.OnProgress(); if(mbObjectiveReminder) ShowObjective(false); }
-	bool GetObjectiveReminder() { return mbObjectiveReminder; }
-	void SetObjectiveReminder(bool abX) { mbObjectiveReminder = abX; }
-	bool GetStuckNudge() { return mbStuckNudge; }
-	void SetStuckNudge(bool abX) { mbStuckNudge = abX; }
+	void OnNewHint() { mStuckTimer.OnProgress(); if(LuxGuidanceObjective(mlGuidance)) ShowObjective(false); }
+	int GetGuidance() { return mlGuidance; }
+	void SetGuidance(int alX);
+	/** Clue words coloured now: Guidance Full, or Normal after the second nudge until progress. */
+	bool ShowKeywords() { return LuxGuidanceKeywordsAlways(mlGuidance) || (LuxGuidanceNudges(mlGuidance) && mStuckTimer.IsColourLayer()); }
 	int GetHudTextSize() { return mlHudTextSize; }
 	void SetHudTextSize(int alX) { mlHudTextSize = alX; }
 	float GetHudTextScale() { return LuxHudTextScale(mlHudTextSize); } // AMFP-2026: LuxPresets.h
@@ -472,8 +472,7 @@ private:
 	bool mbReduceHeadBob;
 	bool mbShowJournalToast;
 	cLuxJournalToast mJournalToast;
-	bool mbObjectiveReminder;
-	bool mbStuckNudge;
+	int mlGuidance; // eLuxGuidance
 	int mlHudTextSize;
 	cLuxStuckTimer mStuckTimer;
 	float mfObjectiveTime;

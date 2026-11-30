@@ -7,6 +7,7 @@
 #define LUX_PRESETS_H
 
 #include "LuxScriptedMotion.h"
+#include "LuxGuidance.h"
 
 enum eLuxPreset
 {
@@ -40,8 +41,7 @@ struct cLuxPresetValues
 	bool mbSmoothMouse;
 	bool mbJournalToast;  // brief new hint / note rows
 	bool mbPadLookAccel;  // gamepad look acceleration
-	bool mbObjectiveReminder; // the latest hint's first line, on new hints and on request
-	bool mbStuckNudge;       // the objective line again after a while without progress
+	int mlGuidance;          // eLuxGuidance: objective line, stuck nudge, clue words
 	int mlHudTextSize;       // eLuxHudText
 	int mlScriptedMotion;
 	int mlTextureFilter;
@@ -66,8 +66,7 @@ inline cLuxPresetValues LuxPresetValues(int alPreset)
 	v.mbSmoothMouse = !bModern;  // stock smoothing lags the camera
 	v.mbJournalToast = bModern;
 	v.mbPadLookAccel = bModern;
-	v.mbObjectiveReminder = bModern;
-	v.mbStuckNudge = bModern;
+	v.mlGuidance = bModern ? eLuxGuidance_Normal : eLuxGuidance_Off;
 	v.mlHudTextSize = bModern ? eLuxHudText_Large : eLuxHudText_Normal;
 	v.mlScriptedMotion = bModern ? eLuxScriptedMotion_Reduced : eLuxScriptedMotion_Full;
 	// Graphics: stock defaults (LuxConfigHandler fallbacks) vs. the 2026 batch.
@@ -87,7 +86,7 @@ inline bool LuxPresetMatches(const cLuxPresetValues& a, const cLuxPresetValues& 
 		&& a.mbHDShadows == p.mbHDShadows && a.mbControlsHud == p.mbControlsHud
 		&& a.mbReduceHeadBob == p.mbReduceHeadBob && a.mbSmoothMouse == p.mbSmoothMouse
 		&& a.mbJournalToast == p.mbJournalToast && a.mbPadLookAccel == p.mbPadLookAccel
-		&& a.mbObjectiveReminder == p.mbObjectiveReminder && a.mbStuckNudge == p.mbStuckNudge
+		&& a.mlGuidance == p.mlGuidance
 		&& a.mlHudTextSize == p.mlHudTextSize
 		&& a.mlScriptedMotion == p.mlScriptedMotion && a.mlTextureFilter == p.mlTextureFilter
 		&& a.mfAnisotropy == fWantAniso && a.mlShadowQuality == p.mlShadowQuality

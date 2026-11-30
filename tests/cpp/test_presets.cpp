@@ -50,11 +50,11 @@ int main()
 	c = m; c.mbPadLookAccel = false;
 	Expect("accel off makes custom", LuxDetectPreset(c) == eLuxPreset_Custom);
 
-	// Guidance: objective reminder and stuck nudge on under Modern, off under Original.
-	Expect("original no guidance", !o.mbObjectiveReminder && !o.mbStuckNudge);
-	Expect("modern guidance", m.mbObjectiveReminder && m.mbStuckNudge);
-	c = m; c.mbStuckNudge = false;
-	Expect("nudge off makes custom", LuxDetectPreset(c) == eLuxPreset_Custom);
+	// Guidance: Off under Original; Normal under Modern (nudge, colour only when stuck).
+	Expect("original no guidance", o.mlGuidance == eLuxGuidance_Off);
+	Expect("modern guidance normal", m.mlGuidance == eLuxGuidance_Normal);
+	c = m; c.mlGuidance = eLuxGuidance_Full;
+	Expect("guidance change makes custom", LuxDetectPreset(c) == eLuxPreset_Custom);
 
 	// HUD text size: Normal (as shipped) under Original, Large under Modern; scale factors.
 	Expect("hud text sizes", o.mlHudTextSize == eLuxHudText_Normal && m.mlHudTextSize == eLuxHudText_Large);
