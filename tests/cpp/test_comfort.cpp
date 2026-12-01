@@ -34,7 +34,7 @@ int main()
 	Expect("comfort <= reduced <= original", bOrdered);
 	Expect("comfort: level horizon, no bob", c.mfRoll == 0 && c.mfHeadBob == 0);
 	Expect("comfort: dot, edge cue, steady view, FOV 75", c.mbCentreDot && c.mbEdgeCue && c.mbSteadyView && c.mfFov == 75.0f);
-	Expect("reduced = today's Modern (bob 0.3, effects 0.35)", r.mfHeadBob == 0.3f && r.mfShake == 0.35f && r.mfRoll == 0.35f);
+	Expect("reduced: bob 0.25 (about 3.5 cm walking), effects 0.35", r.mfHeadBob == 0.25f && r.mfShake == 0.35f && r.mfRoll == 0.35f);
 
 	// Detecting the profile; any change makes it Custom.
 	Expect("detect profiles", LuxComfortDetect(o) == eLuxComfort_Original && LuxComfortDetect(r) == eLuxComfort_Reduced

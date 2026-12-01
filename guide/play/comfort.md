@@ -17,7 +17,7 @@ slider afterwards shows *Custom*.
 
 | | Original | Reduced | Comfort |
 |---|---|---|---|
-| Head bob | 100 % | 30 % | 0 % |
+| Head bob | 100 % | 25 % | 0 % |
 | Camera tilt | 100 % | 35 % | 0 % |
 | Screen shake | 100 % | 35 % | 15 % |
 | Blur and smear | 100 % | 35 % | 20 % |
@@ -93,15 +93,20 @@ Steady view
 ## Measured in the game
 
 The comfort settings were checked with recorded camera traces, the same scripted moments played
-under *Original* and *Comfort*:
+under each profile:
 
-| Moment | Original | Comfort |
-|---|---|---|
-| Scripted camera tilt | 35° | 0° |
-| A forced turn | 76° per second | 52.5° per second |
-| The jolt when hit | 42° | 5.5° |
-| A fever zoom pulse | 37°–69° field of view | 68°–75° |
-| Shake jitter | 0.20 m per frame | under 0.01 m |
+| Moment | Original | Reduced | Comfort |
+|---|---|---|---|
+| Head bob while walking (up and down) | 13.7 cm | 3.4 cm | 0.1 cm |
+| Scripted camera tilt | 36° | 14° | 0° |
+| A forced turn | 76° per second | 75° per second | 52.5° per second |
+| The jolt when hit | 42° | 14° | 5.5° |
+| A fever zoom pulse | 37°–69° field of view | 58°–70° | 68°–75° |
+| Shake jitter | 0.19 m per frame | 0.01 m | 0.01 m |
+
+For scale: a person's head rises and falls about 4–5 cm per step when walking, and most
+first-person games use less than that. *Reduced* stays just under real walking; the original
+game's bob is about three times it.
 
 !!! tip "If you still feel unwell"
     Try *Comfort* with the field of view at 75–80°, turn on **Steady view** and the **Centre

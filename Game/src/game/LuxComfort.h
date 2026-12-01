@@ -51,7 +51,7 @@ inline cLuxComfortValues LuxComfortProfile(int alProfile)
 	switch(alProfile)
 	{
 	case eLuxComfort_Reduced:
-		v.mfHeadBob = 0.3f; v.mfRoll = 0.35f; v.mfShake = 0.35f; v.mfBlur = 0.35f; v.mfZoom = 0.35f;
+		v.mfHeadBob = 0.25f; v.mfRoll = 0.35f; v.mfShake = 0.35f; v.mfBlur = 0.35f; v.mfZoom = 0.35f;
 		v.mfHeadSpin = 0.35f; v.mfTurnSpeed = 0.5f; v.mfLanternSway = 0.6f; v.mfArmLag = 0.5f;
 		v.mfFov = kLuxVanillaFov; v.mbCentreDot = true; v.mbEdgeCue = true; v.mbSteadyView = true;
 		break;

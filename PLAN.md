@@ -517,6 +517,10 @@ to vanilla (otherwise the scale would apply twice).
   every script function registered). conda-forge's SDL2 is sdl2-compat and dlopens libSDL3 from
   its own folder, so bundle_macos.py bundles it too (the first launch aborted without it).
 
+- Reduced head bob 0.3 -> 0.25 (2026-12-01, user): measured walking bob peak to peak Original
+  13.7 cm, Reduced 3.4 cm (was 4.2), Comfort 0.1 cm; real walking is 4-5 cm. The comfort tour and
+  comfort_check.py now cover Reduced too. (The older design sketch above still says 0.3.)
+
 ### Pending (next session)
 - Mac play check: menus, a map load, gamepad, comfort, physics feel (scalar Newton), audio/EFX.
 - Docs site (agent, branch docs-site), then Nexus page and the community announcement.

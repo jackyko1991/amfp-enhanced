@@ -35,6 +35,37 @@ script FadeRadialBlurTo(0, 2);
 script FadeImageTrailTo(0, 2);
 sleep 3
 
+# ---------------- reduced
+bridge comfort original              # reset the view the same way each time
+script StartPlayerLookAt("BedCeilingLookTarget", 10, 10, "");
+sleep 3
+script StopPlayerLookAt();
+bridge comfort reduced
+sleep 0.5
+bridge camtrace 300 {out}/reduced_lookat.txt StartPlayerLookAt("BedDoorLookTarget", 10, 10, "");
+sleep 5.5
+script StopPlayerLookAt();
+bridge camtrace 240 {out}/reduced_roll.txt FadePlayerRollTo(40, 3, 120);
+sleep 1.5
+shot reduced_roll
+script FadePlayerRollTo(0, 3, 120);
+sleep 2.5
+bridge camtrace 120 {out}/reduced_spin.txt GivePlayerDamage(5, "Claws", true, false);
+sleep 2.5
+bridge camtrace 180 {out}/reduced_fov.txt FadePlayerFOVMulTo(0.5, 2);
+sleep 1
+shot reduced_zoom
+script FadePlayerFOVMulTo(1, 2);
+sleep 2
+script FadeRadialBlurTo(0.3, 2);
+script FadeImageTrailTo(1.5, 2);
+bridge camtrace 180 {out}/reduced_shake.txt StartScreenShake(0.05, 3, 0.3, 0.3);
+sleep 1.5
+shot reduced_blur_shake
+script FadeRadialBlurTo(0, 2);
+script FadeImageTrailTo(0, 2);
+sleep 3
+
 # ---------------- comfort
 bridge comfort original              # reset the view the same way each time
 script StartPlayerLookAt("BedCeilingLookTarget", 10, 10, "");

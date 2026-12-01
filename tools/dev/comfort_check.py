@@ -1,7 +1,7 @@
 """Check the comfort tour's camera traces (tools/dev/tours/comfort.tour).
 
 Each trace line: step yaw pitch roll fov aspect x y z (degrees, one line per logic step, 60/s).
-Prints a table per effect for Original and Comfort and checks the Comfort limits:
+Prints a table per effect for Original, Reduced and Comfort and checks the Comfort limits:
 level horizon, forced turns under the cap, a small hit jolt, gentle zoom pulses.
     pixi run python tools/dev/comfort_check.py _tour/comfort
 """
@@ -45,7 +45,7 @@ def main(argv: list[str]) -> int:
     for effect in ("lookat", "roll", "spin", "fov", "shake"):
         print(f"\n{effect}")
         res = {}
-        for prof in ("original", "comfort"):
+        for prof in ("original", "reduced", "comfort"):
             f = out / f"{prof}_{effect}.txt"
             if not f.exists():
                 print(f"  {prof:9s} (no trace)")
