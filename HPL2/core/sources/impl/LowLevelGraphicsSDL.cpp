@@ -37,6 +37,9 @@
 
 #include "impl/LowLevelGraphicsSDL.h"
 #include "impl/SoftwareGamma.h" // AMFP-2026
+#ifdef __APPLE__
+namespace hpl { void OSXActivateApp(); } // PlatformMacOSX.mm, AMFP-2026
+#endif
 #include "impl/SDLFontData.h"
 #include "impl/SDLTexture.h"
 //#include "impl/CGShader.h"
@@ -343,6 +346,14 @@ namespace hpl {
 
 		//Turn off cursor as default
 		ShowCursor(false);
+
+#if SDL_VERSION_ATLEAST(2, 0, 0)
+		// AMFP-2026: take focus when the window opens (macOS left it in the background)
+		SDL_RaiseWindow(mpScreen);
+	#ifdef __APPLE__
+		OSXActivateApp();
+	#endif
+#endif
 
 		//Gamma
 		mfGammaCorrection = 1.0f;

@@ -52,6 +52,21 @@ namespace hpl {
         return sTemp;
     }
 
+    // AMFP-2026: bring the game to the front when its window opens. Started from Steam, a
+    // script or the terminal (not by LaunchServices), macOS left it behind the launching app
+    // and the player had to click it first.
+    void OSXActivateApp()
+    {
+        NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+        [NSApplication sharedApplication];
+        [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+        [NSApp activateIgnoringOtherApps:YES]; // macOS 14 prefers -activate; this works on 11+
+#pragma clang diagnostic pop
+        [pool drain];
+    }
+
     void OSXAlertBox(eMsgBoxType eType, tString caption, tString message)
     {
         NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];

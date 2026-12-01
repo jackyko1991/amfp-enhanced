@@ -24,15 +24,22 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 IS_WINDOWS = sys.platform == "win32"
+IS_MAC = sys.platform == "darwin"
 # The sandbox links to the game's data folders and holds the build under test with its libraries.
 # Windows: _stage64 (the game's own 32-bit DLLs stay out); Linux: on the native file system.
 STAGE = ROOT / "_stage64" if IS_WINDOWS else Path.home() / "amfp_stage"
 EXE_NAME = "AmnesiaAMFP.exe" if IS_WINDOWS else "AmnesiaAMFP"
+# macOS: the build is an app bundle; staged as <stage>/AMFP Enhanced.app, which starts in its
+# parent folder (Info.plist StartFolder), i.e. the sandbox.
+MAC_APP = "AMFP Enhanced.app"
+MAC_BUNDLE_ID = "io.github.amfp-enhanced.game"
 # Where the game's own files are (read-only use). Linux: a copy on the Linux disk
 # (~/amfp_game) when there is one; reading through /mnt/d makes startup take minutes.
 def _default_game_dir() -> str:
     if IS_WINDOWS:
         return r"D:\SteamLibrary\steamapps\common\Machine for Pigs"
+    if IS_MAC:
+        return str(Path.home() / "Library" / "Application Support" / "Steam" / "steamapps" / "common" / "Machine for Pigs")
     local = Path.home() / "amfp_game"
     return str(local) if local.is_dir() else "/mnt/d/SteamLibrary/steamapps/common/Machine for Pigs"
 
@@ -129,7 +136,10 @@ def launch_args(map_file: str | None) -> list[str]:
 
 # ------------------------------------------------------------------------------ paths
 def documents_dir() -> Path:
-    """Parent of the game's Amnesia/<save folder> (Windows: Documents; Linux: ~/.frictionalgames)."""
+    """Parent of the game's Amnesia/<save folder> (Windows: Documents; Linux: ~/.frictionalgames;
+    macOS: ~/Library/Application Support/Frictional Games)."""
+    if IS_MAC:
+        return Path.home() / "Library" / "Application Support" / "Frictional Games"
     if not IS_WINDOWS:
         return Path.home() / ".frictionalgames"
     buf = ctypes.create_unicode_buffer(260)
@@ -147,7 +157,7 @@ def save_folder() -> Path:
 
 # ------------------------------------------------------------------------------ cycle
 def build() -> None:
-    preset = "windows" if IS_WINDOWS else "linux"
+    preset = "windows" if IS_WINDOWS else "macos" if IS_MAC else "linux"
     subprocess.run(["cmake", "--build", "--preset", preset], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
 
 
@@ -156,6 +166,8 @@ def built_exe() -> Path:
         return Path(os.environ["AMFP_BUILT_EXE"])
     if IS_WINDOWS:
         return ROOT / "build" / "windows" / "Game" / "src" / "Release" / EXE_NAME
+    if IS_MAC:  # the app bundle (self-contained after pixi run bundle-macos; else uses pixi's libs)
+        return ROOT / "build" / "macos" / "Game" / "src" / "AmnesiaAMFP.app"
     return ROOT / "build" / "linux" / "Game" / "src" / EXE_NAME
 
 
@@ -173,7 +185,7 @@ def stage_links() -> None:
     STAGE.mkdir(parents=True, exist_ok=True)
     skip = {"amfp_enhanced"}
     for entry in GAME_DIR.iterdir():
-        if entry.name in skip or entry.suffix.lower() in {".exe", ".dll"}:
+        if entry.name in skip or entry.suffix.lower() in {".exe", ".dll", ".app"}:
             continue
         link = STAGE / entry.name
         if link.exists() or link.is_symlink():
@@ -201,7 +213,11 @@ def stage(language: str | None, extra: list[str] | None = None) -> Path:
     kill()  # a running game locks the exe
     time.sleep(0.5)
     stage_links()
-    shutil.copy2(built_exe(), STAGE / EXE_NAME)
+    if IS_MAC:
+        shutil.rmtree(STAGE / MAC_APP, ignore_errors=True)
+        shutil.copytree(built_exe(), STAGE / MAC_APP, symlinks=True)
+    else:
+        shutil.copy2(built_exe(), STAGE / EXE_NAME)
     if IS_WINDOWS:  # the runtime DLLs the CMake build copied next to the exe
         for dll in built_exe().parent.glob("*.dll"):
             shutil.copy2(dll, STAGE / dll.name)
@@ -237,9 +253,28 @@ def start_watchdog(seconds: float) -> None:
     t.start()
 
 
+def staged_exe() -> Path:
+    return STAGE / MAC_APP / "Contents" / "MacOS" / EXE_NAME if IS_MAC else STAGE / EXE_NAME
+
+
+def bring_to_front(delay: float = 4.0) -> None:
+    """macOS: a game started from a script stays behind the terminal; ask it to activate (an Apple
+    Event to the running app, so no Accessibility permission is needed) once its window is up."""
+    import threading
+
+    def go() -> None:
+        time.sleep(delay)
+        subprocess.run(["osascript", "-e", f'tell application id "{MAC_BUNDLE_ID}" to activate'],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    threading.Thread(target=go, daemon=True).start()
+
+
 def launch(map_file: str | None) -> subprocess.Popen:
     kill()
-    return subprocess.Popen([str(STAGE / EXE_NAME), *launch_args(map_file)], cwd=STAGE)
+    proc = subprocess.Popen([str(staged_exe()), *launch_args(map_file)], cwd=STAGE)
+    if IS_MAC:
+        bring_to_front()
+    return proc
 
 
 def flatten_screenshot(path: Path) -> None:
