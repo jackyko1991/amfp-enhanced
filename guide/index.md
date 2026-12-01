@@ -3,7 +3,12 @@ hide:
   - navigation
 ---
 
-# AMFP Enhanced
+<div class="amfp-hero" markdown>
+![An engraved brass plate: two meshing gears, a steam pipe with a valve wheel and a pressure gauge, around the name AMFP Enhanced](assets/img/hero-dark.svg#only-dark){ width="1200" height="300" }
+![An engraved brass plate: two meshing gears, a steam pipe with a valve wheel and a pressure gauge, around the name AMFP Enhanced](assets/img/hero-light.svg#only-light){ width="1200" height="300" }
+</div>
+
+# AMFP Enhanced { .amfp-visually-hidden }
 
 <p class="amfp-lead">The same descent, the same machine. A steadier view, a gamepad that answers,
 and text that fits the screen.</p>
@@ -19,7 +24,7 @@ Games or The Chinese Room. You need your own copy of the game (Steam or GOG); th
 ships source code only, never the game's files, art, sound or text.
 </div>
 
-## What it changes
+## Features Update
 
 - **Comfort.** Camera tilt, sway, shake, smearing and sudden zooms can be softened or removed,
   each on its own slider, without taking the fever out of the story.
