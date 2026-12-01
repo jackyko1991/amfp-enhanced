@@ -262,6 +262,7 @@ public:
 	tWString msDefaultProfileName;
 
 	tWString msBaseSavePath;
+	tWString msMapCachePath; // AMFP-2026: <personal>/Amnesia/AMFP Enhanced/map_cache/, outside the profile list
 	tWString msProfileSavePath;
 	tWString msMainProfileSavePath;
 	tWString msProfileName;

@@ -363,6 +363,12 @@ namespace hpl {
 		//Gamma
 		Uint16 mvStartGammaArray[3][256];
 		float mfGammaCorrection;
+		// AMFP-2026: gamma drawn by us when the display has no gamma ramp (SoftwareGamma.h)
+		void ApplySoftwareGamma();
+		bool mbHardwareGamma;
+		unsigned int mlGammaProgram, mlGammaTexture;
+		int mlGammaExponentUniform, mlGammaTexW, mlGammaTexH;
+		bool mbGammaProgramFailed;
 
 		//////////////////////////////////////
 		//Clipping

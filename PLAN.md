@@ -477,11 +477,12 @@ to vanilla (otherwise the scale would apply twice).
 ### Loading and saves (built 2026-11-30)
 - **Map caches:** the shipped .map_cache files are an older format (version 11) the open-source
   engine rejects, so every load rebuilt static geometry and physics. The engine now writes its own
-  caches once to Documents/Amnesia/<save>/amfp_map_cache/ (never the game folder; about 1.2 GB
+  caches once to Documents/Amnesia/AMFP Enhanced/map_cache/ (never the game folder, never the save
+  folder, where every folder is listed as a profile; about 1.2 GB
   when all maps are cached) and reuses them. Second visits: Cellar 15.9 -> 2.9 s, Factory 21.7 ->
   4.6 s. Physics identical to a rebuild (door, chair, lever traces).
 - **Loading (42%)...** on map changes and save loads: engine counters for static objects and
-  entities, learned per-map phase times (amfp_map_cache/load_times.cfg) for the rest.
+  entities, learned per-map phase times (map_cache/load_times.cfg) for the rest.
 - **Quick transitions** (Modern): fades 0.75 / 1 / 1 s instead of 1.5 / 3 / 2 s; once loaded,
   any key continues; waiting keeps the reading time of the loading text.
 - **Preloading:** a low-priority thread reads the next maps' files (from ChangeMap calls and level

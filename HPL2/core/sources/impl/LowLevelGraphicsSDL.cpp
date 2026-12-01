@@ -36,6 +36,7 @@
 #include "system/Mutex.h"
 
 #include "impl/LowLevelGraphicsSDL.h"
+#include "impl/SoftwareGamma.h" // AMFP-2026
 #include "impl/SDLFontData.h"
 #include "impl/SDLTexture.h"
 //#include "impl/CGShader.h"
@@ -116,6 +117,8 @@ namespace hpl {
 		}
 
 		mbInitHasBeenRun = false;
+		mfGammaCorrection = 1.0f; mbHardwareGamma = true; // AMFP-2026: set for real in Init
+		mlGammaProgram = mlGammaTexture = 0; mlGammaExponentUniform = -1; mlGammaTexW = mlGammaTexH = 0; mbGammaProgramFailed = false;
 
 		//Init extra stuff
 #ifdef WITH_CG
@@ -343,8 +346,15 @@ namespace hpl {
 
 		//Gamma
 		mfGammaCorrection = 1.0f;
+		// AMFP-2026: no gamma ramp (SDL3 under sdl2-compat, Wayland): drawn in SwapBuffers instead
+		mbHardwareGamma = false;
+		mlGammaProgram = mlGammaTexture = 0;
+		mlGammaExponentUniform = -1;
+		mlGammaTexW = mlGammaTexH = 0;
+		mbGammaProgramFailed = false;
 #if SDL_VERSION_ATLEAST(2, 0, 0)
-        SDL_SetWindowBrightness(mpScreen, mfGammaCorrection);
+        mbHardwareGamma = SDL_SetWindowBrightness(mpScreen, mfGammaCorrection) == 0;
+        if(!mbHardwareGamma) Log(" No display gamma ramp (%s); gamma is drawn as a final pass\n", SDL_GetError());
 #else
 		SDL_GetGammaRamp(mvStartGammaArray[0],mvStartGammaArray[1],mvStartGammaArray[2]);
 
@@ -753,7 +763,7 @@ namespace hpl {
 
 		mfGammaCorrection = afX;
 #if SDL_VERSION_ATLEAST(2, 0, 0)
-        SDL_SetWindowBrightness(mpScreen, mfGammaCorrection);
+        if(mbHardwareGamma) mbHardwareGamma = SDL_SetWindowBrightness(mpScreen, mfGammaCorrection) == 0;
 #else
 		SDL_SetGamma(mfGammaCorrection,mfGammaCorrection,mfGammaCorrection);
 #endif
@@ -1085,9 +1095,108 @@ namespace hpl {
 
 	//-----------------------------------------------------------------------
 
+	// AMFP-2026: gamma without a display gamma ramp (SoftwareGamma.h). Copies the finished back
+	// buffer into a texture and draws it back through the gamma curve. All GL state it touches
+	// is saved and restored, so the engine's cached state stays true.
+	static GLuint CompileGammaShader(GLenum aType, const char* asSrc)
+	{
+		GLuint lShader = glCreateShader(aType);
+		glShaderSource(lShader, 1, &asSrc, NULL);
+		glCompileShader(lShader);
+		GLint lOk = 0;
+		glGetShaderiv(lShader, GL_COMPILE_STATUS, &lOk);
+		if(!lOk) { glDeleteShader(lShader); return 0; }
+		return lShader;
+	}
+
+	void cLowLevelGraphicsSDL::ApplySoftwareGamma()
+	{
+		if(mbGammaProgramFailed) return;
+		if(mlGammaProgram == 0)
+		{
+			GLuint lVS = CompileGammaShader(GL_VERTEX_SHADER, kSoftwareGammaVS);
+			GLuint lFS = CompileGammaShader(GL_FRAGMENT_SHADER, kSoftwareGammaFS);
+			GLint lLinked = 0;
+			if(lVS && lFS)
+			{
+				mlGammaProgram = glCreateProgram();
+				glAttachShader(mlGammaProgram, lVS);
+				glAttachShader(mlGammaProgram, lFS);
+				glLinkProgram(mlGammaProgram);
+				glGetProgramiv(mlGammaProgram, GL_LINK_STATUS, &lLinked);
+			}
+			if(lVS) glDeleteShader(lVS);
+			if(lFS) glDeleteShader(lFS);
+			if(!lLinked)
+			{
+				if(mlGammaProgram) glDeleteProgram(mlGammaProgram);
+				mlGammaProgram = 0;
+				mbGammaProgramFailed = true;
+				Error("Software gamma shader failed; gamma stays at 1\n");
+				return;
+			}
+			mlGammaExponentUniform = glGetUniformLocation(mlGammaProgram, "exponent");
+		}
+
+		int lW = mvScreenSize.x, lH = mvScreenSize.y;
+#if SDL_VERSION_ATLEAST(2, 0, 0)
+		SDL_GL_GetDrawableSize(mpScreen, &lW, &lH); // Retina: more pixels than the window
+#endif
+		if(lW <= 0 || lH <= 0) return;
+
+		// Save what we change
+		GLint lProgram = 0, lActiveTex = 0, lTex2D = 0, lFbo = 0, lReadBuffer = 0;
+		glGetIntegerv(GL_CURRENT_PROGRAM, &lProgram);
+		glGetIntegerv(GL_ACTIVE_TEXTURE, &lActiveTex);
+		if(GLEW_EXT_framebuffer_object) glGetIntegerv(GL_FRAMEBUFFER_BINDING_EXT, &lFbo);
+		glGetIntegerv(GL_READ_BUFFER, &lReadBuffer);
+		glPushAttrib(GL_ALL_ATTRIB_BITS);
+		glActiveTexture(GL_TEXTURE0);
+		glGetIntegerv(GL_TEXTURE_BINDING_2D, &lTex2D);
+
+		if(lFbo && GLEW_EXT_framebuffer_object) glBindFramebufferEXT(GL_FRAMEBUFFER_EXT, 0);
+		glReadBuffer(GL_BACK);
+		glDisable(GL_DEPTH_TEST); glDisable(GL_STENCIL_TEST); glDisable(GL_BLEND);
+		glDisable(GL_ALPHA_TEST); glDisable(GL_CULL_FACE); glDisable(GL_SCISSOR_TEST);
+		glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+		glDepthMask(GL_FALSE);
+		glViewport(0, 0, lW, lH);
+
+		if(mlGammaTexture == 0) glGenTextures(1, &mlGammaTexture);
+		glBindTexture(GL_TEXTURE_2D, mlGammaTexture);
+		if(lW != mlGammaTexW || lH != mlGammaTexH)
+		{
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, lW, lH, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
+			mlGammaTexW = lW; mlGammaTexH = lH;
+		}
+		glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, lW, lH);
+
+		glUseProgram(mlGammaProgram);
+		glUniform1f(mlGammaExponentUniform, SoftwareGammaExponent(mfGammaCorrection));
+		glBegin(GL_QUADS);
+		glTexCoord2f(0, 0); glVertex2f(-1, -1);
+		glTexCoord2f(1, 0); glVertex2f( 1, -1);
+		glTexCoord2f(1, 1); glVertex2f( 1,  1);
+		glTexCoord2f(0, 1); glVertex2f(-1,  1);
+		glEnd();
+
+		// Restore
+		glUseProgram(lProgram);
+		glBindTexture(GL_TEXTURE_2D, lTex2D);
+		glPopAttrib();
+		glActiveTexture(lActiveTex);
+		glReadBuffer(lReadBuffer);
+		if(lFbo && GLEW_EXT_framebuffer_object) glBindFramebufferEXT(GL_FRAMEBUFFER_EXT, lFbo);
+	}
+
 	void cLowLevelGraphicsSDL::SwapBuffers()
 	{
 		;
+		if(SoftwareGammaNeeded(mbHardwareGamma, mfGammaCorrection)) ApplySoftwareGamma(); // AMFP-2026
 #if SDL_VERSION_ATLEAST(2, 0, 0)
         SDL_GL_SwapWindow(mpScreen);
 #else

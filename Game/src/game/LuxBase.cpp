@@ -820,6 +820,9 @@ bool cLuxBase::InitApp()
 
 	//Set the base directory from which all saving will take place.
 	msBaseSavePath = sPersonalDir+PERSONAL_RELATIVEROOT PERSONAL_RELATIVEGAME_PARENT + msMainSaveFolder + _W("/");
+	// AMFP-2026: our map caches live beside the save folder, not in it: every folder in the save
+	// folder is listed as a player profile (by the stock game too, which shares it).
+	msMapCachePath = sPersonalDir+PERSONAL_RELATIVEROOT PERSONAL_RELATIVEGAME_PARENT + _W("AMFP Enhanced/map_cache/");
 
 	//Set Crash flag file path
 	msCrashFlagPath = msBaseSavePath + _W("crash_flag");
@@ -1158,7 +1161,13 @@ bool cLuxBase::InitEngine()
 	// rebuilt its static geometry and physics on every load (2-9 s). Build our own caches once, in
 	// the save folder (never in the game folder), and reuse them.
 	{
-		tWString sCacheDir = msBaseSavePath + _W("amfp_map_cache/");
+		// Earlier builds kept it in the save folder, where it showed up as a profile. It is only a
+		// cache (rebuilt as maps load), so remove it.
+		tWString sOldCacheDir = msBaseSavePath + _W("amfp_map_cache/");
+		if(cPlatform::FolderExists(sOldCacheDir)) cPlatform::RemoveFolder(sOldCacheDir, true, true);
+		tWString sCacheDir = msMapCachePath;
+		tWString sCacheParent = cString::SubW(sCacheDir, 0, (int)sCacheDir.size() - 10); // minus "map_cache/"
+		if(cPlatform::FolderExists(sCacheParent) == false) cPlatform::CreateFolder(sCacheParent);
 		if(cPlatform::FolderExists(sCacheDir) == false) cPlatform::CreateFolder(sCacheDir);
 		if(cPlatform::FolderExists(sCacheDir)) cResources::SetMapCacheFolder(sCacheDir);
 	}

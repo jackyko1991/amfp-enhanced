@@ -40,7 +40,7 @@ static void LuxLoadTick(int alStage, int alDone, int alTotal)
 	if(gpBase && gpBase->mpLoadScreenHandler) gpBase->mpLoadScreenHandler->OnLoadTick(alStage, alDone, alTotal);
 }
 
-static tWString LoadTimesFile() { return gpBase->msBaseSavePath + _W("amfp_map_cache/load_times.cfg"); }
+static tWString LoadTimesFile() { return gpBase->msMapCachePath + _W("load_times.cfg"); }
 
 static void DrawLoadingLabel(cGuiSet *apSet, const tWString& asText, iFontData *apFont, const cVector3f& avPos,
 							 const cVector2f& avSize, const cColor& aStockColor, bool abOnParchment)
