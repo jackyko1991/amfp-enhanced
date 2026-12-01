@@ -1,0 +1,21 @@
+<LANGUAGE>
+    <!-- AMFP-2026: macOS key and mouse names. Loaded before the game's own text on macOS only
+         (LuxBase LoadLanguage), so these take the place of the Windows names in hints and the
+         key configuration. Alt is the Option key; the right mouse button is a two-finger click
+         (or a right click on a mouse). -->
+    <CATEGORY Name="ButtonNames">
+        <Entry Name="LeftAlt">Left Option</Entry>
+        <Entry Name="RightAlt">Right Option</Entry>
+        <Entry Name="LeftSuper">Left Command</Entry>
+        <Entry Name="RightSuper">Right Command</Entry>
+        <Entry Name="LeftMeta">Left Command</Entry>
+        <Entry Name="RightMeta">Right Command</Entry>
+        <Entry Name="LeftControl">Left Control</Entry>
+        <Entry Name="RightControl">Right Control</Entry>
+        <Entry Name="BackSpace">Delete</Entry>
+        <Entry Name="Delete">Forward Delete</Entry>
+        <Entry Name="LeftMouse">Click</Entry>
+        <Entry Name="RightMouse">Two-finger click</Entry>
+        <Entry Name="MiddleMouse">Middle click</Entry>
+    </CATEGORY>
+</LANGUAGE>

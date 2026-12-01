@@ -15,39 +15,38 @@ pad a                                      # pad in use: prompts show pad button
 wait pad_mode=1
 script ShowPlayerCrossHairIcons(true);     # the opening scene hides the HUD
 
-# ---- comfort, in the first room: the same look direction every time (as comfort.tour)
-bridge comfort original
-script StartPlayerLookAt("BedCeilingLookTarget", 10, 10, "");
-sleep 3
-script StopPlayerLookAt();
-script StartPlayerLookAt("BedDoorLookTarget", 10, 10, "");
-sleep 3
-script StopPlayerLookAt();
+# ---- comfort, in the first room. Every spot is placed exactly (dev bridge "place", body
+# position and view as `state` reports them), never walked to: the start view, level and
+# facing the cupboards. (The bed's look targets tip the camera ~54 degrees up.)
+bridge place -47.25 6.76665 -44.5 -1.39451 -0.183774
 bridge comfort {comfort}
 sleep 1
 script FadePlayerRollTo(40, 3, 120);
-sleep 1.5
-shot comfort-roll                          # a scripted tilt: 40 degrees vs a level horizon
+clip comfort-roll 90 2                       # a scripted tilt: 40 degrees vs a level horizon (animated)
 script FadePlayerRollTo(0, 3, 120);
 sleep 2.5
 script FadePlayerFOVMulTo(0.5, 2);
-sleep 1
-shot comfort-zoom                          # a fever zoom pulse vs the clamped view
+clip comfort-zoom 60 2                       # a fever zoom pulse vs the clamped view (animated)
 script FadePlayerFOVMulTo(1, 2);
 sleep 2
 script FadeRadialBlurTo(0.3, 2);
 script FadeImageTrailTo(1.5, 2);
 script StartScreenShake(0.05, 3, 0.3, 0.3);
-sleep 1.5
-shot comfort-blur                          # blur, smear and shake vs a sharp centre
+clip comfort-blur 75 2                       # blur, smear and shake vs a sharp centre (animated)
 script FadeRadialBlurTo(0, 2);
 script FadeImageTrailTo(0, 2);
 sleep 3
-# head bob: a camera trace while walking forward (a still cannot show it; drawn as a chart)
+# head bob: a camera trace on a short, clear walk towards the bedroom door (a still cannot show
+# it; drawn as a chart). 2.6 m from the door, 1.6 s at 0.7: it stops well before the door.
+bridge place -44.4 6.74409 -42.5 -1.59887 -0.129779
 bridge camtrace 240 {out}/headbob.txt
-axis ly -0.7                               # towards the door the view was turned to
-sleep 4.5
+axis ly -0.7
+sleep 1.6
 axis ly 0
+sleep 0.5
+# the controls prompt: back to the spot 2.6 m from the door, the door in focus
+bridge place -44.4 6.74409 -42.5 -1.59887 -0.129779
+wait focus=MandusBedroomDoor_1 timeout=5
 sleep 1
 shot hud-controls                          # at the door: no prompt vs the button to press
 
@@ -69,11 +68,17 @@ shot gamepad-journal                       #@enhanced LB / RB / B glyphs
 pad b                                      #@enhanced
 wait screen=Default timeout=5              #@enhanced
 
+# ---- HUD text width: a hint banner, squeezed (stock) vs correct width (FixGuiAspect)
+sleep 10                                   # earlier hints / notes have left the screen
+script GiveHint("amfp_doc_aspect", "Hints", "PushHint", 8);
+sleep 1.2
+shot display-gui-aspect                    # 16:9: squeezed text vs correct width
+sleep 8
+
 # ---- pause menu and options
 pad start
 wait screen=MainMenu timeout=10
 sleep 0.8
-shot display-gui-aspect                    # 16:9: squeezed text vs correct width
 pad down until ui_focus=Options            #@enhanced
 pad a                                      #@enhanced
 wait window=options                        #@enhanced
@@ -89,12 +94,15 @@ wait window=title timeout=5                #@enhanced
 pad b until screen=Default
 
 # ---- loading and graphics: a fixed map start, the same view in both runs
+# Dev runs always show the first loading tip (LuxLoadScreenHandler), so both runs see the same
+# picture and text; 0.3 s in, both are still loading (the label is the difference).
 script ChangeMap("03_cellar.map", "", "", "");
 wait screen=LoadScreen timeout=120
-sleep 1.3
-shot loading-screen                        # loading label; Enhanced: "Press any key to continue"
+sleep 0.3
+shot loading-screen                        # mid-load, same frame: the stock label vs the framed one with a percentage
 pad a
 wait map=maps/main/03_cellar.map active=1 timeout=120
+wait screen=Default timeout=90             # the load screen and the map's intro text are gone
 script ShowPlayerCrossHairIcons(true);
 sleep 3
 shot quality-cellar                        # shadows, texture filtering, ambient occlusion
@@ -103,6 +111,7 @@ wait screen=LoadScreen timeout=180
 sleep 1.3
 pad a
 wait map=maps/main/06_factory.map active=1 timeout=120
+wait screen=Default timeout=90
 script ShowPlayerCrossHairIcons(true);
 sleep 3
 shot quality-factory
@@ -116,23 +125,3 @@ wait skip_prompt=1 timeout=5
 shot story-skip
 exit                                       # second press: fast-forward
 wait skipping=1 timeout=5
-
-#@section tc
-# Traditional Chinese (needs the TC mod's tchinese.lang in the stage): native CJK wrapping.
-wait active=1 timeout=90
-pad a
-wait pad_mode=1
-script ShowPlayerCrossHairIcons(true);
-script AddHint("Mansion1", "");
-sleep 1.5
-shot cjk-objective
-pad start
-wait screen=MainMenu timeout=10
-pad down until ui_focus=Options
-pad a
-wait window=options
-pad rb x5                                  # > Comfort
-shot cjk-options
-pad b
-wait window=title timeout=5
-pad b until screen=Default

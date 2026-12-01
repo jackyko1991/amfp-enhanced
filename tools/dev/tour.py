@@ -9,6 +9,8 @@ Step file, one step per line, '#' comments:
     axis <lx|ly|rx|ry|lt|rt> <value>   hold a stick / trigger (-1..1) until set back to 0
     wait key=value ... [timeout=S]   until every key matches the bridge `state` (default 15 s)
     shot <name>                framebuffer -> <out>/<NN>_<name>.png
+    clip <name> <frames> <n>   record a burst in the game (dev bridge "record"): every n-th frame,
+                               half size -> <out>/<NN>_<name>_fNNN.ppm and <NN>_<name>_times.txt
     sleep <seconds>            only for animations; prefer wait
     exit                       the Esc / Start path (story skip, close menus)
     script <AngelScript>       run in the current map
@@ -112,6 +114,15 @@ def parse_tour(text: str) -> list[Step]:
             if not rest or any(c in rest for c in r'\/:*?"<>| '):
                 raise fail("shot needs a plain name")
             steps.append(Step("shot", n, arg=rest))
+        elif op == "clip":
+            parts = rest.split()
+            try:
+                name, frames, every = parts[0], int(parts[1]), int(parts[2])
+            except (IndexError, ValueError):
+                raise fail("clip needs <name> <frames> <every n-th frame>") from None
+            if any(c in name for c in r'\/:*?"<>| ') or not 2 <= frames <= 240 or every < 1:
+                raise fail("clip needs a plain name, 2-240 frames and a step of at least 1")
+            steps.append(Step("clip", n, arg=name, seconds=float(every), timeout=float(frames)))
         elif op == "sleep":
             try:
                 steps.append(Step("sleep", n, seconds=float(rest)))
@@ -198,6 +209,20 @@ def run_tour(bridge, steps: list[Step], out: Path, poll: float = 0.1, pad_gap: f
             if res != "ok":
                 raise TourError(f"line {step.line}: screenshot -> {res}")
             flatten(png)
+        elif step.op == "clip":
+            shots += 1
+            prefix = (out / f"{shots:02d}_{step.arg}").resolve()
+            res = bridge.send("record", f"{prefix} {int(step.timeout)} {int(step.seconds)}")
+            if res != "ok":
+                raise TourError(f"line {step.line}: record -> {res}")
+            deadline = time.monotonic() + 30 + step.timeout * step.seconds / 10
+            def rec_left() -> str:
+                kv = dict(x.split("=", 1) for x in _state(bridge).split() if "=" in x)
+                return kv.get("rec", "0")
+            while rec_left() != "0":
+                if time.monotonic() > deadline:
+                    raise TourError(f"line {step.line}: record did not finish")
+                time.sleep(poll)
         elif step.op == "sleep":
             time.sleep(step.seconds)
         elif step.op == "axis":
@@ -220,7 +245,9 @@ def run_tour(bridge, steps: list[Step], out: Path, poll: float = 0.1, pad_gap: f
 def contact_sheet(out: Path, columns: int = 3, width: int = 640) -> Path | None:
     """All shots of a run in one labelled image, for a one-glance review."""
     from PIL import Image, ImageDraw
-    pngs = sorted(p for p in Path(out).glob("*.png") if p.name != "sheet.png")
+    # A clip counts once (its first frame).
+    pngs = sorted(p for p in Path(out).glob("*.png") if p.name != "sheet.png"
+                  and not (p.stem[-5:-3] == "_f" and p.stem[-3:].isdigit() and p.stem[-3:] != "000"))
     if not pngs:
         return None
     thumbs = []

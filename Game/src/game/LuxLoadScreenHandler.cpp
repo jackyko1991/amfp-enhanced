@@ -481,6 +481,9 @@ tString cLuxLoadScreenHandler::GetGameScreenTextEntry()
 	{
 		int lNum = -1;
 		int lIdx = cMath::RandRectl(0, mlTextRandomNum-1);
+		// AMFP-2026: dev runs ([Dev] Bridge) always take the first tip, so screenshots and tours
+		// see the same loading screen every time.
+		if(gpBase->mpConfigHandler && gpBase->mpConfigHandler->mbDevBridge) { mlPrevTextNumBitFlags = 0; lIdx = 0; }
 		for(int i=0; i<mlTextRandomNum; ++i)
 		{
 			if((cMath::GetFlagBit(lIdx) & mlPrevTextNumBitFlags)==0)

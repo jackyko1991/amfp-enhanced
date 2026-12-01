@@ -23,6 +23,8 @@
 
 #include <cstdio>
 #include <cstring>
+#include <chrono>
+#include <vector>
 #include <vector>
 #include <SDL2/SDL.h>
 #include <fstream>
@@ -30,6 +32,55 @@
 #include <sstream>
 
 static int glDevBridgeFrame = 0;
+
+// "record": a burst of frames captured in the game at frame rate (a screenshot per frame was
+// far too slow: each one encoded a PNG), kept in memory at half size and written out as PPM
+// files (top row first) plus <prefix>_times.txt when the burst ends.
+static int glRecLeft = 0, glRecEvery = 1, glRecCount = 0, glRecW = 0, glRecH = 0;
+static std::string gsRecPrefix;
+static std::vector<std::vector<unsigned char> > gvRecFrames;
+static std::vector<double> gvRecTimes;
+static std::chrono::steady_clock::time_point gRecStart;
+
+static void DevRecordFrame()
+{
+	cBitmap *pBmp = gpBase->mpEngine->GetGraphics()->GetLowLevel()->CopyFrameBufferToBitmap();
+	if(pBmp == NULL) { glRecLeft = 0; return; }
+	const int lW = pBmp->GetSize().x, lH = pBmp->GetSize().y, lBpp = pBmp->GetBytesPerPixel();
+	const unsigned char *pSrc = pBmp->GetData(0, 0)->mpData;
+	const int lOW = lW / 2, lOH = lH / 2;
+	std::vector<unsigned char> vOut((size_t)lOW * lOH * 3);
+	for(int y = 0; y < lOH; ++y)
+	{
+		// glReadPixels gives the bottom row first: write the top row first
+		const unsigned char *r0 = pSrc + (size_t)(lH - 1 - 2 * y) * lW * lBpp;
+		const unsigned char *r1 = pSrc + (size_t)(lH - 2 - 2 * y) * lW * lBpp;
+		unsigned char *o = &vOut[(size_t)y * lOW * 3];
+		for(int x = 0; x < lOW; ++x, o += 3)
+			for(int c = 0; c < 3; ++c)
+				o[c] = (unsigned char)((r0[2*x*lBpp + c] + r0[(2*x+1)*lBpp + c] + r1[2*x*lBpp + c] + r1[(2*x+1)*lBpp + c] + 2) / 4);
+	}
+	hplDelete(pBmp);
+	glRecW = lOW; glRecH = lOH;
+	gvRecFrames.push_back(vOut);
+	gvRecTimes.push_back(std::chrono::duration<double>(std::chrono::steady_clock::now() - gRecStart).count());
+	if(--glRecLeft > 0) return;
+	// done: write everything
+	for(size_t i = 0; i < gvRecFrames.size(); ++i)
+	{
+		char sName[32];
+		std::snprintf(sName, sizeof(sName), "_f%03d.ppm", (int)i);
+		FILE *f = std::fopen((gsRecPrefix + sName).c_str(), "wb");
+		if(f == NULL) continue;
+		std::fprintf(f, "P6\n%d %d\n255\n", glRecW, glRecH);
+		std::fwrite(&gvRecFrames[i][0], 1, gvRecFrames[i].size(), f);
+		std::fclose(f);
+	}
+	FILE *f = std::fopen((gsRecPrefix + "_times.txt").c_str(), "w");
+	if(f) { for(size_t i = 0; i < gvRecTimes.size(); ++i) std::fprintf(f, "%.4f\n", gvRecTimes[i]); std::fclose(f); }
+	gvRecFrames.clear();
+	gvRecTimes.clear();
+}
 static std::vector<int> gvDevPadRelease; // buttons to release on the next poll
 static float gvDevAxis[6] = { 0, 0, 0, 0, 0, 0 }; // held stick / trigger values, re-sent every frame
 static bool gvDevAxisHeld[6] = { false, false, false, false, false, false };
@@ -286,6 +337,7 @@ static std::string DevBridgeRun(const cLuxDevCommand& aCmd)
 		   << " state=" << (pPlayer ? (int)pPlayer->GetCurrentState() : -1)
 		   << " focus=" << (pFocus ? pFocus->GetName() : std::string("-"))
 		   << " pos=" << vPos.x << "," << vPos.y << "," << vPos.z
+		   << " rec=" << glRecLeft
 		   << " yaw=" << (pPlayer && pPlayer->GetCamera() ? pPlayer->GetCamera()->GetYaw() : 0.0f)
 		   << " pitch=" << (pPlayer && pPlayer->GetCamera() ? pPlayer->GetCamera()->GetPitch() : 0.0f)
 		   << " move_mul=" << (pPlayer ? pPlayer->GetScriptMoveSpeedMul() : -1.0f)
@@ -305,6 +357,37 @@ static std::string DevBridgeRun(const cLuxDevCommand& aCmd)
 		   << " fov=" << (pPlayer && pPlayer->GetCamera() ? cMath::ToDeg(pPlayer->GetCamera()->GetFOV()) : 0.0f)
 		   << " " << gpBase->mpEffectHandler->GetPlayVoice()->DebugState();
 		return os.str();
+	}
+
+	// "place x y z yaw pitch": put the player at a body position (as `state` pos reports it) with
+	// a view (radians), the same as reaching a start node. Repeatable spots for screenshots.
+	if(aCmd.msName == "place")
+	{
+		std::istringstream is(aCmd.msArgs);
+		float fX, fY, fZ, fYaw, fPitch;
+		if(!(is >> fX >> fY >> fZ >> fYaw >> fPitch)) return "error usage: place x y z yaw pitch";
+		cLuxPlayer *pPlayer = gpBase->mpPlayer;
+		if(pPlayer == NULL || pPlayer->GetCharacterBody() == NULL || pPlayer->GetCamera() == NULL) return "error no player";
+		iCharacterBody *pBody = pPlayer->GetCharacterBody();
+		pBody->SetPosition(cVector3f(fX, fY, fZ));
+		pBody->SetYaw(fYaw);
+		pPlayer->GetCamera()->SetYaw(fYaw);
+		pPlayer->GetCamera()->SetPitch(fPitch);
+		pBody->Update(0.001f);
+		return "ok";
+	}
+
+	// "record <path prefix> <frames> <every n-th frame>": see DevRecordFrame; `state` rec= counts down.
+	if(aCmd.msName == "record")
+	{
+		std::istringstream is(aCmd.msArgs);
+		std::string sPrefix; int lFrames = 0, lEvery = 1;
+		if(!(is >> sPrefix >> lFrames >> lEvery) || lFrames < 2 || lFrames > 240 || lEvery < 1)
+			return "error usage: record <prefix> <2-240 frames> <every n-th frame>";
+		gsRecPrefix = sPrefix; glRecLeft = lFrames; glRecEvery = lEvery; glRecCount = 0;
+		gvRecFrames.clear(); gvRecTimes.clear();
+		gRecStart = std::chrono::steady_clock::now();
+		return "ok";
 	}
 
 	if(aCmd.msName == "pad")
@@ -446,6 +529,7 @@ void LuxDevBridgeUpdate()
 	if(gpBase == NULL || gpBase->mpConfigHandler == NULL || gpBase->mpConfigHandler->mbDevBridge == false) return;
 	for(int i = 0; i < 6; ++i) if(gvDevAxisHeld[i]) DevPushPadAxis(i, gvDevAxis[i]);
 	DevTraceStep(); // every logic step
+	if(glRecLeft > 0 && (glRecCount++ % glRecEvery) == 0) DevRecordFrame();
 	if(++glDevBridgeFrame % 6 != 0) return; // ~10 polls per second
 	for(size_t i = 0; i < gvDevPadRelease.size(); ++i) DevPushPadButton(gvDevPadRelease[i], false);
 	gvDevPadRelease.clear();

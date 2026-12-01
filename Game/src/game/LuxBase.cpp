@@ -1600,6 +1600,16 @@ bool cLuxBase::LoadLanguage(const tString& asName, bool abForceReload)
 			pResources->AddLanguageFile(sExtraLangFileName, true);
 	}
 	
+#ifdef __APPLE__
+	// AMFP-2026: Mac key and mouse names (Option, Command, two-finger click) for this language,
+	// added first so they take the place of the Windows names (the first file to define an entry
+	// wins). Languages without a mac_ file keep their own names.
+	{
+		tString sMacPath = msBaseLanguageFolder + "mac_" + sGameFileName;
+		if(cPlatform::FileExists(cString::To16Char(sMacPath))) pResources->AddLanguageFile(sMacPath, false);
+	}
+#endif
+
 	// Main game lang
 	pResources->AddLanguageFile(msGameLanguageFolder + sGameFileName, true
 #ifdef USERDIR_RESOURCES
