@@ -370,3 +370,6 @@ _tour/
 /build/
 _stage64_payload/
 _installtest/
+
+# Claude Code agent worktrees
+.claude/worktrees/

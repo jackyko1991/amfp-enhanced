@@ -178,8 +178,44 @@ def test_uninstall_also_removes_an_install_made_under_the_2026_names(game, paylo
 
 
 def test_steam_launch_option_runs_enhanced_with_the_original_command(game):
-    line = inst.steam_launch_option(game)
+    line = inst.steam_launch_option(game, platform="win32")
     assert line == f'"{game / "aamfp_enhanced.exe"}" %command%'
+
+
+def test_steam_launch_option_on_macos_runs_the_app(game):
+    line = inst.steam_launch_option(game, platform="darwin")
+    assert line == f'"{game / "AMFP Enhanced.app" / "Contents" / "MacOS" / "AmnesiaAMFP"}" %command%'
+
+
+@pytest.fixture
+def mac_payload(tmp_path):
+    p = tmp_path / "mac_payload"
+    app = p / "AMFP Enhanced.app" / "Contents"
+    (app / "MacOS").mkdir(parents=True)
+    (app / "Frameworks").mkdir()
+    (app / "MacOS" / "AmnesiaAMFP").write_bytes(b"arm64 game")
+    (app / "Frameworks" / "libSDL2-2.0.0.dylib").write_bytes(b"arm64 SDL2")
+    (app / "Info.plist").write_text("<plist/>", encoding="utf-8")
+    (p / "lang").mkdir()
+    (p / "lang" / "enhanced_english.lang").write_text("<LANGUAGE/>", encoding="utf-8")
+    return p
+
+
+def test_macos_app_installs_at_the_root_runnable_and_uninstalls(game, mac_payload):
+    import os
+    before = tree_hashes(game)
+    inst.install(game, mac_payload)
+    app = game / "AMFP Enhanced.app" / "Contents"
+    assert (app / "MacOS" / "AmnesiaAMFP").read_bytes() == b"arm64 game"
+    assert os.access(app / "MacOS" / "AmnesiaAMFP", os.X_OK)
+    assert os.access(app / "Frameworks" / "libSDL2-2.0.0.dylib", os.X_OK)
+    assert (game / "amfp_enhanced" / "main_init.cfg").is_file()
+    # no Windows launcher or bin folder on macOS
+    assert not (game / "aamfp_enhanced.exe").exists() and not (game / "amfp_enhanced" / "bin").exists()
+    assert all(tree_hashes(game)[k] == v for k, v in before.items())
+    inst.uninstall(game)
+    assert tree_hashes(game) == before
+    assert not (game / "AMFP Enhanced.app").exists() and not (game / "amfp_enhanced").exists()
 
 
 def test_shortcuts_point_at_the_enhanced_exe(game, tmp_path):

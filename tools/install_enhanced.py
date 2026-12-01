@@ -15,6 +15,11 @@ Installs the Enhanced exe next to the stock game without changing any stock file
     <game>/amfp_enhanced/lang_main/          copies of config/lang_main/*.lang
     <game>/amfp_enhanced/install_manifest.json
 
+On macOS the game, with its libraries inside, is one self-contained app (pixi run bundle-macos)
+next to Frictional's own apps; it starts in the game folder by itself (Info.plist StartFolder):
+
+    <game>/AMFP Enhanced.app                 instead of the launcher exe and amfp_enhanced/bin/
+
 Everything is generated from the player's own install (nothing from the game is shipped).
 Uninstall removes only files whose hash still matches what was installed, including an
 install made under the earlier 2026 names.
@@ -36,6 +41,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DIR = "amfp_enhanced"
 LEGACY = [("amfp2026", "aamfp_2026.exe")]  # earlier names, still uninstalled
 EXE = "aamfp_enhanced.exe"
+APP = "AMFP Enhanced.app"  # macOS
 SAVE_FOLDER = None  # None = keep the stock folder (saves and settings shared)
 
 
@@ -131,7 +137,6 @@ def _planned(game: Path, payload: Path, save_folder: str = SAVE_FOLDER) -> dict[
     read = lambda p: p.read_text(encoding="utf-8", errors="surrogateescape")  # noqa: E731
     enc = lambda s: s.encode("utf-8", errors="surrogateescape")  # noqa: E731
     files: dict[str, bytes] = {
-        EXE: (payload / "aamfp_enhanced.exe").read_bytes(),  # the launcher (imports only Windows)
         f"{DIR}/main_init.cfg": enc(make_main_init(read(cfg / "main_init.cfg"), save_folder)),
         f"{DIR}/game.cfg": (cfg / "game.cfg").read_bytes(),
         f"{DIR}/resources.cfg": enc(make_resources(read(game / "resources.cfg"))),
@@ -160,10 +165,21 @@ def _planned(game: Path, payload: Path, save_folder: str = SAVE_FOLDER) -> dict[
             files[f"{DIR}/override/{f.relative_to(payload / 'override').as_posix()}"] = f.read_bytes()
     # The 64-bit game and its DLLs: in our own folder, because the game root already has the
     # original game's 32-bit DLLs with the same names (SDL2.dll, OpenAL32.dll, glew32.dll ...).
+    if (payload / EXE).is_file():  # Windows: the root launcher (imports only Windows)
+        files[EXE] = (payload / EXE).read_bytes()
     for f in sorted((payload / "bin").glob("*")):
         if f.is_file():
             files[f"{DIR}/bin/{f.name}"] = f.read_bytes()
+    # macOS: the self-contained app, at the game root so it starts there.
+    for f in sorted((payload / APP).rglob("*")) if (payload / APP).is_dir() else []:
+        if f.is_file():
+            files[f"{APP}/{f.relative_to(payload / APP).as_posix()}"] = f.read_bytes()
     return files
+
+
+def _is_executable(rel: str) -> bool:
+    """App files that must keep their executable bit (the game and its libraries)."""
+    return rel.startswith(f"{APP}/Contents/MacOS/") or (rel.startswith(f"{APP}/") and rel.endswith(".dylib"))
 
 
 def check_game_dir(game: Path) -> None:
@@ -180,6 +196,8 @@ def install(game_dir, payload_dir, save_folder: str = SAVE_FOLDER) -> list[str]:
         dst = game / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_bytes(data)
+        if _is_executable(rel):
+            dst.chmod(0o755)
     manifest = {"files": {rel: hashlib.sha256(data).hexdigest() for rel, data in files.items()}}
     manifest_path.write_text(json.dumps(manifest, indent=1, sort_keys=True), encoding="utf-8")
     return sorted(files)
@@ -205,11 +223,12 @@ def _uninstall_dir(game: Path, dir_name: str) -> list[str]:
             else:
                 kept.append(rel)
     manifest_path.unlink()
-    for d in sorted((p for p in (game / dir_name).rglob("*") if p.is_dir()), key=lambda p: -len(p.parts)):
-        if not any(d.iterdir()):
-            d.rmdir()
-    if (game / dir_name).is_dir() and not any((game / dir_name).iterdir()):
-        (game / dir_name).rmdir()
+    for top in [dir_name, APP]:
+        for d in sorted((p for p in (game / top).rglob("*") if p.is_dir()), key=lambda p: -len(p.parts)):
+            if not any(d.iterdir()):
+                d.rmdir()
+        if (game / top).is_dir() and not any((game / top).iterdir()):
+            (game / top).rmdir()
     return kept
 
 
@@ -217,9 +236,11 @@ def _uninstall_dir(game: Path, dir_name: str) -> list[str]:
 SHORTCUT_NAME = "AMFP Enhanced.lnk"
 
 
-def steam_launch_option(game_dir) -> str:
+def steam_launch_option(game_dir, platform: str = sys.platform) -> str:
     """Steam > Properties > Launch Options. Steam then runs the Enhanced exe and passes the
     launcher's path as an argument, which the exe ignores (only "-map <file>" is read)."""
+    if platform == "darwin":
+        return f'"{Path(game_dir) / APP / "Contents" / "MacOS" / "AmnesiaAMFP"}" %command%'
     return f'"{Path(game_dir) / EXE}" %command%'
 
 
@@ -260,6 +281,22 @@ def default_payload() -> Path:
     if payload.exists():
         shutil.rmtree(payload)
     (payload / "lang").mkdir(parents=True)
+    if sys.platform == "darwin":
+        app = ROOT / "build" / "macos" / "Game" / "src" / "AmnesiaAMFP.app"  # pixi run bundle-macos
+        if not (app / "Contents" / "Frameworks").is_dir():
+            sys.exit(f"no self-contained app in {app}: run `pixi run bundle-macos` first")
+        shutil.copytree(app, payload / APP, symlinks=True)
+    else:
+        _windows_binaries(payload)
+    for f in (ROOT / "overlay" / "amfp_enhanced" / "lang").glob("*.lang"):
+        shutil.copy2(f, payload / "lang" / f.name)
+    override = ROOT / "overlay" / "amfp_enhanced" / "override"
+    if override.is_dir():
+        shutil.copytree(override, payload / "override")
+    return payload
+
+
+def _windows_binaries(payload: Path) -> None:
     (payload / "bin").mkdir()
     out = ROOT / "build" / "windows" / "Game" / "src" / "Release"  # pixi run build (windows preset)
     if not (out / "AmnesiaAMFP.exe").is_file():
@@ -268,12 +305,6 @@ def default_payload() -> Path:
     shutil.copy2(out / "AmnesiaAMFP.exe", payload / "bin" / "AmnesiaAMFP.exe")
     for dll in out.glob("*.dll"):
         shutil.copy2(dll, payload / "bin" / dll.name)
-    for f in (ROOT / "overlay" / "amfp_enhanced" / "lang").glob("*.lang"):
-        shutil.copy2(f, payload / "lang" / f.name)
-    override = ROOT / "overlay" / "amfp_enhanced" / "override"
-    if override.is_dir():
-        shutil.copytree(override, payload / "override")
-    return payload
 
 
 def main(argv=None) -> int:
@@ -283,20 +314,21 @@ def main(argv=None) -> int:
     ap.add_argument("--no-shortcuts", action="store_true", help="don't create Desktop / Start Menu shortcuts")
     ap.add_argument("--save-folder", default=SAVE_FOLDER, help="Documents/Amnesia/<folder> for saves (default: the stock folder, shared)")
     args = ap.parse_args(argv)
+    mac = sys.platform == "darwin"
     if args.uninstall:
-        for link in default_shortcut_folders():
+        for link in [] if mac else default_shortcut_folders():
             (link / SHORTCUT_NAME).unlink(missing_ok=True)
         kept = uninstall(args.game)
         print("uninstalled" + (f"; kept files you changed: {kept}" if kept else ""))
     else:
         for rel in install(args.game, default_payload(), args.save_folder):
             print("  " + rel)
-        if not args.no_shortcuts:
+        if not args.no_shortcuts and not mac:
             for link in create_shortcuts(args.game, default_shortcut_folders()):
                 print(f"  shortcut: {link}")
         print("Steam: right-click the game > Properties > Launch Options, paste:")
         print("  " + steam_launch_option(args.game))
-        print(f"installed; start {EXE} (saves: " + (f"Documents/Amnesia/{args.save_folder}" if args.save_folder else "shared with the stock game") + ")")
+        print(f"installed; start {APP if mac else EXE} (saves: " + (f"Documents/Amnesia/{args.save_folder}" if args.save_folder else "shared with the stock game") + ")")
     return 0
 
 

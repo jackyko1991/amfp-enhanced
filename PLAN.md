@@ -509,8 +509,15 @@ to vanilla (otherwise the scale would apply twice).
     signed. Bundle id io.github.amfp-enhanced.game, name "AMFP Enhanced".
   - CI: the macOS job is required now and uploads AMFP-Enhanced-macOS-arm64.zip.
 
+- Mac in game (2026-12-01): the Steam Mac depot has the same data layout as Windows (data at the
+  game root, Frictional's 32-bit apps beside it). install_enhanced.py on macOS installs
+  "<game>/AMFP Enhanced.app" (starts in its parent folder, Info.plist StartFolder) plus the usual
+  amfp_enhanced/ files. With the Steam data it reaches "Game Running" (engine, shaders, sound and
+  every script function registered). conda-forge's SDL2 is sdl2-compat and dlopens libSDL3 from
+  its own folder, so bundle_macos.py bundles it too (the first launch aborted without it).
+
 ### Pending (next session)
-- Mac in game: the Steam Mac depot (32-bit app) as the data source; where the data lives, the
-  game root / install layout (install_enhanced.py for Mac), then a play check. Not run in game yet.
+- Mac play check: menus, a map load, gamepad, comfort, physics feel (scalar Newton), audio/EFX.
+- Docs site (agent, branch docs-site), then Nexus page and the community announcement.
 - Comfort pass, real play: forced-turn scene timing, lantern and arm feel, edge darkening strength.
 - Nexus packaging, tagged GitHub release, Linux pad layout strings.

@@ -20,6 +20,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_APP = ROOT / "build" / "macos" / "Game" / "src" / "AmnesiaAMFP.app"
 SYSTEM = ("/usr/lib/", "/System/")
+# Libraries loaded with dlopen, which otool cannot see: library -> files it loads from its own
+# folder. conda-forge's SDL2 is sdl2-compat, the SDL2 API on SDL3 (@loader_path/libSDL3.dylib).
+RUNTIME_LOADED = {"libSDL2-2.0.0.dylib": ["libSDL3.dylib"]}
 
 
 def run(*args: str) -> str:
@@ -87,6 +90,17 @@ def bundle(app: Path, libdir: Path) -> list[str]:
                 copied[src.name] = real
                 todo.append(dest)
             run("install_name_tool", "-change", name, f"@rpath/{src.name}", str(binary))
+        for extra in RUNTIME_LOADED.get(binary.name, []):
+            if extra not in copied:
+                src = libdir / extra
+                if not src.exists():
+                    raise SystemExit(f"bundle-macos: {binary.name} loads {extra} at run time; not in {libdir}")
+                dest = fw / extra
+                shutil.copy2(src.resolve(), dest)
+                dest.chmod(0o755)
+                run("install_name_tool", "-id", f"@rpath/{extra}", str(dest))
+                copied[extra] = src.resolve()
+                todo.append(dest)
 
     # Executables find Frameworks/; the libraries find each other there.
     for exe in exes:

@@ -53,6 +53,18 @@ To remove it, run the same install command with `--uninstall`. Only the files it
 removed.
 
 
+Play it (macOS, Apple Silicon)
+------------------------------
+
+The Mac version on Steam is a 32-bit app that current macOS cannot run, but Steam still
+downloads its game files; AMFP Enhanced runs on those. Build it (`pixi run bundle-macos`), then:
+
+    pixi run install-enhanced --game "$HOME/Library/Application Support/Steam/steamapps/common/Machine for Pigs"
+
+This adds `AMFP Enhanced.app` to the game folder; open it from there (or paste the printed line
+into Steam's Launch Options). `--uninstall` removes it again.
+
+
 Platform status
 ---------------
 
@@ -60,7 +72,7 @@ Platform status
 |---|---|
 | Windows (64-bit) | Playable. Tested in game: menus and gamepad, scripts, character animations, and physics against the original 32-bit game. |
 | Linux (x86-64) | Runs: reaches the first map with graphics and sound. Gameplay testing in progress; no installer yet. |
-| macOS (Apple Silicon) | Builds and passes the unit tests (`pixi run bundle-macos` makes a self-contained app). Not yet tested in game; no installer yet. |
+| macOS (Apple Silicon) | Starts with the Steam game files and reaches the main menu. Gameplay testing in progress. |
 
 **Physics:** the original game used a 32-bit build of the Newton physics engine; this build
 compiles Newton from source for 64-bit. Pushed the same way in the same scene, doors and levers
