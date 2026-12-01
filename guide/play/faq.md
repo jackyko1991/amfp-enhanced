@@ -63,9 +63,11 @@ each map is simply slower once.
 
 ## Does it run on Linux or Mac?
 
-It builds and runs on Linux, and builds and passes its tests on Apple Silicon Macs, but neither
-has been played through yet and there is no installer for them. See
-[Install](install.md#other-platforms).
+On Apple Silicon Macs, yes: download the macOS file and unzip it into the game folder Steam
+downloads (see [Install on macOS](install.md#install-on-macos) and [Playing on a Mac](mac.md)).
+It has been played through the first maps; a full playthrough is still to come. Linux builds and
+runs from source, but there is no release file for it yet
+([Other platforms](install.md#other-platforms)).
 
 ## Where do I report a problem?
 

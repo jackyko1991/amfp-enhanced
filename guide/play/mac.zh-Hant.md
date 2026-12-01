@@ -1,6 +1,6 @@
 # 在Mac上遊玩
 
-AMFP Enhanced可在Apple Silicon的Mac上原生執行（參見[安裝](install.md#other-platforms)）。遊戲原本是為Windows鍵盤與雙鍵滑鼠設計的；本頁說明它的操作如何對應到Mac的鍵盤與觸控板。
+AMFP Enhanced可在Apple Silicon的Mac上原生執行（參見[安裝](install.md#install-on-macos)）。遊戲原本是為Windows鍵盤與雙鍵滑鼠設計的；本頁說明它的操作如何對應到Mac的鍵盤與觸控板。
 
 ## 按鍵與滑鼠
 

@@ -1,6 +1,6 @@
 # Playing on a Mac
 
-AMFP Enhanced runs natively on Apple Silicon Macs (see [Install](install.md#other-platforms)).
+AMFP Enhanced runs natively on Apple Silicon Macs (see [Install](install.md#install-on-macos)).
 The game was made for a Windows keyboard and a two-button mouse; this page shows how its controls
 map to a Mac keyboard and trackpad.
 

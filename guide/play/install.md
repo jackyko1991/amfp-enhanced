@@ -6,49 +6,87 @@ game's files, and removing it leaves the game exactly as it was.
 ## What you need
 
 - *Amnesia: A Machine for Pigs* from Steam or GOG, installed.
-- A 64-bit Windows PC. (Linux and macOS builds exist but are not ready for play; see
-  [Other platforms](#other-platforms).)
-- A build of AMFP Enhanced. There is no tagged release yet: build it yourself
-  ([Build](../dev/build.md)) or take the Windows build from the latest successful run of the
-  project's GitHub Actions.
-- [pixi](https://pixi.sh), which runs the installer with the right Python.
+- A 64-bit Windows PC, or a Mac with Apple Silicon.
+- The AMFP Enhanced download for your system, from either place below. Both offer the same file.
 
-## Install on Windows
+| Where | What to download |
+|---|---|
+| [GitHub Releases](https://github.com/jackyko1991/amfp-enhanced/releases) | `AMFP-Enhanced-<version>-Windows-x64.zip` or `AMFP-Enhanced-<version>-macOS-arm64.zip` |
+| [Nexus Mods](https://www.nexusmods.com/amnesiaamachineforpigs) (search for AMFP Enhanced) | the Windows or macOS file under **Files**, with **Manual download** |
 
-1. Open a terminal in the AMFP Enhanced folder.
-2. Install it into your game folder (use your own path):
+The zip holds no game files: it is installed into your own copy of the game, and on the first
+start AMFP Enhanced sets itself up from that copy.
 
-    ```
-    pixi run install-enhanced --game "D:\SteamLibrary\steamapps\common\Machine for Pigs"
-    ```
+## Install on Windows { #install-on-windows }
 
-3. To start it from Steam, open the game's **Properties > Launch Options** and paste the line the
-   installer prints, for example:
+=== "GitHub Releases"
 
-    ```
-    "D:\SteamLibrary\steamapps\common\Machine for Pigs\aamfp_enhanced.exe" %command%
-    ```
+    1. Download `AMFP-Enhanced-<version>-Windows-x64.zip` from the
+       [latest release](https://github.com/jackyko1991/amfp-enhanced/releases/latest).
+    2. Unzip everything into the game folder, the one with `aamfp.exe`, for example
+       `C:\Program Files (x86)\Steam\steamapps\common\Machine for Pigs`. It only adds files.
+    3. Start `aamfp_enhanced.exe`. On the first start it sets itself up from your game files.
 
-    The installer also makes Desktop and Start Menu shortcuts (leave them out with
-    `--no-shortcuts`).
+=== "Nexus Mods"
 
-That is all. Start the game as usual; the title menu shows a small version line in the bottom
-right corner when AMFP Enhanced is running.
+    1. On the AMFP Enhanced page on [Nexus Mods](https://www.nexusmods.com/amnesiaamachineforpigs),
+       open **Files** and choose **Manual download** for the Windows file. (Vortex and the Nexus
+       Mods app do not manage this game, so they cannot install it for you.)
+    2. Unzip everything into the game folder, the one with `aamfp.exe`, for example
+       `C:\Program Files (x86)\Steam\steamapps\common\Machine for Pigs`. It only adds files.
+    3. Start `aamfp_enhanced.exe`. On the first start it sets itself up from your game files.
+
+To start it from Steam, open the game's **Properties > Launch Options** and paste:
+
+```
+"C:\Program Files (x86)\Steam\steamapps\common\Machine for Pigs\aamfp_enhanced.exe" %command%
+```
+
+(with your own game folder). The title menu shows a small version line in the bottom right corner
+when AMFP Enhanced is running.
+
+## Install on macOS { #install-on-macos }
+
+The Mac version of the game on Steam is a 32-bit app, which current macOS can no longer start:
+Steam warns about this, but it still downloads the game files, and those are all AMFP Enhanced
+needs. Install the game in Steam first.
+
+=== "GitHub Releases"
+
+    1. Download `AMFP-Enhanced-<version>-macOS-arm64.zip` from the
+       [latest release](https://github.com/jackyko1991/amfp-enhanced/releases/latest).
+    2. Unzip everything into the game folder,
+       `~/Library/Application Support/Steam/steamapps/common/Machine for Pigs` (in Finder:
+       **Go > Go to Folder**). It only adds files.
+    3. Open `AMFP Enhanced.app` there. On the first start it sets itself up from your game files.
+
+=== "Nexus Mods"
+
+    1. On the AMFP Enhanced page on [Nexus Mods](https://www.nexusmods.com/amnesiaamachineforpigs),
+       open **Files** and choose **Manual download** for the macOS file.
+    2. Unzip everything into the game folder,
+       `~/Library/Application Support/Steam/steamapps/common/Machine for Pigs` (in Finder:
+       **Go > Go to Folder**). It only adds files.
+    3. Open `AMFP Enhanced.app` there. On the first start it sets itself up from your game files.
+
+The first time, macOS may say it cannot check the app, because it is not from the App Store: in
+Finder, two-finger click the app, choose **Open**, then **Open** again. After that it opens
+normally. See [Playing on a Mac](mac.md) for the keys and the trackpad.
 
 ## What goes where
 
 Everything AMFP Enhanced adds lives in its own `amfp_enhanced` folder inside the game folder,
-apart from one small launcher at the top:
+apart from the program itself at the top:
 
 | Path in the game folder | What it is |
 |---|---|
-| `aamfp_enhanced.exe` | The launcher that Steam and the shortcuts start. |
-| `amfp_enhanced\bin\` | The 64-bit game and the libraries it needs. They stay apart from the original game's 32-bit files of the same names. |
-| `amfp_enhanced\*.cfg` | Its own settings files, made from your install's own files. |
-| `amfp_enhanced\lang\` | Copies of the game's text files, plus the English text of the new options. |
+| `aamfp_enhanced.exe` (Windows) | The launcher that Steam and shortcuts start. |
+| `AMFP Enhanced.app` (macOS) | The game, with the libraries it needs inside. |
+| `amfp_enhanced/bin/` (Windows) | The 64-bit game and its libraries, apart from the original game's 32-bit files of the same names. |
+| `amfp_enhanced/lang/`, `override/` | The text of the new options, and its own pictures. |
+| `amfp_enhanced/*.cfg`, `lang/base_*`, `lang_main/` | Written on the first start from **your** copy of the game. |
 
-The installer builds its settings from **your** copy of the game: nothing from the game is
-shipped with AMFP Enhanced.
+Nothing from the game is shipped with AMFP Enhanced.
 
 ## Saves and settings
 
@@ -63,43 +101,24 @@ file next to them (`user_keys.pre_enhanced.cfg`).
 
 ## Remove it
 
-Run the same command with `--uninstall`:
+Delete what you unzipped: `aamfp_enhanced.exe` (Windows) or `AMFP Enhanced.app` (macOS), and the
+`amfp_enhanced` folder. Then clear the Steam launch option if you set one. The game is as it was.
+
+## From a build (developers)
+
+Built from source ([Build](../dev/build.md)), it is installed with
+[pixi](https://pixi.sh), which also makes Desktop and Start Menu shortcuts on Windows:
 
 ```
-pixi run install-enhanced --game "D:\SteamLibrary\steamapps\common\Machine for Pigs" --uninstall
+pixi run install-enhanced --game "<the game folder>"
+pixi run install-enhanced --game "<the game folder>" --uninstall
 ```
 
-Only the files it added are removed, and only if they are unchanged. Then clear the Steam
-launch option.
+On macOS, run `pixi run bundle-macos` first. `pixi run package-release` makes the same zip as a
+release.
 
 ## Other platforms
 
 **Linux (x86-64).** The game builds and runs: it reaches the first map with graphics and sound.
-Gameplay testing is in progress and there is no installer yet. Developers can run it with the
+Gameplay testing is in progress and there is no release file yet. Developers can run it with the
 [dev runner](../dev/dev-runner.md).
-
-**macOS (Apple Silicon).** AMFP Enhanced runs natively on Apple Silicon Macs, using the game
-files from Steam.
-
-The Mac version of the game on Steam is a 32-bit app, which current macOS can no longer start:
-Steam warns about this, but it still downloads the game files, and those are all AMFP Enhanced
-needs. Install the game in Steam, then:
-
-1. Build the self-contained app: `pixi run bundle-macos`.
-2. Install it into the game folder:
-
-        pixi run install-enhanced --game "$HOME/Library/Application Support/Steam/steamapps/common/Machine for Pigs"
-
-    This adds `AMFP Enhanced.app` and the `amfp_enhanced` folder next to the game's own files and
-    changes none of them.
-3. Open `AMFP Enhanced.app` from the game folder, or paste the line the installer prints into
-   Steam's **Launch Options**.
-
-Saves and settings live in `~/Library/Application Support/Frictional Games/Amnesia`, shared with
-the original game. The game draws at the Retina screen's full resolution, and the menus keep
-their proportions on it. Mouse, trackpad and gamepad all work. To remove it, run the install
-command again with `--uninstall`.
-
-If you also use the Traditional Chinese translation, install AMFP Enhanced first and the
-translation after it: reinstalling AMFP Enhanced replaces the language files the translation
-added to.

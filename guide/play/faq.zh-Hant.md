@@ -46,7 +46,7 @@ AMFP Enhanced只附英文，但它能正確讀取並排版東亞文字，翻譯�
 
 ## 能在Linux或Mac上玩嗎？ { #does-it-run-on-linux-or-mac }
 
-在Linux上可以建置與執行，在Apple Silicon Mac上可以建置並通過測試，但兩者都還沒完整玩過，也還沒有安裝程式。見[安裝](install.md#other-platforms)。
+Apple Silicon的Mac可以：下載macOS檔案，解壓縮到Steam下載的遊戲資料夾即可（參見[在macOS上安裝](install.md#install-on-macos)與[在Mac上遊玩](mac.md)）。目前已玩過前幾張地圖，完整通關測試尚待進行。Linux可以從原始碼建置與執行，但還沒有正式版本檔案（[其他平台](install.md#other-platforms)）。
 
 ## 要到哪裡回報問題？ { #where-do-i-report-a-problem }
 
