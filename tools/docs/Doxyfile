@@ -1,0 +1,62 @@
+# Doxygen for the C++ reference of the documentation website (tools/docs/build_api.py).
+# Only the files AMFP Enhanced added are documented, not the whole engine: build_api.py appends
+# INPUT (every file whose header comment starts with "AMFP-2026:") and OUTPUT_DIRECTORY.
+PROJECT_NAME           = "AMFP Enhanced"
+PROJECT_BRIEF          = "C++ reference: the code this unofficial fork added"
+OUTPUT_LANGUAGE        = English
+INPUT_ENCODING         = UTF-8
+FILE_PATTERNS          = *.h
+RECURSIVE              = NO
+FULL_PATH_NAMES        = YES
+JAVADOC_AUTOBRIEF      = YES
+QT_AUTOBRIEF           = YES
+MARKDOWN_SUPPORT       = YES
+EXTRACT_ALL            = YES
+EXTRACT_STATIC         = YES
+EXTRACT_PRIVATE        = NO
+EXTRACT_LOCAL_CLASSES  = YES
+HIDE_UNDOC_RELATIONS   = YES
+SOURCE_BROWSER         = YES
+INLINE_SOURCES         = NO
+STRIP_CODE_COMMENTS    = NO
+REFERENCED_BY_RELATION = NO
+REFERENCES_RELATION    = NO
+VERBATIM_HEADERS       = YES
+SORT_MEMBER_DOCS       = NO
+SHOW_INCLUDE_FILES     = YES
+SHOW_USED_FILES        = YES
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = NO
+SEARCH_INCLUDES        = NO
+# The engine headers our files include are not parsed: their symbols stay plain text.
+WARN_IF_UNDOCUMENTED   = NO
+WARN_IF_DOC_ERROR      = YES
+WARN_NO_PARAMDOC       = NO
+WARN_AS_ERROR          = NO
+QUIET                  = YES
+# The header comments are plain /* */ blocks; the filter makes the first one the file's description.
+INPUT_FILTER           = "python tools/docs/doxy_filter.py"
+FILTER_SOURCE_FILES    = NO
+GENERATE_HTML          = YES
+HTML_OUTPUT            = cpp
+HTML_COLORSTYLE        = TOGGLE
+HTML_COLORSTYLE_HUE    = 34
+HTML_COLORSTYLE_SAT    = 60
+HTML_COLORSTYLE_GAMMA  = 90
+HTML_EXTRA_STYLESHEET  = tools/docs/amfp_doxygen.css
+HTML_DYNAMIC_SECTIONS  = NO
+HTML_CODE_FOLDING      = NO
+HTML_COPY_CLIPBOARD    = YES
+DISABLE_INDEX          = NO
+GENERATE_TREEVIEW      = YES
+FULL_SIDEBAR           = NO
+SEARCHENGINE           = YES
+SERVER_BASED_SEARCH    = NO
+GENERATE_LATEX         = NO
+GENERATE_XML           = NO
+HAVE_DOT               = NO
+CLASS_GRAPH            = NO
+COLLABORATION_GRAPH    = NO
+INCLUDE_GRAPH          = NO
+INCLUDED_BY_GRAPH      = NO
+TIMESTAMP              = NO

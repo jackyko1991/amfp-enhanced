@@ -1,0 +1,184 @@
+# The AMFP Enhanced guide (https://jackyko1991.github.io/amfp-enhanced/), built like the
+# pyHisto and Wavu guides: MkDocs + Material, mkdocs-static-i18n, mkdocstrings.
+# Sources: guide/ (English: page.md; Traditional Chinese: page.zh-Hant.md; see
+# guide/TRANSLATING.md). The C++ and Rust API pages come from tools/docs/build_api.py (Doxygen,
+# rustdoc) and are copied into the site by tools/docs/hooks.py; the Python API pages are read
+# from the sources by mkdocstrings (static analysis: nothing is imported or built).
+#   pixi run -e docs docs-serve   # live preview on http://127.0.0.1:8765/amfp-enhanced/
+#   pixi run -e docs docs-build   # what CI runs (.github/workflows/docs.yml)
+#   pixi run -e docs docs-check   # build, then check every local link and anchor
+site_name: AMFP Enhanced
+site_description: An unofficial, modernised build of the GPL source of Amnesia - A Machine for Pigs. Comfort options, gamepad support, modern displays; the story untouched.
+site_url: https://jackyko1991.github.io/amfp-enhanced/
+repo_url: https://github.com/jackyko1991/amfp-enhanced
+repo_name: jackyko1991/amfp-enhanced
+edit_uri: ""
+copyright: AMFP Enhanced is an unofficial fan project under the GPL v3, not affiliated with or endorsed by Frictional Games or The Chinese Room.
+
+docs_dir: guide
+# Ports 8000-8001 are often taken by other local servers -> 8765 (as pyHisto).
+dev_addr: 127.0.0.1:8765
+exclude_docs: |
+  README.md
+  TRANSLATING.md
+
+theme:
+  name: material
+  language: en
+  favicon: assets/img/favicon.svg
+  logo: assets/img/favicon.svg
+  # Fonts come from guide/stylesheets/amfp.css (Google Fonts): Cinzel for headings,
+  # Source Serif 4 for text, Source Code Pro for code, Noto Serif TC for Chinese.
+  font: false
+  icon:
+    repo: fontawesome/brands/github
+  features:
+    - navigation.tracking
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - navigation.indexes
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - search.share
+    - content.code.copy
+    - content.tabs.link
+    - content.tooltips
+  # Dark (soot and brass) by default, light (parchment) on request. Colours: stylesheets/amfp.css.
+  palette:
+    - scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/lamp
+        name: Parchment (light)
+    - scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/lamp-outline
+        name: Soot (dark)
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/jackyko1991/amfp-enhanced
+      name: AMFP Enhanced on GitHub
+
+extra_css:
+  - stylesheets/amfp.css
+
+extra_javascript:
+  - javascripts/compare.js
+
+hooks:
+  - tools/docs/hooks.py
+
+plugins:
+  - search
+  - i18n:
+      docs_structure: suffix
+      fallback_to_default: true
+      reconfigure_material: true
+      reconfigure_search: true
+      languages:
+        - locale: en
+          default: true
+          name: English
+          build: true
+        - locale: zh-Hant
+          name: 繁體中文
+          build: true
+          site_description: 《失憶症：豬玀機器》GPL 原始碼的非官方現代化版本：舒適選項、手把支援、現代螢幕；劇情原封不動。
+          copyright: AMFP Enhanced 是以 GPL v3 授權的非官方同好專案，與 Frictional Games 及 The Chinese Room 無關，亦未獲其背書。
+          nav_translations:
+            Home: 首頁
+            Play: 遊玩
+            Develop: 開發
+            Reference: 參考資料
+            Python: Python
+            About: 關於
+  # Figures: {{ shot(...) }} and {{ compare(...) }} (tools/docs/macros.py).
+  - macros:
+      module_name: tools/docs/macros
+      on_error_fail: true
+      on_undefined: strict
+  # Each language builds its own copy of the API pages; resolve cross-references to the copy in
+  # the same language (otherwise: "Multiple primary URLs").
+  - autorefs:
+      resolve_closest: true
+  - mkdocstrings:
+      default_handler: python
+      handlers:
+        python:
+          paths: [tools, tools/dev, tools/docs, build/docs-api/py]   # py: the text module's stub (docs-api)
+          options:
+            docstring_style: google
+            show_source: false
+            show_root_heading: true
+            show_root_full_path: true
+            show_symbol_type_heading: true
+            show_symbol_type_toc: true
+            members_order: source
+            separate_signature: true
+            show_signature_annotations: true
+            merge_init_into_class: true
+            filters: ["!^_"]
+            show_if_no_docstring: false
+            heading_level: 2
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.keys
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+nav:
+  - Home: index.md
+  - Play:
+      - play/index.md
+      - play/install.md
+      - play/comfort.md
+      - play/gamepad.md
+      - play/guidance.md
+      - play/display.md
+      - play/saves-loading.md
+      - play/options.md
+      - play/faq.md
+  - Develop:
+      - dev/index.md
+      - dev/build.md
+      - dev/tests.md
+      - dev/dev-runner.md
+      - dev/architecture.md
+      - dev/screenshots.md
+      - dev/docs.md
+  - Reference:
+      - reference/index.md
+      - reference/cpp.md
+      - reference/rust.md
+      - Python:
+          - reference/python/hpl_cjk_text.md
+          - reference/python/tools.md
+          - reference/python/dev.md
+  - About: about.md

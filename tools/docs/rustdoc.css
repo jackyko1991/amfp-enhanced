@@ -1,0 +1,12 @@
+/* AMFP Enhanced: rustdoc in the documentation site's type and brass accent (guide/stylesheets/amfp.css). */
+@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap");
+:root[data-theme="ayu"] {
+  --main-background-color: #14110d;
+  --sidebar-background-color: #1a1611;
+  --main-color: #d9cbb0;
+  --link-color: #d2a865;
+  --sidebar-link-color: #d2a865;
+  --code-block-background-color: #1f1a14;
+}
+.docblock, .item-table .desc { font-family: "Source Serif 4", Georgia, serif; }
+h1, h2, h3, .sidebar .location { font-family: "Cinzel", Georgia, serif; letter-spacing: .03em; }
