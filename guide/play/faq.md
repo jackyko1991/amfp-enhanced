@@ -53,12 +53,17 @@ your play time.
 ## Can I play in Chinese, Japanese or Korean?
 
 AMFP Enhanced ships English text only, but it reads and lays out East Asian text properly, so a
-translation mod can use it. A Traditional Chinese translation is being made as a separate mod.
+translation mod can use it. A **Traditional Chinese (繁體中文) translation** is available as a separate
+mod on [Nexus Mods](https://www.nexusmods.com/games/amnesiaamachineforpigs/mods) (look for
+*Amnesia: A Machine for Pigs 繁體中文化*). It has a file for the original game and one for AMFP
+Enhanced: install and start AMFP Enhanced once, unzip the translation into the game folder, then
+choose 繁體中文 in **Options > Game > Language**. With AMFP Enhanced, Chinese text wraps natively.
 
 ## Where are the map caches, and can I delete them?
 
-With your saves, in an `amfp_map_cache` folder in the game's save folder under Documents. They
-take about 1.2 GB once every map has been visited. Deleting the folder is safe; the next load of
+Next to your saves, in an `AMFP Enhanced/map_cache` folder (Windows: `Documents\Amnesia\AMFP
+Enhanced`; Mac: `~/Library/Application Support/Frictional Games/Amnesia/AMFP Enhanced`). They take
+about 1.2 GB once every map has been visited. Deleting the folder is safe; the next load of
 each map is simply slower once.
 
 ## Does it run on Linux or Mac?

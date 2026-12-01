@@ -38,11 +38,11 @@
 
 ## 可以用中文、日文或韓文玩嗎？ { #can-i-play-in-chinese-japanese-or-korean }
 
-AMFP Enhanced只附英文，但它能正確讀取並排版東亞文字，翻譯模組可以利用這一點。繁體中文翻譯正以獨立模組的形式製作中。
+AMFP Enhanced只附英文，但它能正確讀取並排版東亞文字，翻譯模組可以利用這一點。**繁體中文翻譯**已以獨立模組的形式在[Nexus Mods](https://www.nexusmods.com/games/amnesiaamachineforpigs/mods)上提供（請找《Amnesia: A Machine for Pigs 繁體中文化》）。它有原版遊戲用與AMFP Enhanced用兩個檔案：先安裝並啟動一次AMFP Enhanced，再把翻譯解壓縮到遊戲資料夾，然後在**選項 > 遊戲 > 語言**中選擇繁體中文。搭配AMFP Enhanced時，中文會原生斷行。
 
 ## 地圖快取在哪裡？可以刪嗎？ { #where-are-the-map-caches-and-can-i-delete-them }
 
-和存檔放在一起，位於「文件」中遊戲存檔目錄下的`amfp_map_cache`資料夾。所有地圖走過一遍後約佔1.2 GB。刪除這個資料夾很安全；每張地圖的下一次讀取只會慢一次。
+在存檔資料夾旁邊的`AMFP Enhanced/map_cache`資料夾（Windows：「文件\Amnesia\AMFP Enhanced」；Mac：`~/Library/Application Support/Frictional Games/Amnesia/AMFP Enhanced`）。所有地圖走過一遍後約佔1.2 GB。刪除這個資料夾很安全；每張地圖的下一次讀取只會慢一次。
 
 ## 能在Linux或Mac上玩嗎？ { #does-it-run-on-linux-or-mac }
 
