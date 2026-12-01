@@ -1,0 +1,138 @@
+# Documentation screenshots (guide/assets/shots). Not run directly: tools/dev/doc_shots.py
+# runs it once per variant, with that variant's settings, and converts the shots to WebP.
+#   pixi run docs-shots                 # Original + Enhanced + story runs
+#   pixi run docs-shots --with-tc       # also the Chinese shots (needs the TC mod's tchinese.lang)
+#
+# The file is a plain tour (tour.py parses it as is); doc_shots.py reads three markers in comments:
+#   #@section <name>     the steps up to the next #@section belong to run section <name>
+#   <step>  #@enhanced   only in the Enhanced run  (#@original: only in the Original run)
+#   {comfort}            the run's comfort profile (original / comfort)
+# Shot names are the ids in doc_shots.py SHOTS; a test checks that the two agree.
+
+#@section main
+wait active=1 timeout=90
+pad a                                      # pad in use: prompts show pad buttons
+wait pad_mode=1
+script ShowPlayerCrossHairIcons(true);     # the opening scene hides the HUD
+
+# ---- comfort, in the first room: the same look direction every time (as comfort.tour)
+bridge comfort original
+script StartPlayerLookAt("BedCeilingLookTarget", 10, 10, "");
+sleep 3
+script StopPlayerLookAt();
+script StartPlayerLookAt("BedDoorLookTarget", 10, 10, "");
+sleep 3
+script StopPlayerLookAt();
+bridge comfort {comfort}
+sleep 1
+script FadePlayerRollTo(40, 3, 120);
+sleep 1.5
+shot comfort-roll                          # a scripted tilt: 40 degrees vs a level horizon
+script FadePlayerRollTo(0, 3, 120);
+sleep 2.5
+script FadePlayerFOVMulTo(0.5, 2);
+sleep 1
+shot comfort-zoom                          # a fever zoom pulse vs the clamped view
+script FadePlayerFOVMulTo(1, 2);
+sleep 2
+script FadeRadialBlurTo(0.3, 2);
+script FadeImageTrailTo(1.5, 2);
+script StartScreenShake(0.05, 3, 0.3, 0.3);
+sleep 1.5
+shot comfort-blur                          # blur, smear and shake vs a sharp centre
+script FadeRadialBlurTo(0, 2);
+script FadeImageTrailTo(0, 2);
+sleep 3
+# head bob: a camera trace while walking forward (a still cannot show it; drawn as a chart)
+bridge camtrace 240 {out}/headbob.txt
+axis ly -0.7                               # towards the door the view was turned to
+sleep 4.5
+axis ly 0
+sleep 1
+shot hud-controls                          # at the door: no prompt vs the button to press
+
+# ---- HUD (Enhanced only: the original game has none of these)
+script AddHint("amfp_dev_hint", "");       #@enhanced
+script AddNote("amfp_dev_note", "");       #@enhanced
+sleep 0.6                                  #@enhanced
+shot hud-toast                             #@enhanced New hint / New note with their D-pad buttons
+sleep 6                                    #@enhanced
+script AddHint("Mansion1", "");            #@enhanced the game's first hint: the objective line shows it
+sleep 1.5                                  #@enhanced
+shot guidance-objective                    #@enhanced
+sleep 9                                    #@enhanced
+script SetJournalDisabled(false);          #@enhanced the intro keeps the journal locked
+pad back                                   #@enhanced View: journal (Modern layout)
+wait screen=Journal timeout=5              #@enhanced
+sleep 0.8                                  #@enhanced
+shot gamepad-journal                       #@enhanced LB / RB / B glyphs
+pad b                                      #@enhanced
+wait screen=Default timeout=5              #@enhanced
+
+# ---- pause menu and options
+pad start
+wait screen=MainMenu timeout=10
+sleep 0.8
+shot display-gui-aspect                    # 16:9: squeezed text vs correct width
+pad down until ui_focus=Options            #@enhanced
+pad a                                      #@enhanced
+wait window=options                        #@enhanced
+sleep 0.5                                  #@enhanced
+pad rb x2                                  #@enhanced Game > Graphics > Input
+shot options-input                         #@enhanced
+pad rb x2                                  #@enhanced > Sound > Enhanced
+shot options-enhanced                      #@enhanced
+pad rb                                     #@enhanced > Comfort
+shot options-comfort                       #@enhanced
+pad b                                      #@enhanced
+wait window=title timeout=5                #@enhanced
+pad b until screen=Default
+
+# ---- loading and graphics: a fixed map start, the same view in both runs
+script ChangeMap("03_cellar.map", "", "", "");
+wait screen=LoadScreen timeout=120
+sleep 1.3
+shot loading-screen                        # loading label; Enhanced: "Press any key to continue"
+pad a
+wait map=maps/main/03_cellar.map active=1 timeout=120
+script ShowPlayerCrossHairIcons(true);
+sleep 3
+shot quality-cellar                        # shadows, texture filtering, ambient occlusion
+script ChangeMap("06_factory.map", "", "", "");
+wait screen=LoadScreen timeout=180
+sleep 1.3
+pad a
+wait map=maps/main/06_factory.map active=1 timeout=120
+script ShowPlayerCrossHairIcons(true);
+sleep 3
+shot quality-factory
+
+#@section story
+# No --skip-story: the opening scene is a story scene, so Esc / B shows the skip prompt.
+wait screen=Default timeout=120
+sleep 4
+exit
+wait skip_prompt=1 timeout=5
+shot story-skip
+exit                                       # second press: fast-forward
+wait skipping=1 timeout=5
+
+#@section tc
+# Traditional Chinese (needs the TC mod's tchinese.lang in the stage): native CJK wrapping.
+wait active=1 timeout=90
+pad a
+wait pad_mode=1
+script ShowPlayerCrossHairIcons(true);
+script AddHint("Mansion1", "");
+sleep 1.5
+shot cjk-objective
+pad start
+wait screen=MainMenu timeout=10
+pad down until ui_focus=Options
+pad a
+wait window=options
+pad rb x5                                  # > Comfort
+shot cjk-options
+pad b
+wait window=title timeout=5
+pad b until screen=Default
