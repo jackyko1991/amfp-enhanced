@@ -33,40 +33,29 @@ Everything new can be switched off. Under **Options > Enhanced**, the *Original*
 you the game as it shipped.
 
 
-Play it (Windows)
------------------
+Install
+-------
 
-AMFP Enhanced is installed next to the original game and never replaces any of its files. Saves,
-settings and the Steam launcher settings are shared with the original game.
+Download the file for your system from [GitHub Releases](https://github.com/jackyko1991/amfp-enhanced/releases)
+or from Nexus Mods (the same file in both places), then unzip it into the game folder. It only
+adds files; on the first start AMFP Enhanced sets itself up from your own copy of the game.
+Saves and settings are shared with the original game.
 
-It is a 64-bit game. Everything it adds stays in its own `amfp_enhanced` folder, apart from one
-small launcher, `aamfp_enhanced.exe`, at the top of the game folder: Steam and the shortcuts
-start that, and it starts the game from `amfp_enhanced\bin`.
+**Windows (64-bit):** unzip `AMFP-Enhanced-<version>-Windows-x64.zip` into the folder with
+`aamfp.exe` (e.g. `C:\Program Files (x86)\Steam\steamapps\common\Machine for Pigs`) and start
+`aamfp_enhanced.exe`. To start it from Steam, set the game's **Properties > Launch Options** to
 
-1. Build or download AMFP Enhanced (see *Build it* below).
-2. Install it into your game folder:
+    "<the game folder>\aamfp_enhanced.exe" %command%
 
-       pixi run install-enhanced --game "D:\SteamLibrary\steamapps\common\Machine for Pigs"
+**macOS (Apple Silicon):** the Mac version on Steam is a 32-bit app that current macOS cannot
+start, but Steam still downloads its game files, and those are all AMFP Enhanced needs. Unzip
+`AMFP-Enhanced-<version>-macOS-arm64.zip` into
+`~/Library/Application Support/Steam/steamapps/common/Machine for Pigs` and open
+`AMFP Enhanced.app` there (the first time: two-finger click the app > Open > Open).
 
-3. To start it from Steam, open the game's **Properties > Launch Options** and paste the line
-   the installer prints, for example:
-
-       "D:\SteamLibrary\steamapps\common\Machine for Pigs\aamfp_enhanced.exe" %command%
-
-To remove it, run the same install command with `--uninstall`. Only the files it added are
-removed.
-
-
-Play it (macOS, Apple Silicon)
-------------------------------
-
-The Mac version on Steam is a 32-bit app that current macOS cannot run, but Steam still
-downloads its game files; AMFP Enhanced runs on those. Build it (`pixi run bundle-macos`), then:
-
-    pixi run install-enhanced --game "$HOME/Library/Application Support/Steam/steamapps/common/Machine for Pigs"
-
-This adds `AMFP Enhanced.app` to the game folder; open it from there (or paste the printed line
-into Steam's Launch Options). `--uninstall` removes it again.
+To remove it, delete `aamfp_enhanced.exe` / `AMFP Enhanced.app` and the `amfp_enhanced` folder.
+The [guide](https://jackyko1991.github.io/amfp-enhanced/play/install/) has the details, and
+developers can install a build with `pixi run install-enhanced` (see *Build it* below).
 
 
 Platform status
