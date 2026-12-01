@@ -363,6 +363,9 @@ private:
 	cGuiSet *mpGuiSet;
 
 	eLuxJournalState mCurrentState;
+public:
+	eLuxJournalState GetCurrentState() const { return mCurrentState; } // AMFP-2026
+private:
 	std::vector<cLuxJournalStateData*> mvStateData;
 
 	tLuxJournalWidgetData mlstSessionWidgetData;

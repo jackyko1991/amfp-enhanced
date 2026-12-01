@@ -413,5 +413,16 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def _main_closing_on_error() -> int:
+    """Without --keep the game never outlives a run, also when it ends in an error (e.g. the
+    bridge timed out): the test window closes either way."""
+    try:
+        return main()
+    except BaseException:
+        if "--keep" not in sys.argv:
+            kill()
+        raise
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(_main_closing_on_error())

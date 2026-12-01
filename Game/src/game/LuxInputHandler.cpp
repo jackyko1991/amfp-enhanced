@@ -526,6 +526,30 @@ void cLuxInputHandler::ApplyPadLayoutToKeyConfig(int alLayout)
 
 //-----------------------------------------------------------------------
 
+// AMFP-2026: add a pad button to an action unless it already has exactly that input.
+void cLuxInputHandler::AddGamepadButtonOnce(int alAction, eGamepadButton aButton)
+{
+#ifdef USE_GAMEPAD
+	cAction *pAction = mpInput->GetAction(alAction);
+	if(pAction == NULL) return;
+	int lBefore = pAction->GetSubActionNum();
+	pAction->AddGamepadButton(0, aButton);
+	int lAfter = pAction->GetSubActionNum();
+	if(lAfter <= lBefore) return;
+	tString sNew = pAction->GetSubAction(lAfter - 1)->GetInputName();
+	tString sNewType = pAction->GetSubAction(lAfter - 1)->GetInputType();
+	for(int i = 0; i < lBefore; ++i)
+	{
+		iSubAction *pSub = pAction->GetSubAction(i);
+		if(pSub->GetInputName() == sNew && pSub->GetInputType() == sNewType)
+		{
+			pAction->RemoveLastSubAction();
+			return;
+		}
+	}
+#endif
+}
+
 void cLuxInputHandler::AddPadLayoutAliases()
 {
 #ifdef USE_GAMEPAD
@@ -535,8 +559,10 @@ void cLuxInputHandler::AddPadLayoutAliases()
 	mpInput->GetAction(eLuxAction_Journal)->AddGamepadButton(0, eGamepadButton_6);                  // View: journal (Y too)
 	mpInput->GetAction(eLuxAction_Lantern)->AddGamepadHat(0, eGamepadHat_0, eGamepadHatState_Up);  // D-pad up: lantern
 #else
-	mpInput->GetAction(eLuxAction_Journal)->AddGamepadButton(0, eGamepadButton_Back);
-	mpInput->GetAction(eLuxAction_Lantern)->AddGamepadButton(0, eGamepadButton_DpadUp);
+	// The Modern layout already saves these buttons on macOS / Linux (SDL2 order); adding them
+	// again made every "$Butxxx" hint list the button twice. Add only what is missing.
+	AddGamepadButtonOnce(eLuxAction_Journal, eGamepadButton_Back);
+	AddGamepadButtonOnce(eLuxAction_Lantern, eGamepadButton_DpadUp);
 #endif
 #endif
 }
@@ -906,7 +932,9 @@ void cLuxInputHandler::UpdateInputMode()
 	}
 #endif
 	iMouse *pMouse = mpInput->GetMouse();
-	bool bKbm = mpInput->GetKeyboard()->KeyIsPressed() || pMouse->GetRelPosition() != cVector2l(0, 0) ||
+	// Peek, never GetRelPosition(): that one hands the movement out once and resets it, and
+	// this runs before the look code, which then always got 0 (no mouse or trackpad look).
+	bool bKbm = mpInput->GetKeyboard()->KeyIsPressed() || pMouse->PeekRelPosition() != cVector2l(0, 0) ||
 				pMouse->ButtonIsDown(eMouseButton_Left) || pMouse->ButtonIsDown(eMouseButton_Right);
 	mbGamepadMode = LuxNextInputMode(mbGamepadMode, bPad, bKbm);
 	cGuiPopUpMessageBox::SetGamepadIcons(mbGamepadMode, "gamepad_a.tga", "gamepad_b.tga");
@@ -1712,6 +1740,15 @@ void cLuxInputHandler::UpdateJournalInput()
 #else
 		gpBase->mpJournal->ExitPressed(true);
 #endif
+	}
+	// AMFP-2026: B on the journal's front page closes it. The entries handle B themselves, but
+	// only when one has focus; opened with the pad's View button nothing had focus (seen on
+	// macOS), so B did nothing there.
+	else if(mpInput->BecameTriggerd(eLuxAction_UISecondary) &&
+			gpBase->mpJournal->GetCurrentState() == eLuxJournalState_Main &&
+			gpBase->mpJournal->GetSet()->GetFocusedWidget() == NULL)
+	{
+		gpBase->mpJournal->ExitPressed(false);
 	}
 }
 

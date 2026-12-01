@@ -48,6 +48,8 @@ namespace hpl {
 		 * \return
 		 */
 		virtual cVector2l GetRelPosition()=0;
+		/** AMFP-2026: the relative movement GetRelPosition() would return, without consuming it. */
+		virtual cVector2l PeekRelPosition(){ return cVector2l(0,0); }
 		/**
 		 * \param eMouseButton The button to change to string.
 		 * \return The name of the button as a string.

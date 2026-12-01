@@ -87,13 +87,15 @@ cLuxHintHandler::cLuxHintHandler() : iLuxUpdateable("LuxHintHandler")
 	mpGamepadButtonIcon[eGamepadButton_8] = pGui->CreateGfxTexture("gamepad_ls.tga", eGuiMaterial_Alpha, eTextureType_2D, cColor(1,1), false);
 	mpGamepadButtonIcon[eGamepadButton_9] = pGui->CreateGfxTexture("gamepad_rs.tga", eGuiMaterial_Alpha, eTextureType_2D, cColor(1,1), false);
 
+# endif
 	//////////
-	// Dpad
+	// Dpad. AMFP-2026: on every platform: macOS / Linux build hat 0 from the D-pad too
+	// (GamepadSDL2.cpp), and key configs bind "GamepadHat.Hat 0.*" everywhere; these icons were
+	// only loaded on Windows, so D-pad prompts showed no icon there.
 	mpGamepadHatIcon[cMath::Log2ToInt(eGamepadHatState_Up)]    = pGui->CreateGfxTexture("gamepad_dpad_u.tga", eGuiMaterial_Alpha, eTextureType_2D, cColor(1,1), false);
 	mpGamepadHatIcon[cMath::Log2ToInt(eGamepadHatState_Right)] = pGui->CreateGfxTexture("gamepad_dpad_r.tga", eGuiMaterial_Alpha, eTextureType_2D, cColor(1,1), false);
 	mpGamepadHatIcon[cMath::Log2ToInt(eGamepadHatState_Left)]  = pGui->CreateGfxTexture("gamepad_dpad_l.tga", eGuiMaterial_Alpha, eTextureType_2D, cColor(1,1), false);
 	mpGamepadHatIcon[cMath::Log2ToInt(eGamepadHatState_Down)]  = pGui->CreateGfxTexture("gamepad_dpad_d.tga", eGuiMaterial_Alpha, eTextureType_2D, cColor(1,1), false);
-# endif
 
 	////////
 	// Triggers
@@ -491,7 +493,13 @@ tWString cLuxHintHandler::AddGamepadIconAtPosition(const tWString& asCommand, in
 				hintIcon.mpGuiIcon = mpGamepadButtonIcon[button];
 				mvHintIcons.push_back(hintIcon);
 
+				// The wide shoulder icons need more room. AMFP-2026: buttons 4 / 5 are LB / RB only in
+				// the SDL1 order Windows uses; in SDL2 order 4 is Back, which got a wide gap after it.
+#if USE_SDL2 && !defined(WIN32)
+				if(button == eGamepadButton_LeftShoulder || button == eGamepadButton_RightShoulder) return _W("       ");
+#else
 				if(button == eGamepadButton_4 || button == eGamepadButton_5) return _W("       ");
+#endif
 				return _W("   ");
 			}
 			else

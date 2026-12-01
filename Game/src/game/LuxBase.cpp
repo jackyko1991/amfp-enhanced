@@ -474,6 +474,11 @@ bool cLuxBase::Init(const tString &asCommandline)
 		//Load map and start game.
 		//By using "" user config values are used.
 		StartGame("","", "");
+
+		// AMFP-2026: mouse look needs relative mouse mode, which only leaving the main menu
+		// turned on; started straight into a map (dev runs, -map) the camera never moved.
+		if(mpConfigHandler->mbFullscreen == false) mpEngine->GetInput()->GetLowLevel()->LockInput(true);
+		mpEngine->GetInput()->GetLowLevel()->RelativeMouse(true);
 	}
 
 	

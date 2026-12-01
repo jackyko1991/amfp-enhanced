@@ -49,6 +49,7 @@ namespace hpl {
 		 * \return
 		 */
 		cVector2l GetRelPosition();
+		cVector2l PeekRelPosition() { return mvMouseRelPos; } // AMFP-2026
 
 		void Reset();
 

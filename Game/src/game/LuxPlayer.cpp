@@ -1333,9 +1333,11 @@ void cLuxPlayer::DrawStorySkip()
 	cLuxStorySkip *pSkip = gpBase->mpInputHandler->GetStorySkip();
 	float fAlpha = pSkip->IsSkipping() ? 0.7f : pSkip->PromptAlpha();
 	if(fAlpha <= 0) return;
-	const float fSize = 17, fIconSize = 21, fGap = 8;
+	// Follows the HUD text size option like the objective line; the base was a little small.
+	const float fScale = GetHudTextScale();
+	const float fSize = 20 * fScale, fIconSize = 25 * fScale, fGap = 9 * fScale;
 	float fRight = gpBase->mvHudVirtualStartPos.x + gpBase->mvHudVirtualSize.x - 18;
-	float fY = gpBase->mvHudVirtualStartPos.y + gpBase->mvHudVirtualSize.y - 14 - 25;
+	float fY = gpBase->mvHudVirtualStartPos.y + gpBase->mvHudVirtualSize.y - 14 - fIconSize - 4;
 	cGuiSet *pSet = gpBase->mpGameHudSet;
 	if(mpCtxKeyGfx == NULL) mpCtxKeyGfx = gpBase->mpEngine->GetGui()->CreateGfxFilledRect(cColor(1,1), eGuiMaterial_Alpha);
 	if(pSkip->IsSkipping())
@@ -1405,17 +1407,20 @@ void cLuxPlayer::DrawGuidance()
 	if(lHints > 0)
 	{
 		cLuxHint *pHint = gpBase->mpJournal->GetHint(lHints - 1);
-		sText = kTranslate("Journal", pHint->msNameEntry) + _W(": ") +
-				LuxFirstSentence(kTranslate("Journal", pHint->msTextEntry), 160);
+		tWString sName = kTranslate("Journal", pHint->msNameEntry);
+		tWString sFirst = LuxFirstSentence(kTranslate("Journal", pHint->msTextEntry), 160);
+		// A hint whose text is missing (a mod's, or a typo) showed a lone ": ".
+		if(sName != _W("") && sFirst != _W("")) sText = sName + _W(": ") + sFirst;
+		else sText = sName + sFirst;
 	}
-	else sText = kTranslate("AMFP2026", "ObjectiveNone");
+	if(sText == _W("")) sText = kTranslate("AMFP2026", "ObjectiveNone");
 	tWString sHeader = kTranslate("AMFP2026", mbObjectiveIsNudge ? "ObjectiveNudge" : "ObjectiveHeader");
 
 	// Left edge, lower middle (HUD 800x600 units): below the hint messages (top centre, from
 	// y 40), above where subtitles reach (bottom centre, y 520-580, x 100-700), clear of the
 	// crosshair (x 400) and of the prompts and journal icon (bottom right).
 	const float fScale = GetHudTextScale();
-	const float fSize = 17 * fScale, fHeaderSize = 14 * fScale, fRowHeight = 21 * fScale;
+	const float fSize = 21 * fScale, fHeaderSize = 16 * fScale, fRowHeight = 26 * fScale; // AMFP-2026: was 17, small in play
 	float fLeft = gpBase->mvHudVirtualStartPos.x + 24;
 	float fBottom = 470;
 	float fWidth = cMath::Min(gpBase->mvHudVirtualSize.x * 0.35f, 300.0f - fLeft);
@@ -1463,9 +1468,10 @@ void cLuxPlayer::DrawContextControls()
 	}
 
 	// Layout in HUD units (800x600 virtual): label, then the key as an icon or keycap.
-	// Close to the subtitle size (VoiceTextFontSize 18) so the hints never outshout the story.
+	// Near the subtitle size (VoiceTextFontSize 18) so the hints never outshout the story; 17 read
+	// too small in play, now the same as the skip prompt.
 	const float fScale = GetHudTextScale(); // HUD text size option
-	const float fSize = 17 * fScale, fRowHeight = 25 * fScale, fIconSize = 21 * fScale, fGap = 8 * fScale;
+	const float fSize = 20 * fScale, fRowHeight = 29 * fScale, fIconSize = 25 * fScale, fGap = 9 * fScale;
 	float fRight = gpBase->mvHudVirtualStartPos.x + gpBase->mvHudVirtualSize.x - 18;
 	float fBottom = gpBase->mvHudVirtualStartPos.y + gpBase->mvHudVirtualSize.y - 14;
 	bool bGamepad = gpBase->mpInputHandler->IsGamepadPresent() && gpBase->mpInputHandler->IsGamepadMode();

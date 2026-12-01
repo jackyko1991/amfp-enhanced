@@ -96,9 +96,9 @@ namespace hpl {
 
 #ifdef WIN32
 		std::vector<float>				mvRemappedAxisArray;
-		std::vector<eGamepadHatState>	mvHatArray;
 		std::vector<bool>				mvRemappedButtonArray;
 #endif
+		std::vector<eGamepadHatState>	mvHatArray; // AMFP-2026: every platform (D-pad as hat 0)
 
 		std::list<cGamepadInputData> mlstInputUpdates;
 

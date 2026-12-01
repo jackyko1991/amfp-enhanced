@@ -119,6 +119,13 @@ namespace hpl {
 		STLDeleteAll(mvSubActions);
 	}
 
+	void cAction::RemoveLastSubAction()
+	{
+		if(mvSubActions.empty()) return;
+		hplDelete(mvSubActions.back());
+		mvSubActions.pop_back();
+	}
+
 	//-----------------------------------------------------------------------
 
 	bool cAction::IsTriggerd()

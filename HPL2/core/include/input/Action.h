@@ -87,6 +87,8 @@ namespace hpl {
 		void AddSubAction(iSubAction *apSubAction);
 
 		void ClearSubActions();
+		/** AMFP-2026: drops the last added sub action (e.g. one that duplicates an existing input). */
+		void RemoveLastSubAction();
 
 		/**
 		* returns true if the action is triggered now

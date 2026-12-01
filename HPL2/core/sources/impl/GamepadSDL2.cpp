@@ -68,10 +68,10 @@ namespace hpl {
 		}
 		//ClearKeyList();
 		
+		mvHatArray.assign(mvButtonArray.size() > 0 ? mvButtonArray.size() : 1, eGamepadHatState_Centered); // AMFP-2026: every platform
 #ifdef WIN32
 		mvRemappedAxisArray.resize(mvAxisArray.size());
 		mvRemappedButtonArray.resize(mvButtonArray.size());
-		mvHatArray.resize(mvButtonArray.size());
 #endif
 	}
 	
@@ -246,6 +246,23 @@ namespace hpl {
 				}
 			}
 		}
+#else
+		// AMFP-2026: the D-pad as hat 0 here too. Key configs (LuxPadLayout.h, the installer's
+		// QuestLog / RecentText) bind "GamepadHat.Hat 0.*" on every platform, but only Windows
+		// built the hat, so on macOS / Linux D-pad left / right (notes, hints) did nothing.
+		if(mvButtonArray.size() > SDL_CONTROLLER_BUTTON_DPAD_RIGHT && !mvHatArray.empty())
+		{
+			bool bUp = mvButtonArray[SDL_CONTROLLER_BUTTON_DPAD_UP];
+			bool bDown = mvButtonArray[SDL_CONTROLLER_BUTTON_DPAD_DOWN];
+			bool bLeft = mvButtonArray[SDL_CONTROLLER_BUTTON_DPAD_LEFT];
+			bool bRight = mvButtonArray[SDL_CONTROLLER_BUTTON_DPAD_RIGHT];
+			eGamepadHatState state = eGamepadHatState_Centered;
+			if(bUp)        state = bLeft ? eGamepadHatState_LeftUp : (bRight ? eGamepadHatState_RightUp : eGamepadHatState_Up);
+			else if(bDown) state = bLeft ? eGamepadHatState_LeftDown : (bRight ? eGamepadHatState_RightDown : eGamepadHatState_Down);
+			else if(bLeft) state = eGamepadHatState_Left;
+			else if(bRight) state = eGamepadHatState_Right;
+			mvHatArray[0] = state;
+		}
 #endif
 	}
 
@@ -368,11 +385,9 @@ namespace hpl {
 
 	eGamepadHatState cGamepadSDL2::GetHatCurrentState(eGamepadHat aHat)
 	{
-#ifdef WIN32
+		// AMFP-2026: every platform (macOS / Linux build hat 0 from the D-pad buttons)
+		if(aHat < 0 || aHat >= (int)mvHatArray.size()) return eGamepadHatState_Centered;
 		return mvHatArray[aHat];
-#else
-		return eGamepadHatState_Centered;
-#endif
 	}
 
 	bool cGamepadSDL2::HatIsInState(eGamepadHat aHat, eGamepadHatState aState)

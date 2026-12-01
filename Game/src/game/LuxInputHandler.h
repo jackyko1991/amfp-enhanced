@@ -162,6 +162,7 @@ private:
 	void LoadKeyBindings();
 	void ApplyPadLayoutToKeyConfig(int alLayout);
 	void AddPadLayoutAliases();
+	void AddGamepadButtonOnce(int alAction, eGamepadButton aButton); // AMFP-2026
 	void BackupUserKeys();
 	static const int kLuxSkipVolumeId = 40; // global volume slot, clear of eLuxGlobalVolumeType
 
