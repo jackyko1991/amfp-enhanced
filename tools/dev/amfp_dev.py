@@ -269,6 +269,9 @@ def bring_to_front(delay: float = 4.0) -> None:
     threading.Thread(target=go, daemon=True).start()
 
 
+BRING_TO_FRONT = True  # off for unattended runs ([Dev] IgnoreUserInput): they must not steal focus
+
+
 def launch(map_file: str | None) -> subprocess.Popen:
     kill()
     # Its own session / process group: with --keep the game must outlive the runner, and the
@@ -276,7 +279,7 @@ def launch(map_file: str | None) -> subprocess.Popen:
     detach = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if IS_WINDOWS else {"start_new_session": True}
     proc = subprocess.Popen([str(staged_exe()), *launch_args(map_file)], cwd=STAGE,
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, **detach)
-    if IS_MAC:
+    if IS_MAC and BRING_TO_FRONT:
         bring_to_front()
     return proc
 
@@ -366,6 +369,8 @@ def main(argv: list[str] | None = None) -> int:
     t0 = time.monotonic()
     if not args.no_build:
         build()
+    global BRING_TO_FRONT
+    BRING_TO_FRONT = not any(s.replace(" ", "") == "Dev.IgnoreUserInput=true" for s in args.set)
     folder = stage(args.lang, args.set)
     launch(args.map)
     limit = args.max_seconds if args.max_seconds is not None else (None if args.keep else 120.0)

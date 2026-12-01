@@ -20,6 +20,10 @@
 #include "LuxBase.h"
 #include "LuxGuiAspect.h"
 #include "LuxInitConfigPath.h"
+#include "LuxSelfSetup.h" // AMFP-2026
+#include "LuxFsPath.h"
+#include <iterator>
+#include <fstream>
 
 #include "LuxInputHandler.h"
 
@@ -671,6 +675,75 @@ static bool LuxInitFileExists(const wchar_t* asPath)
 	return cPlatform::FileExists(asPath);
 }
 
+// AMFP-2026: first-start self-setup (LuxSelfSetup.h). Unzipped into the game folder, AMFP Enhanced
+// has amfp_enhanced/ (our own lang, override, and on Windows bin/) but none of the config that is
+// derived from the player's install; write it here from the stock files, once. Never overwrites a
+// file that exists, never touches the stock files. Returns false (game uses the stock config) if
+// the stock files are not there.
+static bool LuxReadText(const tWString& asPath, std::string& asOut)
+{
+	std::ifstream f(LUX_FS_PATH(asPath), std::ios::binary);
+	if(!f) return false;
+	asOut.assign((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+	return true;
+}
+
+static bool LuxWriteTextOnce(const tWString& asPath, const std::string& asText)
+{
+	if(cPlatform::FileExists(asPath)) return true;
+	std::ofstream f(LUX_FS_PATH(asPath), std::ios::binary);
+	if(!f) return false;
+	f << asText;
+	return (bool)f;
+}
+
+static void LuxCopyFilesOnce(const tWString& asFromDir, const tWString& asToDir, const tWString& asMask)
+{
+	if(cPlatform::FolderExists(asToDir) == false) cPlatform::CreateFolder(asToDir);
+	tWStringList lstFiles;
+	cPlatform::FindFilesInDir(lstFiles, asFromDir, asMask);
+	for(tWStringListIt it = lstFiles.begin(); it != lstFiles.end(); ++it)
+	{
+		std::string sText;
+		if(LuxReadText(asFromDir + *it, sText)) LuxWriteTextOnce(asToDir + *it, sText);
+	}
+}
+
+static void LuxSelfSetup()
+{
+	const tWString sDir = cString::To16Char(kLuxSetupDir) + _W("/");
+	if(cPlatform::FolderExists(cString::To16Char(kLuxSetupDir)) == false) return; // not unzipped here
+	if(cPlatform::FileExists(sDir + _W("main_init.cfg"))) return;                   // already set up
+	std::string sInit, sGame, sRes, sKeys, sMain, sUser;
+	if(!LuxReadText(_W("config/main_init.cfg"), sInit) || !LuxReadText(_W("config/game.cfg"), sGame) ||
+	   !LuxReadText(_W("resources.cfg"), sRes) || !LuxReadText(_W("config/default_user_keys_sdl2.cfg"), sKeys) ||
+	   !LuxReadText(_W("config/default_main_settings_sdl2.cfg"), sMain))
+	{
+		Log("AMFP Enhanced setup: the game's own config files were not found here; using the stock config\n");
+		return;
+	}
+	if(!LuxSetupMainInit(sInit) || !LuxSetupResources(sRes) || !LuxSetupUserKeys(sKeys))
+	{
+		Log("AMFP Enhanced setup: unexpected config file layout; using the stock config\n");
+		return;
+	}
+	LuxSetupMainSettings(sMain);
+	LuxCopyFilesOnce(_W("config/"), sDir + _W("lang/"), _W("base_*.lang"));
+	LuxCopyFilesOnce(_W("config/lang_main/"), sDir + _W("lang_main/"), _W("*.lang"));
+	bool bOk = LuxWriteTextOnce(sDir + _W("game.cfg"), sGame) && LuxWriteTextOnce(sDir + _W("resources.cfg"), sRes) &&
+			   LuxWriteTextOnce(sDir + _W("default_user_keys_sdl2.cfg"), sKeys) &&
+			   LuxWriteTextOnce(sDir + _W("default_main_settings_sdl2.cfg"), sMain);
+	if(LuxReadText(_W("config/default_user_settings.cfg"), sUser))
+	{
+		LuxSetupUserSettings(sUser);
+		bOk = LuxWriteTextOnce(sDir + _W("default_user_settings.cfg"), sUser) && bOk;
+	}
+	// main_init.cfg last: it is what switches the game to these files
+	if(bOk) bOk = LuxWriteTextOnce(sDir + _W("main_init.cfg"), sInit);
+	Log(bOk ? "AMFP Enhanced setup: config written to amfp_enhanced/ from this install\n"
+			: "AMFP Enhanced setup: could not write amfp_enhanced/ (read-only folder?); using the stock config\n");
+}
+
 bool cLuxBase::ParseCommandLine(const tString &asCommandline)
 {
 	if(asCommandline == "ptest")
@@ -697,7 +770,11 @@ bool cLuxBase::ParseCommandLine(const tString &asCommandline)
 	// which breaks a Steam launch option "<this exe> %command%" that passes the launcher's path).
 	msCommandLineMapFile = LuxStartMapFromCommandLine(asCommandline);
 	// AMFP-2026: prefer amfp2026/main_init.cfg so the install's config/ is never edited.
-	if(msInitConfigFile==_W("")) msInitConfigFile = LuxChooseInitConfig(LuxInitFileExists);
+	if(msInitConfigFile==_W(""))
+	{
+		LuxSelfSetup(); // AMFP-2026: first start after unzipping
+		msInitConfigFile = LuxChooseInitConfig(LuxInitFileExists);
+	}
 
 	return true;
 }
@@ -1606,7 +1683,8 @@ bool cLuxBase::LoadLanguage(const tString& asName, bool abForceReload)
 	// wins). Languages without a mac_ file keep their own names.
 	{
 		tString sMacPath = msBaseLanguageFolder + "mac_" + sGameFileName;
-		if(cPlatform::FileExists(cString::To16Char(sMacPath))) pResources->AddLanguageFile(sMacPath, false);
+		bool bPcNames = mpMainConfig && mpMainConfig->GetBool("Dev", "PcKeyNames", false); // guide screenshots
+		if(!bPcNames && cPlatform::FileExists(cString::To16Char(sMacPath))) pResources->AddLanguageFile(sMacPath, false);
 	}
 #endif
 

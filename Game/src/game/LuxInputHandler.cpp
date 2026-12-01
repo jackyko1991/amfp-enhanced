@@ -376,6 +376,8 @@ cLuxInputHandler::cLuxInputHandler() : iLuxUpdateable("LuxInputHandler")
 		iGamepad::mbDevVirtual = true;
 		mpInput->RefreshGamepads();
 	}
+	if(gpBase->mpMainConfig->GetBool("Dev", "Bridge", false) && gpBase->mpMainConfig->GetBool("Dev", "IgnoreUserInput", false))
+		iGamepad::mbDevIgnoreUserInput = true; // AMFP-2026: unattended captures (doc_shots)
 	SetUpGamepad();
 #endif
 

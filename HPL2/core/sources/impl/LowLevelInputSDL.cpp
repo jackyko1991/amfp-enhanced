@@ -103,6 +103,16 @@ namespace hpl {
 		mlstEvents.clear();
 		while(SDL_PollEvent(&sdlEvent)!=0)
 		{
+#if SDL_VERSION_ATLEAST(2, 0, 0)
+			// AMFP-2026: dev captures ([Dev] IgnoreUserInput) run unattended: a hand on the trackpad
+			// or keyboard must not turn the camera or switch the input mode. Controller events
+			// (the dev bridge's virtual pad) still pass.
+			if(iGamepad::mbDevIgnoreUserInput &&
+			   (sdlEvent.type == SDL_MOUSEMOTION || sdlEvent.type == SDL_MOUSEBUTTONDOWN || sdlEvent.type == SDL_MOUSEBUTTONUP ||
+			    sdlEvent.type == SDL_MOUSEWHEEL || sdlEvent.type == SDL_KEYDOWN || sdlEvent.type == SDL_KEYUP ||
+			    sdlEvent.type == SDL_TEXTINPUT))
+				continue;
+#endif
 #if defined WIN32 && !SDL_VERSION_ATLEAST(2,0,0)
 			if(sdlEvent.type==SDL_SYSWMEVENT)
 			{

@@ -205,7 +205,11 @@ def run_tour(bridge, steps: list[Step], out: Path, poll: float = 0.1, pad_gap: f
         elif step.op == "shot":
             shots += 1
             png = (out / f"{shots:02d}_{step.arg}.png").resolve()
-            res = bridge.send("screenshot", str(png))
+            for attempt in range(3):  # a save can fail while the window is being switched away
+                res = bridge.send("screenshot", str(png))
+                if res == "ok":
+                    break
+                time.sleep(0.5)
             if res != "ok":
                 raise TourError(f"line {step.line}: screenshot -> {res}")
             flatten(png)

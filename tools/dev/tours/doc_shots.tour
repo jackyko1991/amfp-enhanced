@@ -113,7 +113,9 @@ pad a
 wait map=maps/main/03_cellar.map active=1 timeout=120
 wait screen=Default timeout=90             # the load screen and the map's intro text are gone
 script ShowPlayerCrossHairIcons(true);
-sleep 3
+sleep 5                                    # the map's own intro turns the camera first
+bridge place -41.864 -3.46125 -0.595998 -3.14158 0    # the map start, level: the boiler and doorway
+sleep 2
 shot quality-cellar                        # shadows, texture filtering, ambient occlusion
 script ChangeMap("06_factory.map", "", "", "");
 wait screen=LoadScreen timeout=180
@@ -122,7 +124,9 @@ pad a
 wait map=maps/main/06_factory.map active=1 timeout=120
 wait screen=Default timeout=90
 script ShowPlayerCrossHairIcons(true);
-sleep 3
+sleep 5
+bridge place 0.00170863 -10.1293 40.5826 -4.6831 0   # the map start, level: the lit corridor
+sleep 2
 shot quality-factory
 
 #@section story

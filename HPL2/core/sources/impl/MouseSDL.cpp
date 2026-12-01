@@ -18,6 +18,7 @@
  */
 
 #include "impl/MouseSDL.h"
+#include "input/Gamepad.h" // AMFP-2026
 
 #if USE_SDL2
 #include "SDL2/SDL.h"
@@ -186,7 +187,7 @@ namespace hpl {
 
 		int lX,lY;
 		SDL_GetRelativeMouseState(&lX, &lY);
-		mvMouseRelPos = cVector2l(lX,lY);
+		mvMouseRelPos = iGamepad::mbDevIgnoreUserInput ? cVector2l(0,0) : cVector2l(lX,lY); // AMFP-2026: dev captures
 
 	}
 

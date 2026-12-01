@@ -41,7 +41,7 @@ int hplMain(const tString &asCommandline)
 	{
 		wchar_t sExe[MAX_PATH];
 		DWORD lLen = GetModuleFileNameW(NULL, sExe, MAX_PATH);
-		if(lLen > 0 && lLen < MAX_PATH && GetFileAttributesW(L"amfp_enhanced\main_init.cfg") == INVALID_FILE_ATTRIBUTES)
+		if(lLen > 0 && lLen < MAX_PATH && GetFileAttributesW(L"amfp_enhanced/main_init.cfg") == INVALID_FILE_ATTRIBUTES)
 		{
 			std::wstring sRoot = LuxGameRootFromExe(std::wstring(sExe));
 			if(!sRoot.empty()) SetCurrentDirectoryW(sRoot.c_str());

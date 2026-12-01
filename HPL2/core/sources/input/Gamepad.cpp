@@ -30,6 +30,7 @@ namespace hpl
 	//-----------------------------------------------------------------------
 
 	bool iGamepad::mbDevVirtual = false; // AMFP-2026
+	bool iGamepad::mbDevIgnoreUserInput = false; // AMFP-2026
 
 	iGamepad::iGamepad(tString asName, int alIndex) : iInputDevice(asName, eInputDeviceType_Gamepad)
 	{

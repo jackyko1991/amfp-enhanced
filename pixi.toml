@@ -6,7 +6,7 @@
 channels = ["conda-forge"]
 name = "amfp2026"
 platforms = ["win-64", "linux-64", "osx-arm64"]
-version = "0.1.0"
+version = "0.9.0"
 
 [activation.env]
 PYTHONIOENCODING = "utf-8"
@@ -83,6 +83,7 @@ test-rust = "cargo test"   # default members; the PyO3 crate is tested via test-
 lint = "cargo clippy --workspace --all-targets -- -D warnings"
 test-build = "pytest -q tests/build"
 install-enhanced = "python tools/install_enhanced.py"
+package-release = "python tools/package_release.py"   # release zip for this platform -> dist/ (after build / bundle-macos)
 dev = "python tools/dev/amfp_dev.py"   # build, stage, launch into the game, drive via the dev bridge
 develop-py = "maturin develop --release -m crates/hpl-cjk-text-py/Cargo.toml"
 test-py = { cmd = "pytest -q tests/python", depends-on = ["develop-py"] }

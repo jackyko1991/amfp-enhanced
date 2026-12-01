@@ -58,14 +58,19 @@ class Run:
 # Both runs a little brighter than the game's default (the same in each), so the dark scenes
 # read on a web page.
 DOC_GAMMA = "Graphics.Gamma=1.35"
+# Captures run unattended: real keyboard / mouse input is ignored (a hand on the trackpad turned
+# the camera between the two runs of a pair), and the game window is not pulled to the front.
+DOC_UNATTENDED = "Dev.IgnoreUserInput=true"
+# The guide shows the standard (Windows) key names, also when captured on a Mac.
+DOC_PC_KEYS = "Dev.PcKeyNames=true"
 ORIGINAL_MAIN = (
-    DOC_GAMMA, "Graphics.FixGuiAspect=false", "Graphics.SmoothShadows=false", "Graphics.HDShadows=false",
+    DOC_GAMMA, DOC_UNATTENDED, DOC_PC_KEYS, "Graphics.FixGuiAspect=false", "Graphics.SmoothShadows=false", "Graphics.HDShadows=false",
     "Graphics.ShadowQuality=1", "Graphics.TextureFilter=1", "Graphics.TextureAnisotropy=1",
     "Graphics.ParallaxQuality=0", "Graphics.SSAOSamples=8", "Text.ReadableLoadingText=false",
     "Input.FixMouseScale=false",
 )
 MODERN_MAIN = (
-    DOC_GAMMA, "Graphics.FixGuiAspect=true", "Graphics.SmoothShadows=true", "Graphics.HDShadows=true",
+    DOC_GAMMA, DOC_UNATTENDED, DOC_PC_KEYS, "Graphics.FixGuiAspect=true", "Graphics.SmoothShadows=true", "Graphics.HDShadows=true",
     "Graphics.ShadowQuality=2", "Graphics.TextureFilter=2", "Graphics.TextureAnisotropy=16",
     "Graphics.ParallaxQuality=1", "Graphics.SSAOSamples=16", "Text.ReadableLoadingText=true",
     "Input.FixMouseScale=true",
