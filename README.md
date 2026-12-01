@@ -7,6 +7,10 @@ and makes the game more comfortable to play today.
 You need your own copy of the game (Steam or GOG). This repository holds source code only:
 no game files, art, sound or text from the game.
 
+The guide, in English and Traditional Chinese, is at
+https://jackyko1991.github.io/amfp-enhanced/ (sources in `guide/`; preview with
+`pixi run -e docs docs-serve`).
+
 
 What you get
 ------------
