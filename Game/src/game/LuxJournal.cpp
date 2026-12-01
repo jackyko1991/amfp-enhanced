@@ -2398,6 +2398,13 @@ bool cLuxJournal::MainMenuUIButtonPress(iWidget* apWidget, const cGuiMessageData
 	{
 		if(UIListenerButtonPress(apWidget, aData) == false)
 		{
+			// AMFP-2026: B on the front page closes the journal. The stock fallback passed a mouse
+			// button value to NoteBackClick, which swallowed it: B did nothing here.
+			if(mCurrentState == eLuxJournalState_Main)
+			{
+				ExitPressed(false);
+				return true;
+			}
 			return NoteBackClick(apWidget, cGuiMessageData(eGuiMouseButton_Left));
 		}
 

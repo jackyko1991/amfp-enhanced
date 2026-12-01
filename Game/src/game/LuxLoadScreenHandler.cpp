@@ -80,7 +80,7 @@ cLuxLoadScreenHandler::cLuxLoadScreenHandler() : iLuxUpdateable("LuxLoadScreenHa
 	mpGui = gpBase->mpEngine->GetGui();
 	mpScene = gpBase->mpEngine->GetScene();
 	mbShowPercent = false; mbProgressMenuScreen = false; mlLastProgressDraw = 0; mpMenuLoadImage = NULL; // AMFP-2026
-	mbQuickTransitions = true; mbLoadDone = false;
+	mbQuickTransitions = true; mbLoadDone = false; mbFastFade = false;
 	mpGraphics = gpBase->mpEngine->GetGraphics();
 
 	///////////////////////////////
@@ -233,6 +233,7 @@ void cLuxLoadScreenHandler::GameScreenLoadDone(const tString& asEndSound ,float 
 	mfLoadingAlpha = 1.0f;
 	mState = eLuxLoadScreenState_Game;
 	mbLoadDone = true; // AMFP-2026
+	mbFastFade = false;
 	msGameScreenEndSound = asEndSound;
 
 	/////////////////////////////
@@ -420,9 +421,11 @@ void cLuxLoadScreenHandler::SaveUserConfig()
 void cLuxLoadScreenHandler::AnyKeyPressed()
 {
 	// AMFP-2026: Quick transitions: the load is done, the player has read enough; go on.
+	// Speed the fade up instead of cutting it: the text's height follows the fade, so setting it
+	// to 0 made the text jump up in one step.
 	if(mbQuickTransitions && mState == eLuxLoadScreenState_Game && mbLoadDone)
 	{
-		mfLoadingAlpha = 0;
+		mbFastFade = true;
 		mfExtraTime = 0;
 	}
 }
@@ -448,6 +451,7 @@ void cLuxLoadScreenHandler::Exit()
 {
 	mbShowPercent = false; // AMFP-2026
 	mbLoadDone = false;
+	mbFastFade = false;
 	if(mpCurrentImage)
 	{
 		mpGui->DestroyGfx(mpCurrentImage);
@@ -521,7 +525,10 @@ void cLuxLoadScreenHandler::UpdateGameState(float afTimeStep)
 	if(mfLoadingAlpha >0)
 	{
 		// AMFP-2026: Quick transitions fade the picture in 1 s instead of 3 (reading time is kept below)
-		mfLoadingAlpha -= afTimeStep*(mbQuickTransitions ? 1.0f : 0.33f);
+		// The first frame after a load carries the whole load time as its step, which ended the
+		// fade (and the text's move up) in one jump; a frame advances it by 1/30 s at most.
+		float fStep = cMath::Min(afTimeStep, 1.0f / 30.0f);
+		mfLoadingAlpha -= fStep*(mbFastFade ? 4.0f : (mbQuickTransitions ? 1.0f : 0.33f));
 		if(mfLoadingAlpha<0)mfLoadingAlpha =0;
 		return;
 	}

@@ -105,6 +105,7 @@ private:
 	cGuiGfxElement *mpMenuLoadImage;
 	bool mbQuickTransitions;
 	bool mbLoadDone;
+	bool mbFastFade; // AMFP-2026: a key once loaded speeds the fade up (no jump)
 
 	//////////////////
 	// Data
