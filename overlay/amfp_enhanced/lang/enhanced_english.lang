@@ -125,4 +125,10 @@
     <Entry Name="Objective">Show objective</Entry>
     <Entry Name="RecentTextTooltip">Reopens the last note, hint or diary you read.</Entry>
   </CATEGORY>
+  <!-- Names of the translations that ship as separate mods, so a translation installed by unzipping
+       shows its name in Options > Game > Language in every language (the stock files list only
+       the stock languages). -->
+  <CATEGORY Name="Languages">
+    <Entry Name="tchinese">繁體中文</Entry>
+  </CATEGORY>
 </LANGUAGE>

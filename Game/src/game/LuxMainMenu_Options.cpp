@@ -1967,7 +1967,10 @@ void cLuxMainMenu_Options::PopulateLanguageList()
 		tWString sLangEntry = cString::ToLowerCaseW(cString::SubW(sLang, 0, 
 																	cString::GetLastStringPosW(sLang, _W("."))));
 
-		mpCBLanguage->AddItem(kTranslate("Languages", cString::To8Char(sLangEntry)));
+		// AMFP-2026: a language with no name in the Languages lists (a translation mod installed
+		// by unzipping) showed as a blank item; show its file name instead.
+		tWString sName = kTranslate("Languages", cString::To8Char(sLangEntry));
+		mpCBLanguage->AddItem(sName != _W("") ? sName : sLangEntry);
 		mvLangFiles.push_back(sLang);
 	}
 }
