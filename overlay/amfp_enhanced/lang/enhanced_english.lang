@@ -73,7 +73,7 @@
     <Entry Name="SaveKindAuto">Autosave</Entry>
     <Entry Name="SaveKindManual">Manual save</Entry>
     <Entry Name="AutoSave">Autosave:</Entry>
-    <Entry Name="AutoSaveTip">Off: only the game's own saves. Otherwise also after map changes and every few minutes, at a calm moment. Your own saves are kept.</Entry>
+    <Entry Name="AutoSaveTip">Off: only the game's own saves. Otherwise also after map changes and every few minutes, at a calm moment, keeping the newest 5 autosaves. Your own saves are never deleted.</Entry>
     <Entry Name="AutoSaveOff">Off</Entry>
     <Entry Name="AutoSaveMapChange">Map change</Entry>
     <Entry Name="AutoSave5">Every 5 min</Entry>

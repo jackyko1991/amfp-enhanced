@@ -81,9 +81,10 @@ set_target_properties(Amnesia PROPERTIES
 	MACOSX_BUNDLE_ICON_FILE "aamfp.icns"
 	MACOSX_BUNDLE_BUNDLE_VERSION ${VERSION}
 	MACOSX_BUNDLE_SHORT_VERSION_STRING ${VERSION}
-	MACOSX_BUNDLE_GUI_IDENTIFIER "com.frictionalgames.aamfp-game"
-	MACOSX_BUNDLE_DISPLAY_NAME "AmnesiaAMFPLauncher"
-    MACOSX_BUNDLE_BUNDLE_NAME "Amnesia: A Machine for Pigs"
+	# AMFP-2026: our own identity, not Frictional's (unofficial fork)
+	MACOSX_BUNDLE_GUI_IDENTIFIER "io.github.amfp-enhanced.game"
+	MACOSX_BUNDLE_DISPLAY_NAME "AMFP Enhanced"
+    MACOSX_BUNDLE_BUNDLE_NAME "AMFP Enhanced"
 )
 
 add_executable(AmnesiaDemo MACOSX_BUNDLE EXCLUDE_FROM_ALL

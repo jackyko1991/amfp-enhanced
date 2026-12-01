@@ -8,9 +8,9 @@ SET(CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/CMakeScripts)
 
 FIND_PACKAGE(OGG REQUIRED)
 FIND_PACKAGE(Vorbis REQUIRED)
-IF(NOT(APPLE))
-  FIND_PACKAGE(VorbisFile REQUIRED)
-ENDIF()
+# AMFP-2026: macOS too. The old Mac build took vorbisfile from a Vorbis.framework; pixi's
+# libvorbis ships it as its own library, like on Linux.
+FIND_PACKAGE(VorbisFile REQUIRED)
 FIND_PACKAGE(OpenAL REQUIRED)
 FIND_PACKAGE(SDL2 REQUIRED)
 

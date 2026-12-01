@@ -98,3 +98,16 @@ if(MSVC)
   endif()
   target_compile_definitions(Newton PUBLIC _NEWTON_USE_LIB)
 endif()
+
+# AMFP-2026: macOS. Newton's Mac code paths (pthreads, OSAtomic, 64-bit memory alignment in
+# dgMemory.h) are switched on by _MAC_VER, which nothing else defines.
+if(APPLE)
+  target_compile_definitions(Newton PUBLIC _MAC_VER)
+endif()
+
+# AMFP-2026: Newton's SIMD code is SSE only. On other CPUs (Apple Silicon, Linux aarch64)
+# build the plain scalar code, the same maths the default (non-SIMD) platform setting runs.
+if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|i[3-6]86|x86)$"
+   OR CMAKE_OSX_ARCHITECTURES MATCHES "arm64")
+  target_compile_definitions(Newton PUBLIC _SCALAR_ARITHMETIC_ONLY)
+endif()

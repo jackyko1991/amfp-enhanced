@@ -76,6 +76,7 @@ test-cpp = { cmd = "cmake --build --preset linux --target amfp_tests && ctest --
 configure = "cmake --preset macos"
 build = { cmd = "cmake --build --preset macos", depends-on = ["configure"] }
 test-cpp = { cmd = "cmake --build --preset macos --target amfp_tests && ctest --preset macos", depends-on = ["configure"] }
+bundle-macos = { cmd = "python tools/bundle_macos.py", depends-on = ["build"] }   # self-contained .app (libraries in Contents/Frameworks)
 
 [tasks]
 test-rust = "cargo test"   # default members; the PyO3 crate is tested via test-py

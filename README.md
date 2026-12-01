@@ -60,7 +60,7 @@ Platform status
 |---|---|
 | Windows (64-bit) | Playable. Tested in game: menus and gamepad, scripts, character animations, and physics against the original 32-bit game. |
 | Linux (x86-64) | Runs: reaches the first map with graphics and sound. Gameplay testing in progress; no installer yet. |
-| macOS (Apple Silicon) | Builds are being set up; not playable yet. |
+| macOS (Apple Silicon) | Builds and passes the unit tests (`pixi run bundle-macos` makes a self-contained app). Not yet tested in game; no installer yet. |
 
 **Physics:** the original game used a 32-bit build of the Newton physics engine; this build
 compiles Newton from source for 64-bit. Pushed the same way in the same scene, doors and levers
@@ -101,7 +101,7 @@ You can also use the presets directly, or open the folder in an IDE that reads C
     ctest --preset linux
 
 Every push is built and tested on GitHub Actions: Linux, Windows 64-bit, and macOS on Apple
-Silicon (still experimental, so its result does not fail the run).
+Silicon.
 
 
 Test and develop

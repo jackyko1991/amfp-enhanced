@@ -11,8 +11,6 @@ jobs:
   build:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    # macOS (Apple Silicon) is still being ported; its result is shown but does not fail the run.
-    continue-on-error: ${{ matrix.experimental }}
     strategy:
       fail-fast: false
       matrix:
@@ -20,15 +18,12 @@ jobs:
           - name: Linux x86-64
             os: ubuntu-24.04
             preset: linux
-            experimental: false
-          - name: macOS Apple Silicon (experimental)
+          - name: macOS Apple Silicon
             os: macos-15
             preset: macos
-            experimental: true
           - name: Windows x64
             os: windows-2025
             preset: windows-ci
-            experimental: false
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -64,7 +59,24 @@ jobs:
       - name: Rust tests
         run: pixi run test-rust
 
+      # macOS: copy the pixi libraries into the .app, sign it ad hoc, and zip it with ditto
+      # (an artifact upload would drop the executable bits and the signature).
+      - name: Self-contained app (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          pixi run python tools/bundle_macos.py
+          ditto -c -k --keepParent build/macos/Game/src/AmnesiaAMFP.app build/macos/AMFP-Enhanced-macOS-arm64.zip
+
+      - name: Upload build (macOS)
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: amfp-enhanced-macos
+          path: build/macos/AMFP-Enhanced-macOS-arm64.zip
+          if-no-files-found: error
+
       - name: Upload build
+        if: runner.os != 'macOS'
         uses: actions/upload-artifact@v7.0.2
         with:
           name: amfp-enhanced-${{ matrix.preset }}

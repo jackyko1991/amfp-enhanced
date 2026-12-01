@@ -7,6 +7,8 @@
  *   are never deleted by the game.
  * - Option levels: Off (as shipped: only the saves the map scripts make), On map change (plus a
  *   save after every map change), Every 5 / 10 / 15 minutes (plus a timed save).
+ * - How many autosaves are kept: Off keeps the shipped count (game.cfg MaxAutoSaves, 20); any
+ *   other level keeps the newest kLuxAutoSavesKept (5), so frequent saves do not pile up.
  * - Extra saves happen only at a safe moment: playing freely (no story scene, menu or journal),
  *   alive, and no enemy hunting or searching. A pending save waits for one.
  */
@@ -36,6 +38,15 @@ static const wchar_t* const kLuxAutoSavePrefix = L"AutoSave";
 static const wchar_t* const kLuxManualSavePrefix = L"Save";
 
 inline bool LuxAutoSaveOnMapChange(int alLevel) { return alLevel >= eLuxAutoSave_MapChange && alLevel < eLuxAutoSave_LastEnum; }
+
+static const int kLuxAutoSavesKept = 5;
+
+/** How many autosaves to keep, the new one included. Off = as shipped (alShippedMax). */
+inline int LuxAutoSavesToKeep(int alLevel, int alShippedMax)
+{
+	if(alLevel > eLuxAutoSave_Off && alLevel < eLuxAutoSave_LastEnum) return kLuxAutoSavesKept;
+	return alShippedMax;
+}
 
 /** Seconds between timed saves, 0 = none. */
 inline float LuxAutoSaveInterval(int alLevel)

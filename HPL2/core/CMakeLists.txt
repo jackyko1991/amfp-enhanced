@@ -111,12 +111,8 @@ IF(APPLE)
         sources/impl/PlatformUnix.cpp
         sources/impl/PlatformSDL.cpp
     )
-    IF(NOT USE_SDL2)
-        LIST(APPEND impl_sources
-            SDLMain.m
-            SDLMain.h
-        )
-    ENDIF()
+    # AMFP-2026: always SDL2 (USE_SDL2 is a compile definition, not a CMake variable), so
+    # SDL 1.2's Cocoa launcher SDLMain.m is never needed.
 ELSEIF(LINUX)
     LIST(APPEND impl_sources
         sources/impl/PlatformUnix.cpp

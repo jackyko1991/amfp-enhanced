@@ -37,7 +37,9 @@
       "cacheVariables": {
         "CMAKE_PREFIX_PATH": "$env{CONDA_PREFIX}",
         "CMAKE_OSX_ARCHITECTURES": "arm64",
-        "CMAKE_OSX_DEPLOYMENT_TARGET": "11.0"
+        "CMAKE_OSX_DEPLOYMENT_TARGET": "11.0",
+        "OPENAL_LIBRARY": "$env{CONDA_PREFIX}/lib/libopenal.dylib",
+        "OPENAL_INCLUDE_DIR": "$env{CONDA_PREFIX}/include/AL"
       },
       "condition": {
         "type": "equals",

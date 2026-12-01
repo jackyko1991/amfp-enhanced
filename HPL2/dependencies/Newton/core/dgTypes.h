@@ -655,8 +655,9 @@ inline dgInt32 dgAtomicAdd (dgInt32* const addend, dgInt32 amount)
 	#endif
 
 	#if (defined (_MAC_VER))
-		dgInt32 count = OSAtomicAdd32 (amount, (int32_t*)addend);
-		return count - (*addend);
+		// AMFP-2026: return the old value like the Windows and Linux versions (the original
+		// OSAtomicAdd32 form returned new - current, i.e. 0 without contention)
+		return __sync_fetch_and_add ((int32_t*)addend, amount );
 	#endif
 }
 

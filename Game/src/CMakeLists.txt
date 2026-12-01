@@ -110,6 +110,13 @@ if(AMFP_TESTS)
     if(UNIX AND NOT APPLE)
       target_link_libraries(${test_name} pthread)
     endif()
+    if(test_name STREQUAL "test_script_calls")
+      # Native script calls through the real AngelScript build (ARM64 port) and string add-on.
+      target_sources(${test_name} PRIVATE "${AMFP_ROOT}/HPL2/core/sources/impl/scriptstdstring.cpp")
+      target_include_directories(${test_name} PRIVATE
+        "${AMFP_ROOT}/HPL2/dependencies/AngelScript/include" "${AMFP_ROOT}/HPL2/core/include")
+      target_link_libraries(${test_name} AngelScript)
+    endif()
     add_test(NAME ${test_name} COMMAND ${test_name})
     list(APPEND amfp_test_targets ${test_name})
   endforeach()

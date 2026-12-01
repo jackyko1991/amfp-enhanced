@@ -492,9 +492,25 @@ to vanilla (otherwise the scale would apply twice).
   safe moment (Modern: 10 min).
 - Each map change logs one timing line in hpl.log (tools/dev/tours/loading.tour).
 
+### Done 2026-12-01
+- Autosaves: any Enhanced level keeps the newest 5 (LuxAutoSavesToKeep, LuxAutoSave.h); Off keeps
+  game.cfg MaxAutoSaves (20), so Original stays as shipped. Tooltip says so.
+- Mac (Apple Silicon) builds, links and passes every unit test (pixi run build / test-cpp):
+  - AngelScript: native ARM64 calls backported from 2.37.0 (as_callfunc_arm64.cpp, adapted to 2.24;
+    _xcode.S on Apple, _gcc.S on Linux aarch64). Also fixed for ARM64: the member-pointer base
+    offset (MULTI_BASE_OFFSET read the wrong half) and the virtual-method flag in its low bit.
+    tests/cpp/test_script_calls.cpp drives the real engine with game-shaped signatures (9 floats,
+    12 ints/bools past the registers, strings by ref and value, virtual methods, string add-on).
+  - Newton: scalar maths off x86 (_SCALAR_ARITHMETIC_ONLY; the SIMD path is SSE only), _MAC_VER
+    for its Mac code (pthreads, 64-bit alignment), dgAtomicAdd returns the old value as elsewhere.
+  - DevIL: no optional system libraries (a stray /usr/local JasPer broke it), C++14.
+  - OpenAL Soft from pixi, not Apple's deprecated framework (EFX reverb), set in the macos preset (searching frameworks last would pick XQuartz GL).
+  - pixi run bundle-macos (tools/bundle_macos.py): libraries into Contents/Frameworks, ad hoc
+    signed. Bundle id io.github.amfp-enhanced.game, name "AMFP Enhanced".
+  - CI: the macOS job is required now and uploads AMFP-Enhanced-macOS-arm64.zip.
+
 ### Pending (next session)
-- Autosaves: keep the newest 5 instead of 20 (user approved 2026-11-30). Our own setting, not the
-  stock game.cfg MaxAutoSaves, so Original stays as shipped if wanted.
-- Mac (Apple Silicon) build: AngelScript 2.24 x64 assembly blocks ARM64.
+- Mac in game: the Steam Mac depot (32-bit app) as the data source; where the data lives, the
+  game root / install layout (install_enhanced.py for Mac), then a play check. Not run in game yet.
 - Comfort pass, real play: forced-turn scene timing, lantern and arm feel, edge darkening strength.
 - Nexus packaging, tagged GitHub release, Linux pad layout strings.

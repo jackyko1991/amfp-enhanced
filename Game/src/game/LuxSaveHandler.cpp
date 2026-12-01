@@ -304,7 +304,8 @@ void cLuxSaveHandler::LoadGameFromFile(const tWString& asFile)
 
 bool cLuxSaveHandler::AutoSave()
 {
-	DeleteOldestSaveFiles(gpBase->msProfileSavePath, mlMaxAutoSaves); // AMFP-2026: autosaves only
+	// AMFP-2026: autosaves only; Enhanced levels keep the newest 5 (LuxAutoSave.h)
+	DeleteOldestSaveFiles(gpBase->msProfileSavePath, LuxAutoSavesToKeep(mAutoSaveTimer.GetLevel(), mlMaxAutoSaves));
 
 	SaveGameToFile(gpBase->msProfileSavePath+GetSaveName(kLuxAutoSavePrefix));
 	mAutoSaveTimer.OnSaved();

@@ -17,6 +17,11 @@ int main()
 	Expect("manual", LuxSaveKind(L"Save_Mansion_2026_11_30_21_3_5_0.sav") == eLuxSaveKind_Manual);
 	Expect("other", LuxSaveKind(L"Snapshot.sav") == eLuxSaveKind_Other && LuxSaveKind(L"Saved_x.sav") == eLuxSaveKind_Other);
 
+	// How many autosaves are kept: Off as shipped, Enhanced levels the newest 5.
+	Expect("off keeps shipped count", LuxAutoSavesToKeep(eLuxAutoSave_Off, 20) == 20);
+	Expect("enhanced keeps 5", LuxAutoSavesToKeep(eLuxAutoSave_MapChange, 20) == 5 && LuxAutoSavesToKeep(eLuxAutoSave_Every15, 20) == 5);
+	Expect("bad level as shipped", LuxAutoSavesToKeep(-1, 20) == 20 && LuxAutoSavesToKeep(eLuxAutoSave_LastEnum, 20) == 20);
+
 	// Levels.
 	Expect("off: nothing extra", !LuxAutoSaveOnMapChange(eLuxAutoSave_Off) && LuxAutoSaveInterval(eLuxAutoSave_Off) == 0);
 	Expect("map change only", LuxAutoSaveOnMapChange(eLuxAutoSave_MapChange) && LuxAutoSaveInterval(eLuxAutoSave_MapChange) == 0);

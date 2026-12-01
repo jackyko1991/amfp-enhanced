@@ -362,6 +362,7 @@ namespace hpl {
 	}
 
 	//-----------------------------------------------------------------------
+#if !defined(__APPLE__) // AMFP-2026: macOS has its own, from the app bundle (PlatformMacOSX.mm)
     tString cPlatform::GetDataDir()
     {
 #if defined(SYSTEMWIDE_RESOURCES)
@@ -372,6 +373,7 @@ namespace hpl {
 		return tString(buff);
 #endif
     }
+#endif
 
 	//-----------------------------------------------------------------------
 
