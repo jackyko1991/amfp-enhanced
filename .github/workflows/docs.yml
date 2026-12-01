@@ -10,6 +10,7 @@ on:
     branches: [main]
     paths:
       - "guide/**"
+      - "guide_overrides/**"
       - "mkdocs.yml"
       - "tools/**"
       - "crates/**"
@@ -21,6 +22,7 @@ on:
   pull_request:
     paths:
       - "guide/**"
+      - "guide_overrides/**"
       - "mkdocs.yml"
       - "tools/**"
       - "crates/**"

@@ -24,6 +24,7 @@ exclude_docs: |
 
 theme:
   name: material
+  custom_dir: guide_overrides
   language: en
   favicon: assets/img/favicon.svg
   logo: assets/img/favicon.svg
@@ -92,8 +93,8 @@ plugins:
         - locale: zh-Hant
           name: 繁體中文
           build: true
-          site_description: 《失憶症：豬玀機器》GPL 原始碼的非官方現代化版本：舒適選項、手把支援、現代螢幕；劇情原封不動。
-          copyright: AMFP Enhanced 是以 GPL v3 授權的非官方同好專案，與 Frictional Games 及 The Chinese Room 無關，亦未獲其背書。
+          site_description: 《失憶症：豬玀機器》GPL原始碼的非官方現代化版本：舒適選項、手把支援、現代螢幕；劇情原封不動。
+          copyright: AMFP Enhanced是以GPL v3授權的非官方同好專案，與Frictional Games及The Chinese Room無關，亦未獲其背書。
           nav_translations:
             Home: 首頁
             Play: 遊玩

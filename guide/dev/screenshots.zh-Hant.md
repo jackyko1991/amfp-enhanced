@@ -10,8 +10,7 @@ pixi run docs-shots --with-tc        # 另外拍中文截圖（需要翻譯模�
 pixi run docs-shots --convert-only   # 不開遊戲，重新轉換上次的 PNG
 ```
 
-`tools/dev/doc_shots.py` 會以步驟檔 `tools/dev/tours/doc_shots.tour`，對每一段執行各啟動一次
-[開發執行器](dev-runner.md)：
+`tools/dev/doc_shots.py`會以步驟檔`tools/dev/tours/doc_shots.tour`，對每一段執行各啟動一次[開發執行器](dev-runner.md)：
 
 | 執行 | 設定 | 拍攝內容 |
 |---|---|---|
@@ -20,8 +19,7 @@ pixi run docs-shots --convert-only   # 不開遊戲，重新轉換上次的 PNG
 | `story` | 現代，不跳過開場 | 跳過提示 |
 | `tc`（選用） | 現代，繁體中文 | 中文截圖 |
 
-每段執行都從同一處開始、重複相同步驟，所以對照圖的兩側是同一個視角。PNG 保留在 `_tour/doc_shots_<run>/`
-（附總覽圖），並轉成最寬 1280 像素的 WebP 放進 `guide/assets/shots/`。走路晃動的圖表則由兩段鏡頭軌跡畫成 SVG。
+每段執行都從同一處開始、重複相同步驟，所以對照圖的兩側是同一個視角。PNG保留在`_tour/doc_shots_<run>/`（附總覽圖），並轉成最寬1280像素的WebP放進`guide/assets/shots/`。走路晃動的圖表則由兩段鏡頭軌跡畫成SVG。
 
 ## 截圖清單 { #shot-list }
 
@@ -36,11 +34,8 @@ pixi run docs-shots --convert-only   # 不開遊戲，重新轉換上次的 PNG
 {{ '{{' }} shot("hud-toast", "新提示與新筆記，各自附上對應按鍵。") {{ '}}' }}
 ```
 
-`compare` 顯示一組對照圖與可拖曳的滑桿（沒有 JavaScript 時並排顯示）；`shot` 顯示單張圖片。編號來自
-`doc_shots.py` 中的 `SHOTS`；未知的編號會讓建置失敗。測試（`tests/python/test_doc_shots.py`）會檢查步驟檔
-與清單是否一致。
+`compare`顯示一組對照圖與可拖曳的滑桿（沒有JavaScript時並排顯示）；`shot`顯示單張圖片。編號來自`doc_shots.py`中的`SHOTS`；未知的編號會讓建置失敗。測試（`tests/python/test_doc_shots.py`）會檢查步驟檔與清單是否一致。
 
 ## 少而精 { #keep-them-few }
 
-截圖呈現的是遊戲本身的美術。請保持數量少、尺寸小，並在圖說中註明是非官方分支的截圖；也絕不要把遊戲檔案
-本身加進儲存庫。
+截圖呈現的是遊戲本身的美術。請保持數量少、尺寸小，並在圖說中註明是非官方分支的截圖；也絕不要把遊戲檔案本身加進儲存庫。

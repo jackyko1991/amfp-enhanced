@@ -20,12 +20,15 @@ mkdocstrings, Doxygen, Rust); it does not need the game's compilers or libraries
 | `mkdocs.yml` | Site settings, navigation, languages. |
 | `guide/` | The pages. `page.md` is English, `page.zh-Hant.md` its Traditional Chinese twin. |
 | `guide/stylesheets/amfp.css` | The look: soot and brass (dark) and parchment (light), fonts. |
+| `guide_overrides/partials/header.html` | Material's header, with the site name made a link to the home page. |
+| `guide/assets/img/hero-*.svg` | The home page banner, dark and light: our own drawing, no game art. |
 | `guide/javascripts/compare.js` | The before / after slider. |
 | `guide/assets/shots/` | Screenshots, made by `pixi run docs-shots` ([Screenshots](screenshots.md)). |
 | `tools/docs/build_api.py` | Builds the C++ (Doxygen) and Rust (rustdoc) reference. |
 | `tools/docs/hooks.py` | Copies that reference into the site under `api/`. |
 | `tools/docs/macros.py` | The `shot` and `compare` figures. |
 | `tools/docs/check_links.py` | The link check. |
+| `tools/docs/check_cjk_spacing.py` | The Chinese spacing check (no stray spaces next to Chinese text). |
 | `.github/workflows/docs.yml` | Builds on every pull request; builds and publishes from `main`. |
 
 ## The API reference

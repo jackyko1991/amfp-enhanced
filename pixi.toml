@@ -113,7 +113,7 @@ mkdocs-static-i18n = ">=1.2"  # not on conda-forge
 docs-api = "python tools/docs/build_api.py"   # Doxygen (our C++ files) + rustdoc -> build/docs-api
 docs-build = { cmd = "mkdocs build --strict", depends-on = ["docs-api"] }
 docs-serve = { cmd = "mkdocs serve", depends-on = ["docs-api"] }
-docs-check = { cmd = "python tools/docs/check_links.py site", depends-on = ["docs-build"] }   # every local link and anchor in the built site
+docs-check = { cmd = "python tools/docs/check_cjk_spacing.py && python tools/docs/check_links.py site", depends-on = ["docs-build"] }   # no stray spaces next to Chinese text; every local link and anchor in the built site
 docs = { depends-on = ["docs-build"] }
 
 [environments]
