@@ -118,8 +118,11 @@ def dev_main_settings(text: str, language: str | None = None, width: int = 1280,
         text = _set_attr(text, "Screen", attr, value)
     # A background test window must not throttle the game: voices stall and subtitles linger.
     text = _set_attr(text, "Engine", "SleepWhenOutOfFocus", "false")
-    for attr in ("FastPhysicsLoad", "FastStaticLoad", "FastEntityLoad"):  # stock options, ~3 s faster
-        text = _set_attr(text, "MapLoad", attr, "true")
+    # The stock Fast*Load options are a developer shortcut that gives every material one placeholder
+    # texture (graphics/debug/fastload_material.jpg): flat grey worlds. Our map cache already loads
+    # maps in under a second, so they stay off (also in settings written by older runs).
+    for attr in ("FastPhysicsLoad", "FastStaticLoad", "FastEntityLoad"):
+        text = _set_attr(text, "MapLoad", attr, "false")
     for item in extra or []:
         m = re.fullmatch(r"(\w+)\.(\w+)=(.*)", item)
         if not m:
@@ -237,6 +240,26 @@ def stage(language: str | None, extra: list[str] | None = None) -> Path:
     for name in ("dev_bridge_in.txt", "dev_bridge_out.txt"):
         (folder / name).unlink(missing_ok=True)
     return folder
+
+
+def set_user_settings(values: list[str] | tuple[str, ...]) -> Path:
+    """Write Section.Key=value items into the dev profile's user_settings.cfg (created from the
+    Enhanced defaults when the profile has none yet)."""
+    profile = save_folder() / "dev"
+    cfg = profile / "user_settings.cfg"
+    if cfg.exists():
+        text = cfg.read_text(encoding="utf-8")
+    else:
+        default = STAGE / "amfp_enhanced" / "default_user_settings.cfg"
+        text = default.read_text(encoding="utf-8") if default.exists() else "<UserSettings>\n</UserSettings>\n"
+    for item in values:
+        m = re.fullmatch(r"(\w+)\.(\w+)=(.*)", item)
+        if not m:
+            raise ValueError(f"expected Section.Key=value, got {item!r}")
+        text = _set_attr(text, m.group(1), m.group(2), m.group(3))
+    profile.mkdir(parents=True, exist_ok=True)
+    cfg.write_text(text, encoding="utf-8")
+    return cfg
 
 
 def kill() -> None:
@@ -360,7 +383,18 @@ def main(argv: list[str] | None = None) -> int:
                                    "shots and sheet.png go to _tour/<name>/")
     ap.add_argument("--set", action="append", default=[], metavar="Section.Key=value",
                     help="main_settings.cfg value for this run (repeatable)")
+    ap.add_argument("--quick", action="store_true",
+                    help="start where the player can move: the maps' own ScriptDebugOn() intro skip "
+                         "(Debug.ScriptDebugOn in the dev profile; off again on runs without --quick)")
+    ap.add_argument("--attach", action="store_true",
+                    help="drive the game already running (started with --keep): no build, stage or launch")
+    ap.add_argument("--user", action="append", default=[], metavar="Section.Key=value",
+                    help="dev profile user_settings.cfg value for this run (repeatable)")
     args = ap.parse_args(argv)
+    if args.attach:
+        args.no_build, args.keep = True, True
+    if args.quick and args.wait_active is None:
+        args.wait_active = 60.0
     if args.x64:
         use_x64()
 
@@ -371,11 +405,15 @@ def main(argv: list[str] | None = None) -> int:
         build()
     global BRING_TO_FRONT
     BRING_TO_FRONT = not any(s.replace(" ", "") == "Dev.IgnoreUserInput=true" for s in args.set)
-    folder = stage(args.lang, args.set)
-    launch(args.map)
-    limit = args.max_seconds if args.max_seconds is not None else (None if args.keep else 120.0)
-    if limit:
-        start_watchdog(limit)
+    if args.attach:
+        folder = save_folder()
+    else:
+        folder = stage(args.lang, args.set)
+        set_user_settings([*args.user, f"Debug.ScriptDebugOn={'true' if args.quick else 'false'}"])
+        launch(args.map)
+        limit = args.max_seconds if args.max_seconds is not None else (None if args.keep else 120.0)
+        if limit:
+            start_watchdog(limit)
     bridge = Bridge(folder, timeout=15)
     bridge.wait_ready()
     print(f"[{time.monotonic() - t0:5.1f}s] bridge ready")

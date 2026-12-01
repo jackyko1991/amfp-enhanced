@@ -4,13 +4,18 @@ For changes you need to see in the game, the dev runner builds, starts a sandbox
 game, drives it and saves screenshots. It never writes to your game install or your saves.
 
 ```
-pixi run dev --skip-story                          # straight to the point you can move
+pixi run dev --quick --keep --shot a.png           # playable in about 3 s, left running
+pixi run dev --attach --script "..." --shot b.png  # drive that game again: about 2 s per shot
+pixi run dev --skip-story                          # play the story scenes through the in-game skip
 pixi run dev --tour tools/dev/tours/menus.tour     # a scripted gamepad walk through the menus
 pixi run dev --map 03_cellar.map --wait-active --shot out.png
 ```
 
 | Option | What it does |
 |---|---|
+| `--quick` | Starts where the player can move, without the opening scene: every map skips it when the profile's `Debug.ScriptDebugOn` is set, which this turns on (and runs without it turn off again). The map loads in under a second. |
+| `--attach` | Drives the game already running from a `--keep` run: no build, no restart. |
+| `--user Section.Key=value` | A value in the test profile's user settings (repeatable). |
 | `--skip-story` | Skips story scenes with the in-game skip until the player can move (about 10 s to playable). |
 | `--map <file>` | Starts in that map. |
 | `--menu` | Opens at the title menu. |

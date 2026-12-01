@@ -315,6 +315,27 @@ static std::string DevBridgeRun(const cLuxDevCommand& aCmd)
 		return "ok";
 	}
 
+	if(aCmd.msName == "textures") // textures <file>: every loaded texture (GL handle, size, path)
+	{
+		if(aCmd.msArgs.empty()) return "error no path";
+		std::ofstream out(aCmd.msArgs.c_str());
+		std::map<int, int> handles;
+		int lCount = 0;
+		cResourceBaseIterator it = gpBase->mpEngine->GetResources()->GetTextureManager()->GetResourceBaseIterator();
+		while(it.HasNext())
+		{
+			iTexture *pTex = static_cast<iTexture*>(it.Next());
+			int lHandle = pTex->GetCurrentLowlevelHandle();
+			++handles[lHandle];
+			++lCount;
+			out << lHandle << " " << pTex->GetWidth() << "x" << pTex->GetHeight() << " "
+				<< cString::To8Char(pTex->GetFullPath()) << "\n";
+		}
+		std::ostringstream os;
+		os << "textures=" << lCount << " handles=" << handles.size();
+		return os.str();
+	}
+
 	if(aCmd.msName == "screenshot")
 	{
 		if(aCmd.msArgs.empty()) return "error no path";

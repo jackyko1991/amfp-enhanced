@@ -3,13 +3,18 @@
 需要在遊戲中親眼確認的改動，可以交給開發執行器：它會建置、啟動一份沙盒中的遊戲、操控它並存下截圖。它從不寫入你安裝的遊戲或你的存檔。
 
 ```
-pixi run dev --skip-story                          # 直接到可以行動的時刻
+pixi run dev --quick --keep --shot a.png           # 約3秒就能行動，遊戲保持執行
+pixi run dev --attach --script "..." --shot b.png  # 再次操控同一個遊戲：每張截圖約2秒
+pixi run dev --skip-story                          # 用遊戲內的跳過功能播完劇情場景
 pixi run dev --tour tools/dev/tours/menus.tour     # 用手把依腳本走過所有選單
 pixi run dev --map 03_cellar.map --wait-active --shot out.png
 ```
 
 | 參數 | 作用 |
 |---|---|
+| `--quick` | 略過開場，直接從玩家能行動的地方開始：設定檔的`Debug.ScriptDebugOn`開啟時，每張地圖都會略過開場，這個參數會開啟它（沒有這個參數的執行會再關閉）。地圖載入不到1秒。 |
+| `--attach` | 操控以`--keep`留下的遊戲：不建置、不重新啟動。 |
+| `--user Section.Key=value` | 測試設定檔的使用者設定值（可重複）。 |
 | `--skip-story` | 用遊戲內的跳過功能略過劇情場景，直到玩家能行動（約10秒）。 |
 | `--map <file>` | 從指定地圖開始。 |
 | `--menu` | 停在標題選單。 |

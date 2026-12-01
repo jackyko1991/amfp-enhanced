@@ -69,8 +69,8 @@ def test_dev_settings_skip_menus_and_enable_bridge():
     assert 'Bridge="true"' in out and 'VirtualGamepad="true"' in out  # scripted pad for dev runs
     # background test windows must not throttle the game (voices would stall, subtitles linger)
     assert 'SleepWhenOutOfFocus="false"' in out
-    # stock fast-load options: about 3 s less per launch
-    assert 'FastPhysicsLoad="true"' in out and 'FastStaticLoad="true"' in out and 'FastEntityLoad="true"' in out
+    # the stock fast-load options swap every material texture for a placeholder: always off
+    assert 'FastPhysicsLoad="false"' in out and 'FastStaticLoad="false"' in out and 'FastEntityLoad="false"' in out
     # idempotent
     assert amfp_dev.dev_main_settings(out, language="tchinese.lang", width=1280, height=720) == out
 

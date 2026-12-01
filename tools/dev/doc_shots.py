@@ -361,25 +361,10 @@ def convert(only: set[str] | None = None) -> list[str]:
 
 # ----------------------------------------------------------------------------------- runs
 def set_user_settings(values: tuple[str, ...]) -> Path:
-    """Write the run's values into the dev profile's user_settings.cfg (created from the
-    Enhanced defaults when the profile has none yet)."""
+    """The run's values in the dev profile's user_settings.cfg (amfp_dev.set_user_settings)."""
     import amfp_dev
     amfp_dev.stage_links()
-    profile = amfp_dev.save_folder() / "dev"
-    cfg = profile / "user_settings.cfg"
-    if cfg.exists():
-        text = cfg.read_text(encoding="utf-8")
-    else:
-        default = amfp_dev.STAGE / "amfp_enhanced" / "default_user_settings.cfg"
-        text = default.read_text(encoding="utf-8") if default.exists() else "<UserSettings>\n</UserSettings>\n"
-    for item in values:
-        m = re.fullmatch(r"(\w+)\.(\w+)=(.*)", item)
-        if not m:
-            raise ValueError(f"expected Section.Key=value, got {item!r}")
-        text = amfp_dev._set_attr(text, m.group(1), m.group(2), m.group(3))
-    profile.mkdir(parents=True, exist_ok=True)
-    cfg.write_text(text, encoding="utf-8")
-    return cfg
+    return amfp_dev.set_user_settings(values)
 
 
 def play(run: Run, build: bool) -> int:
