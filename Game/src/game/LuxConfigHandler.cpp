@@ -100,6 +100,7 @@ void cLuxConfigHandler::LoadMainConfig()
 	// Misc
 	mbWorldReflection = gpBase->mpMainConfig->GetBool("Graphics", "WorldReflection", true);
 	mbFixGuiAspect = gpBase->mpMainConfig->GetBool("Graphics", "FixGuiAspect", true); // AMFP-2026
+	mbFixMenuScale = gpBase->mpMainConfig->GetBool("Graphics", "FixMenuScale", true); // AMFP-2026
 	mbFixMouseScale = gpBase->mpMainConfig->GetBool("Input", "FixMouseScale", true); // AMFP-2026
 	// AMFP-2026: full UTF-8 in .lang files and CJK/kinsoku line breaking. Set before any
 	// language file loads; [Text] NativeCJK="false" restores the stock behaviour.
@@ -192,6 +193,7 @@ void cLuxConfigHandler::SaveMainConfig()
 	
 	gpBase->mpMainConfig->SetBool("Graphics", "WorldReflection", mbWorldReflection);
 	gpBase->mpMainConfig->SetBool("Graphics", "FixGuiAspect", mbFixGuiAspect); // AMFP-2026
+	gpBase->mpMainConfig->SetBool("Graphics", "FixMenuScale", mbFixMenuScale); // AMFP-2026
 	gpBase->mpMainConfig->SetBool("Input", "FixMouseScale", mbFixMouseScale); // AMFP-2026
 	gpBase->mpMainConfig->SetBool("Text", "NativeCJK", mbNativeCJK); // AMFP-2026
 	gpBase->mpMainConfig->SetBool("Text", "ReadableLoadingText", mbReadableLoadingText); // AMFP-2026

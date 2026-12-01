@@ -19,6 +19,7 @@
 
 #include "LuxMainMenu.h"
 #include "LuxVersionText.h" // AMFP-2026
+#include "LuxMenuScale.h"   // AMFP-2026
 #include "AmfpVersion.h"     // generated: cmake/AmfpVersion.cmake
 
 #include "LuxMap.h"
@@ -39,6 +40,16 @@
 #include "LuxMainMenu_CustomStory.h"
 
 #include "LuxDemoEnd.h"
+
+// AMFP-2026: the main / pause menu's virtual canvas: screen pixels / LuxMenuScale.
+cVector2f LuxMainMenuVirtualSize()
+{
+	cVector2f vScreen = gpBase->mpEngine->GetGraphics()->GetLowLevel()->GetScreenSizeFloat();
+	bool bFix = gpBase->mpConfigHandler ? gpBase->mpConfigHandler->mbFixMenuScale : true;
+	cVector2f vOut;
+	LuxMenuVirtualSize(vScreen.x, vScreen.y, bFix, vOut.x, vOut.y);
+	return vOut;
+}
 
 //--------------------------------------------------------------------------------
 
@@ -62,7 +73,7 @@ iLuxMainMenuWindow::iLuxMainMenuWindow(cGuiSet *apGuiSet, cGuiSkin *apGuiSkin)
 
 	mpWindow = NULL;
 
-	mvScreenSize = gpBase->mpEngine->GetGraphics()->GetLowLevel()->GetScreenSizeFloat();
+	mvScreenSize = LuxMainMenuVirtualSize(); // AMFP-2026: the menu canvas (LuxMenuScale.h)
 }
 
 void iLuxMainMenuWindow::SetActive(bool abX)
@@ -102,6 +113,7 @@ cLuxMainMenu::cLuxMainMenu() : iLuxUpdateable("LuxDebugHandler")
 	mpGuiSkin = mpGui->CreateSkin("gui_main_menu.skin");
 	mpGuiSet = mpGui->CreateSet("MainMenu",mpGuiSkin);
 	mpGuiSet->SetDrawMouse(false);//Init
+	mpGuiSet->SetVirtualSize(LuxMainMenuVirtualSize(), -1000, 1000, 0); // AMFP-2026: LuxMenuScale.h
 	
 	
 	///////////////////////////////
@@ -133,7 +145,7 @@ cLuxMainMenu::cLuxMainMenu() : iLuxUpdateable("LuxDebugHandler")
 
 	///////////////////////
 	// Load settings
-	mvScreenSize = gpBase->mpEngine->GetGraphics()->GetLowLevel()->GetScreenSizeFloat();
+	mvScreenSize = LuxMainMenuVirtualSize(); // AMFP-2026: the menu canvas (LuxMenuScale.h)
 
 	mfMainFadeInTime = gpBase->mpMenuCfg->GetFloat("Main","MainFadeInTime", 0);
 	mfMainFadeOutTimeFast = gpBase->mpMenuCfg->GetFloat("Main","MainFadeOutTimeFast", 0);
@@ -1177,6 +1189,9 @@ void cLuxMainMenu::RenderBlur(iTexture *apInputTexture, iTexture *apTempTexture,
 {
 	iLowLevelGraphics *pLowGfx = mpGraphics->GetLowLevel();
 
+	// AMFP-2026: rect textures are addressed in pixels, not in the menu canvas (LuxMenuScale.h)
+	const cVector2f mvScreenSize = pLowGfx->GetScreenSizeFloat();
+
 	//Draw horizontal blur to temp from screen
 	mpBlurProgram[0]->Bind();
 	pLowGfx->SetCurrentFrameBuffer(apBlurBuffers[0]);
@@ -1199,6 +1214,9 @@ void cLuxMainMenu::RenderBlur(iTexture *apInputTexture, iTexture *apTempTexture,
 void cLuxMainMenu::RenderBlurTexture()
 {
 	iLowLevelGraphics *pLowGfx = mpGraphics->GetLowLevel();
+
+	// AMFP-2026: pixels here, not the menu canvas (LuxMenuScale.h)
+	const cVector2f mvScreenSize = pLowGfx->GetScreenSizeFloat();
 
 	//////////////////////////////
 	// Create frame buffers

@@ -55,6 +55,7 @@ public:
 	bool mbVSync;
 	bool mbAdaptiveVSync;
 	bool mbFixGuiAspect; // AMFP-2026
+	bool mbFixMenuScale; // AMFP-2026: LuxMenuScale.h
 	bool mbFixMouseScale; // AMFP-2026
 	bool mbNativeCJK; // AMFP-2026
 	bool mbReadableLoadingText; // AMFP-2026
