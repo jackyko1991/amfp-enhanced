@@ -56,7 +56,7 @@ the game as it shipped.
 |---|---|
 | Windows (64-bit) | Playable. Tested in game: menus and gamepad, scripts, character animations, and physics against the original game. |
 | Linux (x86-64) | Runs: reaches the first map with graphics and sound. Gameplay testing in progress; no installer yet. |
-| macOS (Apple Silicon) | Builds and passes every unit test, and can be packed as a self-contained app. Not yet tested in game; no installer yet. |
+| macOS (Apple Silicon) | Runs natively with the Steam game files, at the Retina screen's full resolution. Tested in game: menus, the first maps, mouse, trackpad and gamepad prompts. A full playthrough is still to come. |
 
 ## For developers
 

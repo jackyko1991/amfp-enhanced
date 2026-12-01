@@ -78,7 +78,28 @@ launch option.
 Gameplay testing is in progress and there is no installer yet. Developers can run it with the
 [dev runner](../dev/dev-runner.md).
 
-**macOS (Apple Silicon).** The game builds natively for Apple Silicon and passes every unit
-test, and `pixi run bundle-macos` packs it as a self-contained app. It has not been played yet:
-where the Mac version of the game keeps its data, and how to install next to it, are still being
-worked out.
+**macOS (Apple Silicon).** AMFP Enhanced runs natively on Apple Silicon Macs, using the game
+files from Steam.
+
+The Mac version of the game on Steam is a 32-bit app, which current macOS can no longer start:
+Steam warns about this, but it still downloads the game files, and those are all AMFP Enhanced
+needs. Install the game in Steam, then:
+
+1. Build the self-contained app: `pixi run bundle-macos`.
+2. Install it into the game folder:
+
+        pixi run install-enhanced --game "$HOME/Library/Application Support/Steam/steamapps/common/Machine for Pigs"
+
+    This adds `AMFP Enhanced.app` and the `amfp_enhanced` folder next to the game's own files and
+    changes none of them.
+3. Open `AMFP Enhanced.app` from the game folder, or paste the line the installer prints into
+   Steam's **Launch Options**.
+
+Saves and settings live in `~/Library/Application Support/Frictional Games/Amnesia`, shared with
+the original game. The game draws at the Retina screen's full resolution, and the menus keep
+their proportions on it. Mouse, trackpad and gamepad all work. To remove it, run the install
+command again with `--uninstall`.
+
+If you also use the Traditional Chinese translation, install AMFP Enhanced first and the
+translation after it: reinstalling AMFP Enhanced replaces the language files the translation
+added to.

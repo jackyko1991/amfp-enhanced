@@ -62,4 +62,18 @@ pixi run install-enhanced --game "D:\SteamLibrary\steamapps\common\Machine for P
 
 **Linux（x86-64）。**遊戲可以建置與執行：能進入第一張地圖，畫面與聲音正常。遊玩測試進行中，尚無安裝程式。開發者可以用[開發執行器](../dev/dev-runner.md)啟動。
 
-**macOS（Apple Silicon）。**遊戲能原生建置於Apple Silicon，並通過所有單元測試；`pixi run bundle-macos`可以把它打包成獨立的App。目前還沒有實際遊玩過：Mac版遊戲的資料放在哪裡、要如何安裝在旁邊，都還在研究中。
+**macOS（Apple Silicon）。**AMFP Enhanced可在Apple Silicon的Mac上原生執行，使用Steam下載的遊戲檔案。
+
+Steam上的Mac版遊戲是32位元App，現在的macOS已無法啟動：Steam會顯示警告，但仍會下載遊戲檔案，而AMFP Enhanced只需要這些檔案。先在Steam安裝遊戲，然後：
+
+1. 建置獨立App：`pixi run bundle-macos`。
+2. 安裝到遊戲資料夾：
+
+        pixi run install-enhanced --game "$HOME/Library/Application Support/Steam/steamapps/common/Machine for Pigs"
+
+    這會在遊戲本身的檔案旁加入`AMFP Enhanced.app`與`amfp_enhanced`資料夾，不會更改任何原有檔案。
+3. 從遊戲資料夾開啟`AMFP Enhanced.app`，或把安裝程式顯示的那一行貼到Steam的**啟動選項**。
+
+存檔與設定放在`~/Library/Application Support/Frictional Games/Amnesia`，與原版遊戲共用。遊戲以Retina螢幕的完整解析度繪製，選單比例也保持正確。滑鼠、觸控板與手把都能使用。要移除時，加上`--uninstall`再執行一次安裝指令。
+
+如果也使用繁體中文翻譯，請先安裝AMFP Enhanced，再安裝翻譯：重新安裝AMFP Enhanced會覆蓋翻譯修改過的語言檔。

@@ -27,6 +27,8 @@ pixi run dev --map 03_cellar.map --wait-active --shot out.png
 
 在Linux（包括WSL）上，請在Linux磁碟的`~/amfp_game`放一份遊戲副本：透過Windows磁碟讀取會讓啟動花上好幾分鐘。也可以用`AMFP_GAME_DIR`指向別處。
 
+在macOS上沙盒同樣是`~/amfp_stage`，連結到Steam資料夾（`~/Library/Application Support/Steam/steamapps/common/Machine for Pigs`），受測的建置會放成`AMFP Enhanced.app`。執行器啟動後會把遊戲視窗帶到最前面，否則macOS會讓它留在終端機後方。執行結束時（包括出錯時）遊戲會關閉；加上`--keep`則保持執行。
+
 ## 開發橋接 { #the-dev-bridge }
 
 主設定中設定`[Dev] Bridge="true"`（執行器會自動設定）時，遊戲會從存檔資料夾中的一個檔案讀取指令，並把回應寫在旁邊。沒開啟這項設定時它不會運作，而且這項設定從不會被存回去。指令包括：

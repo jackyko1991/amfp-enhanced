@@ -31,6 +31,12 @@ use a virtual gamepad, so they work whether or not a controller is connected.
 On Linux (including WSL), keep a copy of the game on the Linux disk at `~/amfp_game`: reading it
 through a Windows drive makes startup take minutes. `AMFP_GAME_DIR` points the runner elsewhere.
 
+On macOS the sandbox is `~/amfp_stage` too, linked to the Steam folder
+(`~/Library/Application Support/Steam/steamapps/common/Machine for Pigs`), with the build staged as
+`AMFP Enhanced.app`. The runner brings the game window to the front after launch; macOS would
+otherwise leave it behind the terminal. The game closes when a run ends, also after an error;
+`--keep` leaves it running.
+
 ## The dev bridge
 
 With `[Dev] Bridge="true"` in the main settings (the runner sets it), the game reads commands

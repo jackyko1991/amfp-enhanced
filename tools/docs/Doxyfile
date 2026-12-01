@@ -38,6 +38,10 @@ QUIET                  = YES
 INPUT_FILTER           = "python tools/docs/doxy_filter.py"
 FILTER_SOURCE_FILES    = NO
 GENERATE_HTML          = YES
+# The same file names on every OS: the default follows the file system (case-insensitive on
+# macOS -> _lux_pad_layout_8h.html, case-sensitive on Linux -> LuxPadLayout_8h.html), and the
+# reference pages link the lower-case form.
+CASE_SENSE_NAMES       = NO
 HTML_OUTPUT            = cpp
 HTML_COLORSTYLE        = TOGGLE
 HTML_COLORSTYLE_HUE    = 34
