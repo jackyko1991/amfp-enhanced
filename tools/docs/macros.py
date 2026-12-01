@@ -31,7 +31,6 @@ TEXT = {
         "slider": "Drag to compare",
         "pending": "Screenshot not captured yet",
         "pending_pair": "Comparison not captured yet",
-        "note": "Screenshot of the unofficial AMFP Enhanced build.",
         "id": "Shot",
         "what": "Shows",
         "where": "Where",
@@ -46,7 +45,6 @@ TEXT = {
         "slider": "拖曳以比較",
         "pending": "截圖尚未拍攝",
         "pending_pair": "比較圖尚未拍攝",
-        "note": "非官方 AMFP Enhanced 版本的遊戲截圖。",
         "id": "編號",
         "what": "內容",
         "where": "位置",
@@ -100,11 +98,12 @@ def define_env(env) -> None:
         if not _exists(name):
             return _placeholder(t, t["pending"], caption, s)
         src = f"{_prefix(env.page)}assets/shots/{name}"
-        note = "" if s.chart else f' <span class="amfp-shot-note">{t["note"]}</span>'
+        # Captions sit over the bottom of a screenshot; a chart keeps its caption below.
+        kind = " amfp-figure--chart" if s.chart else " amfp-figure--overlay"
         return (
-            f'<figure class="amfp-figure" markdown="span">\n'
+            f'<figure class="amfp-figure{kind}" markdown="span">\n'
             f'![{html.escape(alt or caption)}]({src}){{ loading=lazy }}\n'
-            f"<figcaption>{caption}{note}</figcaption>\n</figure>\n"
+            f"<figcaption>{caption}</figcaption>\n</figure>\n"
         )
 
     @env.macro
@@ -126,7 +125,7 @@ def define_env(env) -> None:
             f'![{html.escape(after)}]({p}{b}){{ .amfp-compare__after loading=lazy }}\n'
             f'<span class="amfp-compare__label amfp-compare__label--before">{html.escape(before)}</span>'
             f'<span class="amfp-compare__label amfp-compare__label--after">{html.escape(after)}</span>\n'
-            f'<figcaption>{caption} <span class="amfp-shot-note">{t["note"]}</span></figcaption>\n</figure>\n'
+            f'<figcaption>{caption}</figcaption>\n</figure>\n'
         )
 
     @env.macro

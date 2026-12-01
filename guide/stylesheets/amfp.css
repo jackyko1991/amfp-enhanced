@@ -260,7 +260,23 @@
   text-align: left;
 }
 [lang^="zh"] .md-typeset .amfp-figure figcaption { font-style: normal; }
-.md-typeset .amfp-shot-note { display: block; font-size: .9em; opacity: .8; }
+/* Captions over the bottom of a screenshot (single shots and the live slider). */
+.md-typeset .amfp-figure--overlay,
+.md-typeset .amfp-figure.amfp-compare--live { position: relative; }
+.md-typeset .amfp-figure--overlay > figcaption,
+.md-typeset .amfp-compare--live > figcaption {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  bottom: 1px;
+  margin: 0;
+  padding: 2.2em .9em .6em;
+  border-radius: 0 0 var(--amfp-radius) var(--amfp-radius);
+  background: linear-gradient(to top, #0a0806e6 0%, #0a0806b3 55%, transparent 100%);
+  color: #eadfca;
+  text-shadow: 0 1px 2px #000;
+  pointer-events: none; /* the slider stays draggable under it */
+}
 
 /* A shot that is not captured yet: a marked box, never a stand-in picture. */
 .md-typeset .amfp-placeholder {
