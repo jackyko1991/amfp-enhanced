@@ -44,6 +44,15 @@ axis ly -0.7
 sleep 1.6
 axis ly 0
 sleep 0.5
+# the same walk under Reduced, for the chart's third line
+bridge comfort reduced                     #@enhanced
+bridge place -44.4 6.74409 -42.5 -1.59887 -0.129779   #@enhanced
+bridge camtrace 240 {out}/headbob_reduced.txt   #@enhanced
+axis ly -0.7                               #@enhanced
+sleep 1.6                                  #@enhanced
+axis ly 0                                  #@enhanced
+sleep 0.5                                  #@enhanced
+bridge comfort {comfort}                   #@enhanced
 # the controls prompt: back to the spot 2.6 m from the door, the door in focus
 bridge place -44.4 6.74409 -42.5 -1.59887 -0.129779
 wait focus=MandusBedroomDoor_1 timeout=5

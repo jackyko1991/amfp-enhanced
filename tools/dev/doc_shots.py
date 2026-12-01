@@ -123,7 +123,7 @@ SHOTS: tuple[Shot, ...] = (
          "play/comfort.md", clip=True),
     Shot("comfort-blur", "Radial blur, smear and shake vs a sharp centre", FIRST_ROOM, PAIR,
          "play/comfort.md", clip=True),
-    Shot("comfort-headbob", "Camera height while walking: Original vs Comfort (chart)",
+    Shot("comfort-headbob", "Camera height while walking: Original, Reduced and Comfort (chart)",
          "first room, 1.6 s walk towards the bedroom door", PAIR, "play/comfort.md", chart=True),
     Shot("hud-controls", "At a door: no prompt vs the control hint", "first room, 2.6 m from the bedroom door (MandusBedroomDoor in focus)",
          PAIR, "play/gamepad.md"),
@@ -257,8 +257,10 @@ def find_png(run_dir: Path, shot_id: str) -> Path | None:
     return hits[-1] if hits else None
 
 
-def headbob_svg(original: list[list[float]], comfort: list[list[float]]) -> str:
-    """A small line chart of the camera height (cm, trend removed) over time, both profiles.
+def headbob_svg(original: list[list[float]], comfort: list[list[float]],
+                reduced: list[list[float]] | None = None) -> str:
+    """A small line chart of the camera height (cm, trend removed) over time: Original, Comfort
+    and (when traced) Reduced.
 
     Mid-tone colours that read on the guide's light and dark themes alike (an SVG shown as an
     image cannot use the page's CSS).
@@ -272,7 +274,8 @@ def headbob_svg(original: list[list[float]], comfort: list[list[float]]) -> str:
         return [(i / 60.0, (y - ys[0] - slope * i) * 100.0) for i, y in enumerate(ys)]
 
     a, b = series(original), series(comfort)
-    pts = a + b
+    r = series(reduced) if reduced else []
+    pts = a + b + r
     if not pts:
         raise ValueError("empty camera traces")
     t_max = max(p[0] for p in pts) or 1.0
@@ -283,13 +286,23 @@ def headbob_svg(original: list[list[float]], comfort: list[list[float]]) -> str:
         return " ".join(f"{'M' if i == 0 else 'L'}{pad + t / t_max * (w - 2 * pad):.1f},"
                         f"{h / 2 - v / span * (h / 2 - pad):.1f}" for i, (t, v) in enumerate(s))
 
+    # Legend: a short sample of each line with its name, top right.
+    entries = [("orig", "Original")] + ([("red", "Reduced")] if r else []) + [("comf", "Comfort")]
+    # One row above the plot area (the curves start at y = pad), right-aligned.
+    step, ly = 104, 12
+    lx0 = w - pad - step * len(entries)
+    legend = "".join(
+        f'  <line class="{cls}" x1="{lx0 + i * step}" y1="{ly}" x2="{lx0 + i * step + 26}" y2="{ly}"/>\n'
+        f'  <text class="label" x="{lx0 + i * step + 32}" y="{ly + 4}">{name}</text>\n'
+        for i, (cls, name) in enumerate(entries))
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" role="img"
-  aria-label="Camera height while walking: Original moves up and down by about {span:.1f} cm, Comfort stays level">
+  aria-label="Camera height while walking: Original moves up and down by about {span:.1f} cm{', Reduced a little' if r else ''}, Comfort stays level">
   <style>
     .axis {{ stroke: #8a7a60; stroke-width: 1; }}
     .label {{ fill: #8a7a60; font: 12px Georgia, serif; }}
     .orig {{ fill: none; stroke: #b5532f; stroke-width: 2; }}
     .comf {{ fill: none; stroke: #b0884a; stroke-width: 2.5; }}
+    .red {{ fill: none; stroke: #7f8a68; stroke-width: 2; stroke-dasharray: 6 4; }}
   </style>
   <line class="axis" x1="{pad}" y1="{h / 2}" x2="{w - pad}" y2="{h / 2}"/>
   <line class="axis" x1="{pad}" y1="{pad / 2}" x2="{pad}" y2="{h - pad / 2}"/>
@@ -297,8 +310,9 @@ def headbob_svg(original: list[list[float]], comfort: list[list[float]]) -> str:
   <text class="label" x="{pad + 4}" y="{h - pad / 2 - 2}">-{span:.1f} cm</text>
   <text class="label" x="{w - pad}" y="{h / 2 + 16}" text-anchor="end">{t_max:.1f} s</text>
   <path class="orig" d="{path(a)}"/>
+  {f'<path class="red" d="{path(r)}"/>' if r else ''}
   <path class="comf" d="{path(b)}"/>
-  <text class="label" x="{w - pad}" y="{pad / 2 + 10}" text-anchor="end">Original / Comfort</text>
+{legend}
 </svg>
 """
 
@@ -322,7 +336,9 @@ def convert(only: set[str] | None = None) -> list[str]:
             traces = [RUNS_DIR / f"doc_shots_{r}" / "headbob.txt" for r in shot.runs]
             if all(t.exists() for t in traces):
                 dest = SHOTS_DIR / shot.files()[0]
-                dest.write_text(headbob_svg(load_trace(traces[0]), load_trace(traces[1])), encoding="utf-8")
+                red = RUNS_DIR / "doc_shots_enhanced" / "headbob_reduced.txt"   # the same walk under Reduced
+                dest.write_text(headbob_svg(load_trace(traces[0]), load_trace(traces[1]),
+                                            load_trace(red) if red.exists() else None), encoding="utf-8")
                 written.append(dest.name)
             continue
         for run, name in zip(shot.runs if shot.is_pair else shot.runs[:1], shot.files()):

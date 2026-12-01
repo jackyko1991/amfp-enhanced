@@ -88,7 +88,7 @@ Steady view
 
 {{ compare("comfort-blur", "Blur, smear and shake together. Comfort keeps the centre sharp.", "Original", "Comfort") }}
 
-{{ shot("comfort-headbob", "Camera height while walking forward: the Original bob (rust) against Comfort (brass), which stays level.") }}
+{{ shot("comfort-headbob", "Camera height while walking forward: Original bobs about 14 cm, Reduced about 3.5 cm, Comfort stays level.") }}
 
 ## Measured in the game
 
