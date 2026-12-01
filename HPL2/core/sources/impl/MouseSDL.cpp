@@ -102,7 +102,25 @@ namespace hpl {
 
 			if(pEvent->type == SDL_MOUSEMOTION)
 			{
-#if SDL_VERSION_ATLEAST(2, 0, 0) && WIN32
+#if SDL_VERSION_ATLEAST(2, 0, 0) && defined(__APPLE__)
+				// AMFP-2026: high-DPI window (Retina): events are in points, the screen in pixels
+				{
+					int lX = pEvent->motion.x, lY = pEvent->motion.y;
+					SDL_Window *pWin = SDL_GetWindowFromID(pEvent->motion.windowID);
+					if(pWin)
+					{
+						int lWW = 0, lWH = 0, lDW = 0, lDH = 0;
+						SDL_GetWindowSize(pWin, &lWW, &lWH);
+						SDL_GL_GetDrawableSize(pWin, &lDW, &lDH);
+						if(lWW > 0 && lWH > 0 && lDW > 0 && lDH > 0)
+						{
+							lX = (int)((long long)lX * lDW / lWW);
+							lY = (int)((long long)lY * lDH / lWH);
+						}
+					}
+					mvMouseAbsPos = cVector2l(lX, lY);
+				}
+#elif SDL_VERSION_ATLEAST(2, 0, 0) && WIN32
 				/*if(pLowLevelGfx->GetFullscreenModeActive() == false)
 				{
 					/////////////

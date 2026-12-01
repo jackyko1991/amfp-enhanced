@@ -222,6 +222,12 @@ namespace hpl {
 
 #if SDL_VERSION_ATLEAST(2, 0, 0)
         unsigned int mlFlags = SDL_WINDOW_OPENGL;
+#ifdef __APPLE__
+        // AMFP-2026: render at the panel's real resolution on Retina screens. Without this the
+        // game drew e.g. 1512x982 and macOS stretched it 2x (soft, jagged text). The screen size
+        // below is then in pixels; MouseSDL converts mouse positions from points to match.
+        mlFlags |= SDL_WINDOW_ALLOW_HIGHDPI;
+#endif
         if (alWidth == 0 && alHeight == 0) {
             mvScreenSize = cVector2l(800,600);
             mlFlags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
@@ -258,6 +264,34 @@ namespace hpl {
             // update with the screen size ACTUALLY obtained
             int w,h;
             SDL_GetWindowSize(mpScreen, &w, &h);
+            // AMFP-2026: with SDL3 underneath (sdl2-compat, macOS) going fullscreen-desktop is
+            // asynchronous: right after creation the window can still be the 800x600 placeholder,
+            // and the whole GUI was laid out for that. Wait (max 2 s) until it reaches the
+            // desktop size.
+            int lCreatedW = w, lCreatedH = h;
+            SDL_DisplayMode desktop;
+            if((mlFlags & SDL_WINDOW_FULLSCREEN_DESKTOP) == SDL_WINDOW_FULLSCREEN_DESKTOP &&
+               SDL_GetDesktopDisplayMode(mlDisplay, &desktop) == 0)
+            {
+                Uint32 lStart = SDL_GetTicks();
+                while((w != desktop.w || h != desktop.h) && SDL_GetTicks() - lStart < 2000)
+                {
+                    SDL_PumpEvents();
+                    SDL_Delay(10);
+                    SDL_GetWindowSize(mpScreen, &w, &h);
+                }
+                int lDW = 0, lDH = 0;
+                SDL_GL_GetDrawableSize(mpScreen, &lDW, &lDH);
+                Log(" Window size: created %dx%d, now %dx%d, drawable %dx%d, desktop %dx%d\n",
+                    lCreatedW, lCreatedH, w, h, lDW, lDH, desktop.w, desktop.h);
+            }
+#ifdef __APPLE__
+            {
+                int lDW = 0, lDH = 0;
+                SDL_GL_GetDrawableSize(mpScreen, &lDW, &lDH);
+                if(lDW > 0 && lDH > 0) { w = lDW; h = lDH; } // pixels, not points
+            }
+#endif
             mvScreenSize = cVector2l(w, h);
         }
         mGLContext = SDL_GL_CreateContext(mpScreen);
