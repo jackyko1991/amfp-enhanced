@@ -106,6 +106,8 @@ private:
 	bool mbQuickTransitions;
 	bool mbLoadDone;
 	bool mbFastFade; // AMFP-2026: a key once loaded speeds the fade up (no jump)
+	int mlSteadyFrames; // AMFP-2026: the fade starts once frames are steady again
+	float mfSteadyWait;  // AMFP-2026: ... or after 2 s, on a machine that is never that fast
 
 	//////////////////
 	// Data

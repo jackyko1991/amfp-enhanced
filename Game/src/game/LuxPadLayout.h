@@ -25,6 +25,7 @@ struct cLuxPadBinding
 	const char* msInput;  // "" = no gamepad input
 };
 
+#ifdef _WIN32
 // Windows reads the pad in the SDL1 order (HPL2 GamepadSDL2.cpp remap): buttons by number,
 // D-pad as hat 0, both triggers on axis 2 (LT positive, RT negative). Named strings such as
 // "Button RightShoulder" are not parsed there, so layouts write these.
@@ -43,6 +44,27 @@ struct cLuxPadBinding
 #define LUX_PAD_RT     "GamepadAxis.Axis 2.Negative"
 
 #define LUX_PAD_MOVE 	{ "Forward", "GamepadAxis.Axis 1.Negative" }, { "Backward", "GamepadAxis.Axis 1.Positive" }, 	{ "Right", "GamepadAxis.Axis 0.Positive" },   { "Left", "GamepadAxis.Axis 0.Negative" }
+#else
+// AMFP-2026: macOS / Linux read the pad in the SDL2 order, where iGamepad::StringToButton /
+// StringToAxis parse only names (as the stock Mac / Linux key files use): the Windows numbers
+// above came out as no input at all, so a pad could not walk, interact, jump or run. The D-pad
+// is hat 0 on every platform (GamepadSDL2.cpp).
+#define LUX_PAD_A      "GamepadButton.Button A"
+#define LUX_PAD_B      "GamepadButton.Button B"
+#define LUX_PAD_X      "GamepadButton.Button X"
+#define LUX_PAD_Y      "GamepadButton.Button Y"
+#define LUX_PAD_LB     "GamepadButton.Button LeftShoulder"
+#define LUX_PAD_RB     "GamepadButton.Button RightShoulder"
+#define LUX_PAD_VIEW   "GamepadButton.Button Back"
+#define LUX_PAD_L3     "GamepadButton.Button LeftStick"
+#define LUX_PAD_R3     "GamepadButton.Button RightStick"
+#define LUX_PAD_LEFT   "GamepadHat.Hat 0.Left"
+#define LUX_PAD_RIGHT  "GamepadHat.Hat 0.Right"
+#define LUX_PAD_LT     "GamepadAxis.Axis LeftTrigger.Positive"
+#define LUX_PAD_RT     "GamepadAxis.Axis RightTrigger.Positive"
+
+#define LUX_PAD_MOVE 	{ "Forward", "GamepadAxis.Axis LeftY.Negative" }, { "Backward", "GamepadAxis.Axis LeftY.Positive" }, 	{ "Right", "GamepadAxis.Axis LeftX.Positive" },   { "Left", "GamepadAxis.Axis LeftX.Negative" }
+#endif
 
 static const cLuxPadBinding gvLuxPadClassic[] = {
 	LUX_PAD_MOVE,
@@ -70,7 +92,7 @@ static const cLuxPadBinding gvLuxPadModern[] = {
 
 /** Bumped when a layout changes, so profiles on that layout get it again once.
  *  2: Modern journal moved from View to Y (View stays, as an alias). */
-static const int kLuxPadLayoutRevision = 2;
+static const int kLuxPadLayoutRevision = 3; // 3: named pad inputs on macOS / Linux (AMFP-2026)
 
 inline int LuxPadLayoutCount(int alLayout)
 {

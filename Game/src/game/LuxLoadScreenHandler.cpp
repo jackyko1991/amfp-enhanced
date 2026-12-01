@@ -80,7 +80,7 @@ cLuxLoadScreenHandler::cLuxLoadScreenHandler() : iLuxUpdateable("LuxLoadScreenHa
 	mpGui = gpBase->mpEngine->GetGui();
 	mpScene = gpBase->mpEngine->GetScene();
 	mbShowPercent = false; mbProgressMenuScreen = false; mlLastProgressDraw = 0; mpMenuLoadImage = NULL; // AMFP-2026
-	mbQuickTransitions = true; mbLoadDone = false; mbFastFade = false;
+	mbQuickTransitions = true; mbLoadDone = false; mbFastFade = false; mlSteadyFrames = 0; mfSteadyWait = 0;
 	mpGraphics = gpBase->mpEngine->GetGraphics();
 
 	///////////////////////////////
@@ -234,6 +234,8 @@ void cLuxLoadScreenHandler::GameScreenLoadDone(const tString& asEndSound ,float 
 	mState = eLuxLoadScreenState_Game;
 	mbLoadDone = true; // AMFP-2026
 	mbFastFade = false;
+	mlSteadyFrames = 0;
+	mfSteadyWait = 0;
 	msGameScreenEndSound = asEndSound;
 
 	/////////////////////////////
@@ -525,8 +527,16 @@ void cLuxLoadScreenHandler::UpdateGameState(float afTimeStep)
 	if(mfLoadingAlpha >0)
 	{
 		// AMFP-2026: Quick transitions fade the picture in 1 s instead of 3 (reading time is kept below)
-		// The first frame after a load carries the whole load time as its step, which ended the
-		// fade (and the text's move up) in one jump; a frame advances it by 1/30 s at most.
+		// The first frames after a load are uneven (the whole load time as one step, then the
+		// map's first GPU uploads; heavy maps hitch for a while), and the text's move up followed
+		// them in steps. Hold until three frames in a row are under 50 ms, then fade; a frame
+		// advances it by 1/30 s at most.
+		if(mfSteadyWait < 2.0f && mlSteadyFrames < 3)
+		{
+			mfSteadyWait += cMath::Min(afTimeStep, 0.5f);
+			if(afTimeStep > 0.05f) mlSteadyFrames = 0; else ++mlSteadyFrames;
+			return;
+		}
 		float fStep = cMath::Min(afTimeStep, 1.0f / 30.0f);
 		mfLoadingAlpha -= fStep*(mbFastFade ? 4.0f : (mbQuickTransitions ? 1.0f : 0.33f));
 		if(mfLoadingAlpha<0)mfLoadingAlpha =0;
