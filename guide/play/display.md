@@ -9,7 +9,7 @@ The original draws its menus and text on a 4:3 canvas and then stretches it to f
 widescreen display every letter came out about 8 % too narrow. AMFP Enhanced keeps one unit of
 the canvas square, so text has its true width, and centres the original 4:3 area.
 
-{{ compare("display-gui-aspect", "The pause menu at 16:9. The original squeezes the text; Enhanced draws it at its true width.") }}
+{{ compare("display-gui-aspect", "A hint at 16:9. The original squeezes the text; Enhanced draws it at its true width.") }}
 
 Also fixed:
 

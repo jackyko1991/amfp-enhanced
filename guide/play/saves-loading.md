@@ -59,4 +59,4 @@ work when you get there. It only reads files, up to 1.5 GB, and stops before eve
   1.5 / 3 / 2 seconds to 0.75 / 1 / 1. Once the map is loaded, any key continues; if you wait,
   the loading text keeps its usual reading time.
 
-{{ compare("loading-screen", "The loading screen after a load: the original label, and the readable label with the prompt to continue.") }}
+{{ compare("loading-screen", "The loading screen while a map loads: the original label, and the framed, readable label with the percentage.") }}

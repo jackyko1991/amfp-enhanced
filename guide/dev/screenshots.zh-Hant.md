@@ -20,22 +20,3 @@ pixi run docs-shots --convert-only   # 不開遊戲，重新轉換上次的 PNG
 | `tc`（選用） | 現代，繁體中文 | 中文截圖 |
 
 每段執行都從同一處開始、重複相同步驟，所以對照圖的兩側是同一個視角。PNG保留在`_tour/doc_shots_<run>/`（附總覽圖），並轉成最寬1280像素的WebP放進`guide/assets/shots/`。走路晃動的圖表則由兩段鏡頭軌跡畫成SVG。
-
-## 截圖清單 { #shot-list }
-
-{{ shot_table() }}
-
-截圖拍好之前，頁面會顯示一個標明的佔位框與圖說，絕不放替代圖片。建置網站不需要任何截圖檔。
-
-## 在頁面中使用圖片 { #using-a-figure-on-a-page }
-
-```
-{{ '{{' }} compare("comfort-roll", "劇情中 40 度的鏡頭傾斜。", "原版", "舒適") {{ '}}' }}
-{{ '{{' }} shot("hud-toast", "新提示與新筆記，各自附上對應按鍵。") {{ '}}' }}
-```
-
-`compare`顯示一組對照圖與可拖曳的滑桿（沒有JavaScript時並排顯示）；`shot`顯示單張圖片。編號來自`doc_shots.py`中的`SHOTS`；未知的編號會讓建置失敗。測試（`tests/python/test_doc_shots.py`）會檢查步驟檔與清單是否一致。
-
-## 少而精 { #keep-them-few }
-
-截圖呈現的是遊戲本身的美術。請保持數量少、尺寸小，並在圖說中註明是非官方分支的截圖；也絕不要把遊戲檔案本身加進儲存庫。
