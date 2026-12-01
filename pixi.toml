@@ -88,3 +88,34 @@ develop-py = "maturin develop --release -m crates/hpl-cjk-text-py/Cargo.toml"
 test-py = { cmd = "pytest -q tests/python", depends-on = ["develop-py"] }
 test = { depends-on = ["test-cpp", "test-rust", "test-py"] }
 check = { depends-on = ["build", "test-build", "test-cpp"] }
+docs-shots = "python tools/dev/doc_shots.py"   # documentation screenshots (Original vs Enhanced) -> guide/assets/shots/*.webp
+
+# The documentation website (guide/ -> GitHub Pages; see mkdocs.yml and .github/workflows/docs.yml),
+# as the pyHisto and Wavu guides. Not needed to build or test the game.
+#   pixi run -e docs docs-serve   # live preview on http://127.0.0.1:8765/amfp-enhanced/
+#   pixi run -e docs docs-build   # what CI runs (strict)
+# The Python API pages are read from the sources by static analysis (griffe), so nothing is
+# imported or built; the C++ (Doxygen) and Rust (rustdoc) pages are built by docs-api.
+[feature.docs.dependencies]
+python = "3.12.*"
+mkdocs = ">=1.6,<2"
+mkdocs-material = ">=9.5"
+mkdocstrings = ">=0.26"
+mkdocstrings-python = ">=1.12"
+mkdocs-macros-plugin = ">=1.0"
+doxygen = ">=1.10"
+rust = "*"
+
+[feature.docs.pypi-dependencies]
+mkdocs-static-i18n = ">=1.2"  # not on conda-forge
+
+[feature.docs.tasks]
+docs-api = "python tools/docs/build_api.py"   # Doxygen (our C++ files) + rustdoc -> build/docs-api
+docs-build = { cmd = "mkdocs build --strict", depends-on = ["docs-api"] }
+docs-serve = { cmd = "mkdocs serve", depends-on = ["docs-api"] }
+docs-check = { cmd = "python tools/docs/check_links.py site", depends-on = ["docs-build"] }   # every local link and anchor in the built site
+docs = { depends-on = ["docs-build"] }
+
+[environments]
+default = { solve-group = "default" }
+docs = { features = ["docs"], no-default-feature = true }

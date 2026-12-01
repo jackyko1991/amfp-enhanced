@@ -1,0 +1,82 @@
+name: Docs
+
+# The documentation website (guide/ + mkdocs.yml, API reference from the sources), as the pyHisto
+# and Wavu guides: https://jackyko1991.github.io/amfp-enhanced/
+# Pull requests: strict build and link check, the built site uploaded as an artifact to look at;
+# nothing is published. main: the same, then published to GitHub Pages.
+# One-time setup: Settings > Pages > Source = GitHub Actions.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "guide/**"
+      - "mkdocs.yml"
+      - "tools/**"
+      - "crates/**"
+      - "Game/src/game/*.h"
+      - "HPL2/core/include/**"
+      - "pixi.toml"
+      - "pixi.lock"
+      - ".github/workflows/docs.yml"
+  pull_request:
+    paths:
+      - "guide/**"
+      - "mkdocs.yml"
+      - "tools/**"
+      - "crates/**"
+      - "Game/src/game/*.h"
+      - "HPL2/core/include/**"
+      - "pixi.toml"
+      - "pixi.lock"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      NO_MKDOCS_2_WARNING: "1"
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: prefix-dev/setup-pixi@v0.11.3
+        with:
+          environments: docs
+          cache: true
+
+      # docs-check = docs-api (Doxygen, rustdoc) + mkdocs build --strict + local link check
+      - name: Build the site (strict) and check links
+        run: pixi run -e docs docs-check
+
+      - name: Upload the site for review (pull requests)
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: docs-site
+          path: site
+          retention-days: 14
+
+      - uses: actions/upload-pages-artifact@v5.0.0
+        if: github.event_name != 'pull_request'
+        with:
+          path: site
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5.0.1

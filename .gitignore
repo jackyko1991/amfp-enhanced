@@ -373,3 +373,6 @@ _installtest/
 
 # Claude Code agent worktrees
 .claude/worktrees/
+
+# documentation website (mkdocs build output)
+/site/
