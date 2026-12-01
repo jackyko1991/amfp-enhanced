@@ -73,8 +73,6 @@ lines the way East Asian typography expects: never before a closing bracket or a
 never after an opening one. This is used by the separate Traditional Chinese translation mod;
 AMFP Enhanced itself ships English only.
 
-{{ shot("cjk-objective", "Traditional Chinese text, wrapped natively (with the translation mod installed).") }}
-
 ## Faithful underneath
 
 - **Physics.** The original game used a 32-bit build of its physics engine; this build compiles

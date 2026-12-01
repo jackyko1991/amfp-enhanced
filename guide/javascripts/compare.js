@@ -54,7 +54,33 @@
     update();
   }
 
+  // Animated pairs (motion effects): restart both pictures at the same moment once both have
+  // loaded, so the two halves play in step on either side of the divider.
+  function syncAnimation(fig) {
+    var imgs = fig.querySelectorAll(".amfp-compare__before, .amfp-compare__after");
+    if (imgs.length !== 2 || fig.dataset.synced) return;
+    var pending = 0;
+    function restart() {
+      if (fig.dataset.synced) return;
+      fig.dataset.synced = "1";
+      var stamp = "restart=" + Date.now();
+      for (var i = 0; i < imgs.length; i++) {
+        var base = imgs[i].getAttribute("src").split("?")[0];
+        imgs[i].setAttribute("src", base + "?" + stamp);
+      }
+    }
+    for (var i = 0; i < imgs.length; i++) {
+      if (!imgs[i].complete) {
+        pending++;
+        imgs[i].addEventListener("load", function () { if (--pending === 0) restart(); }, { once: true });
+      }
+    }
+    if (pending === 0) restart();
+  }
+
   function init() {
+    var anim = document.querySelectorAll(".amfp-compare[data-animated]");
+    for (var j = 0; j < anim.length; j++) syncAnimation(anim[j]);
     var figs = document.querySelectorAll(".amfp-compare");
     for (var i = 0; i < figs.length; i++) setup(figs[i]);
   }
