@@ -271,7 +271,11 @@ def bring_to_front(delay: float = 4.0) -> None:
 
 def launch(map_file: str | None) -> subprocess.Popen:
     kill()
-    proc = subprocess.Popen([str(staged_exe()), *launch_args(map_file)], cwd=STAGE)
+    # Its own session / process group: with --keep the game must outlive the runner, and the
+    # shell or pixi ends the runner's whole group when the runner exits. kill() finds it by name.
+    detach = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if IS_WINDOWS else {"start_new_session": True}
+    proc = subprocess.Popen([str(staged_exe()), *launch_args(map_file)], cwd=STAGE,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, **detach)
     if IS_MAC:
         bring_to_front()
     return proc
