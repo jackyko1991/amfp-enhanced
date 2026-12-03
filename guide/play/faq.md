@@ -18,9 +18,11 @@ as they always did; you can skip one, but only by asking twice.
 
 ## Will it break my saves or my original game?
 
-No. It installs next to the game and never edits the game's files. Saves and settings are shared,
-so you can go back and forth. Options the original game does not know are simply ignored by it.
-To remove AMFP Enhanced, run the installer with `--uninstall`.
+No. It installs next to the game and never edits the game's files (apart from the optional
+[Steam Play](install.md#start-it-from-steam-on-a-mac) setup on a Mac, which can be undone). Saves
+and settings are shared, so you can go back and forth. Options the original game does not know
+are simply ignored by it. To remove AMFP Enhanced, delete what you unzipped
+([Install](install.md#remove-it)).
 
 ## How do I get the original experience back?
 

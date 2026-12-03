@@ -1,7 +1,8 @@
 # Install
 
 AMFP Enhanced is installed **next to** the original game. It never replaces or edits any of the
-game's files, and removing it leaves the game exactly as it was.
+game's files (the one exception is the optional [Steam Play](#start-it-from-steam-on-a-mac) setup
+on a Mac, which can be undone), and removing it leaves the game exactly as it was.
 
 ## What you need
 
@@ -75,17 +76,24 @@ normally. See [Playing on a Mac](mac.md) for the keys and the trackpad.
 
 ### Start it from Steam { #start-it-from-steam-on-a-mac }
 
-Steam refuses to start the Mac game ("32-bit applications are no longer supported"), before it
-even reads launch options, so the Windows trick does not work here. Add AMFP Enhanced to Steam as
-its own entry instead:
+On a Mac, Steam's **Play** button refuses the game ("32-bit applications are no longer
+supported"), even with launch options: the game's own program is a 32-bit file that current macOS
+cannot run. AMFP Enhanced comes with a small fix for that:
 
-1. In Steam, choose **Games > Add a Non-Steam Game to My Library**.
-2. Click **Browse**, go to the game folder
-   (`~/Library/Application Support/Steam/steamapps/common/Machine for Pigs`; press
-   ++cmd+shift+g++ to type the path) and choose `AMFP Enhanced.app`.
-3. Click **Add Selected Programs**. *AMFP Enhanced* is now in your library: **Play** starts it.
+1. In the game folder, two-finger click **AMFP Enhanced - Steam Play.command** and choose
+   **Open**, then **Open** again (only the first time; macOS asks because it is not from the App
+   Store).
+2. Choose **Set up**. It puts a small 64-bit starter in place of the game's 32-bit program, which
+   is kept in `amfp_enhanced/steam_play`.
+3. Press **Play** in Steam: AMFP Enhanced starts, and Steam counts the play time for the game.
 
-Steam counts its play time under the new entry, not under the original game.
+To undo it, open the same file again and choose **Undo**. Steam's **Verify integrity of game
+files** and game updates also put the original program back; open the file again afterwards to
+set it up once more.
+
+If you would rather not change any of the game's files, add AMFP Enhanced to Steam as its own
+entry instead: **Games > Add a Non-Steam Game to My Library**, then **Browse**, and choose
+`AMFP Enhanced.app` in the game folder (press ++cmd+shift+g++ to type the path).
 
 ## What goes where
 
@@ -96,6 +104,8 @@ apart from the program itself at the top:
 |---|---|
 | `aamfp_enhanced.exe` (Windows) | The launcher that Steam and shortcuts start. |
 | `AMFP Enhanced.app` (macOS) | The game, with the libraries it needs inside. |
+| `AMFP Enhanced - Steam Play.command` (macOS) | Sets up (or undoes) Steam's Play button; see [Start it from Steam](#start-it-from-steam-on-a-mac). |
+| `amfp_enhanced/steam_play/` (macOS) | The 64-bit starter, and the game's original program once Steam Play is set up. |
 | `amfp_enhanced/bin/` (Windows) | The 64-bit game and its libraries, apart from the original game's 32-bit files of the same names. |
 | `amfp_enhanced/lang/`, `override/` | The text of the new options, and its own pictures. |
 | `amfp_enhanced/*.cfg`, `lang/base_*`, `lang_main/` | Written on the first start from **your** copy of the game. |
@@ -115,8 +125,9 @@ file next to them (`user_keys.pre_enhanced.cfg`).
 
 ## Remove it
 
-Delete what you unzipped: `aamfp_enhanced.exe` (Windows) or `AMFP Enhanced.app` (macOS), and the
-`amfp_enhanced` folder. Then clear the Steam launch option if you set one. The game is as it was.
+Delete what you unzipped: `aamfp_enhanced.exe` (Windows) or `AMFP Enhanced.app` and
+`AMFP Enhanced - Steam Play.command` (macOS), and the `amfp_enhanced` folder. On a Mac where you
+set up Steam Play, open the Steam Play file and choose **Undo** first. Then clear the Steam launch option if you set one. The game is as it was.
 
 ## From a build (developers)
 

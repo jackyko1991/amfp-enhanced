@@ -76,12 +76,16 @@ downloads its game files, and those are all AMFP Enhanced needs.
    (in Finder: Go > Go to Folder...). It only adds files.
 2. Open AMFP Enhanced.app there. The first time, macOS may say it cannot check the app: right-click
    (two-finger click) the app > Open > Open. On the first start it sets itself up from your game files.
+3. To start it with Steam's Play button: open "AMFP Enhanced - Steam Play.command" in the game folder
+   (two-finger click > Open the first time) and choose Set up. Open it again to undo. After Steam's
+   "Verify integrity of game files" or a game update, run it again.
 On a Mac, Alt is the Option key and the right mouse button is a two-finger click.""",
 }
 
 REMOVE = {
     "Windows x64": "Delete aamfp_enhanced.exe and the amfp_enhanced folder from the game folder.",
-    "macOS (Apple Silicon)": "Delete AMFP Enhanced.app and the amfp_enhanced folder from the game folder.",
+    "macOS (Apple Silicon)": "If you set up Steam Play, open the Steam Play file again and choose Undo first. Then delete\n"
+                             "AMFP Enhanced.app, the Steam Play file and the amfp_enhanced folder from the game folder.",
 }
 
 
@@ -101,6 +105,21 @@ def stage_common(stage: Path, mac: bool) -> None:
         f"Source code: {REPO_URL}\nThis build: commit {commit()}\n", encoding="utf-8")
 
 
+STEAM_PLAY = "AMFP Enhanced - Steam Play.command"
+
+
+def add_steam_play(stage: Path) -> None:
+    """macOS: the 64-bit starter for Steam's Play button and the script that puts it in place
+    (tools/macos/steam_starter.c, tools/macos/steam_play.command)."""
+    out = stage / DIR / "steam_play"
+    out.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["clang", "-arch", "arm64", "-arch", "x86_64", "-mmacosx-version-min=11.0", "-O2",
+                    "-o", str(out / "AmnesiaAMFPSteam"), str(ROOT / "tools" / "macos" / "steam_starter.c")],
+                   check=True)
+    shutil.copy2(ROOT / "tools" / "macos" / "steam_play.command", stage / STEAM_PLAY)
+    (stage / STEAM_PLAY).chmod(0o755)
+
+
 def package(out_dir: Path) -> Path:
     mac = sys.platform == "darwin"
     platform = "macOS (Apple Silicon)" if mac else "Windows x64"
@@ -115,6 +134,7 @@ def package(out_dir: Path) -> Path:
             if not (app / "Contents" / "Frameworks").is_dir():
                 raise SystemExit(f"no self-contained app in {app}: run pixi run bundle-macos first")
             shutil.copytree(app, stage / "AMFP Enhanced.app", symlinks=True)
+            add_steam_play(stage)
         else:
             out = next((p for p in [ROOT / "build" / "windows" / "Game" / "src" / "Release",
                                     ROOT / "build" / "windows-ci" / "Game" / "src"]

@@ -14,7 +14,7 @@
 
 ## 會弄壞我的存檔或原版遊戲嗎？ { #will-it-break-my-saves-or-my-original-game }
 
-不會。它安裝在遊戲旁邊，從不修改遊戲檔案。存檔與設定共用，可以來回切換；原版遊戲不認得的選項會被直接忽略。要移除AMFP Enhanced，用`--uninstall`執行安裝程式即可。
+不會。它安裝在遊戲旁邊，從不修改遊戲檔案（Mac上可選、可還原的[Steam Play](install.md#start-it-from-steam-on-a-mac)設定除外）。存檔與設定共用，可以來回切換；原版遊戲不認得的選項會被直接忽略。要移除AMFP Enhanced，刪除你解壓縮的內容即可（見[安裝](install.md#remove-it)）。
 
 ## 怎麼恢復原汁原味？ { #how-do-i-get-the-original-experience-back }
 

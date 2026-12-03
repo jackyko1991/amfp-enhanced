@@ -1,6 +1,6 @@
 # 安裝
 
-AMFP Enhanced安裝在原版遊戲**旁邊**。它不會取代或修改遊戲的任何檔案，移除後遊戲就和原本完全一樣。
+AMFP Enhanced安裝在原版遊戲**旁邊**。它不會取代或修改遊戲的任何檔案（唯一的例外是Mac上可選、可還原的[Steam Play](#start-it-from-steam-on-a-mac)設定），移除後遊戲就和原本完全一樣。
 
 ## 需要準備 { #what-you-need }
 
@@ -57,13 +57,15 @@ Steam上的Mac版遊戲是32位元App，現在的macOS已無法啟動：Steam會
 
 ### 從Steam啟動 { #start-it-from-steam-on-a-mac }
 
-Steam會拒絕啟動Mac版遊戲（「32-bit applications are no longer supported」），而且在讀取啟動選項之前就拒絕，所以Windows的做法在這裡行不通。請改為把AMFP Enhanced加入Steam，成為獨立的項目：
+在Mac上，Steam的**開始遊戲**按鈕會拒絕啟動這款遊戲（「32-bit applications are no longer supported」），加了啟動選項也一樣：遊戲本身的程式是現在的macOS無法執行的32位元檔案。AMFP Enhanced附有一個小工具來解決這個問題：
 
-1. 在Steam中選擇**遊戲 > 新增非Steam遊戲到我的遊戲庫**。
-2. 按**瀏覽**，前往遊戲資料夾（`~/Library/Application Support/Steam/steamapps/common/Machine for Pigs`；按++cmd+shift+g++可以直接輸入路徑），選擇`AMFP Enhanced.app`。
-3. 按**新增所選程式**。*AMFP Enhanced*就會出現在你的遊戲庫中：按**開始遊戲**即可啟動。
+1. 在遊戲資料夾中，用雙指按一下**AMFP Enhanced - Steam Play.command**，選擇**打開**，再按一次**打開**（只有第一次需要；因為它不是來自App Store，macOS會詢問）。
+2. 選擇**Set up**。它會用一個小小的64位元啟動程式取代遊戲的32位元程式，原本的程式保留在`amfp_enhanced/steam_play`。
+3. 在Steam按**開始遊戲**：AMFP Enhanced就會啟動，Steam也會把遊玩時間記在這款遊戲上。
 
-Steam會把遊玩時間記在這個新項目下，而不是原本的遊戲。
+若要還原，再次開啟同一個檔案並選擇**Undo**。Steam的**驗證遊戲檔案完整性**與遊戲更新也會放回原本的程式；之後再開啟這個檔案即可重新設定。
+
+若你不想更動遊戲的任何檔案，也可以把AMFP Enhanced加入Steam，成為獨立的項目：選擇**遊戲 > 新增非Steam遊戲到我的遊戲庫**，按**瀏覽**，選擇遊戲資料夾中的`AMFP Enhanced.app`（按++cmd+shift+g++可以直接輸入路徑）。
 
 ## 檔案放在哪裡 { #what-goes-where }
 
@@ -73,6 +75,8 @@ AMFP Enhanced新增的所有東西都放在遊戲資料夾中自己的`amfp_enha
 |---|---|
 | `aamfp_enhanced.exe`（Windows） | Steam與捷徑啟動的啟動器。 |
 | `AMFP Enhanced.app`（macOS） | 遊戲本身，所需的程式庫都在裡面。 |
+| `AMFP Enhanced - Steam Play.command`（macOS） | 設定（或還原）Steam的開始遊戲按鈕；見[從Steam啟動](#start-it-from-steam-on-a-mac)。 |
+| `amfp_enhanced/steam_play/`（macOS） | 64位元啟動程式，以及設定Steam Play後保留的遊戲原本程式。 |
 | `amfp_enhanced/bin/`（Windows） | 64位元的遊戲與其程式庫，與原版遊戲同名的32位元檔案分開存放。 |
 | `amfp_enhanced/lang/`、`override/` | 新選項的文字，以及它自己的圖片。 |
 | `amfp_enhanced/*.cfg`、`lang/base_*`、`lang_main/` | 第一次啟動時依照**你的**遊戲寫出。 |
@@ -88,7 +92,7 @@ AMFP Enhanced不附帶任何遊戲內容。
 
 ## 移除 { #remove-it }
 
-刪除你解壓縮的內容：`aamfp_enhanced.exe`（Windows）或`AMFP Enhanced.app`（macOS），以及`amfp_enhanced`資料夾。若設定過Steam啟動選項，也一併清除。遊戲就會恢復原狀。
+刪除你解壓縮的內容：`aamfp_enhanced.exe`（Windows）或`AMFP Enhanced.app`與`AMFP Enhanced - Steam Play.command`（macOS），以及`amfp_enhanced`資料夾。在設定過Steam Play的Mac上，請先開啟Steam Play檔案並選擇**Undo**。若設定過Steam啟動選項，也一併清除。遊戲就會恢復原狀。
 
 ## 從建置安裝（開發者） { #from-a-build-developers }
 
