@@ -70,8 +70,8 @@ def test_a_newer_release_over_a_set_up_install_keeps_the_original(game):
 def test_the_settings_launcher_starts_enhanced_too(game):
     launcher = game / "AmnesiaAMFPLauncher.app" / "Contents" / "MacOS" / "AmnesiaAMFPLauncher"
     assert run(game, "install").returncode == 0
-    out = subprocess.run([str(launcher)], capture_output=True, text=True)
-    assert out.stdout.strip() == "enhanced"                              # the launcher entry opens Enhanced
+    out = subprocess.run([str(launcher), "/from/steam"], capture_output=True, text=True)
+    assert out.stdout.strip() == "enhanced -options /from/steam"         # opens Enhanced at its Options
     assert (game / "amfp_enhanced" / "steam_play" / "AmnesiaAMFPLauncher.original").read_text() == "i386 launcher"
     assert run(game, "undo").returncode == 0 and launcher.read_text() == "i386 launcher"
 

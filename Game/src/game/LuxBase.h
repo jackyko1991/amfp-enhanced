@@ -255,6 +255,7 @@ public:
 	bool mbShowMenu;
 
 	tString msCommandLineMapFile;
+	bool mbStartInOptions; // AMFP-2026: "-options": the menu opens at Options (cLuxMainMenu::Update)
 	tString msStartMapFile;
 	tString msStartMapFolder;
 	tString msStartMapPos;

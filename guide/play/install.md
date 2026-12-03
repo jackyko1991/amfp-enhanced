@@ -86,8 +86,8 @@ cannot run. AMFP Enhanced comes with a small fix for that:
 2. Choose **Set up**. It puts a small 64-bit starter in place of the game's 32-bit program, which
    is kept in `amfp_enhanced/steam_play`.
 3. Press **Play** in Steam: AMFP Enhanced starts, and Steam counts the play time for the game.
-   Steam's second choice, **Run Settings Launcher**, starts AMFP Enhanced too: every setting the
-   old launcher had is in AMFP Enhanced's own **Options**.
+   Steam's second choice, **Run Settings Launcher**, opens AMFP Enhanced at its title menu with
+   **Options** already showing: it has every setting the old launcher had, and more.
 
 To undo it, open the same file again and choose **Undo**. Steam's **Verify integrity of game
 files** and game updates also put the original program back; open the file again afterwards to

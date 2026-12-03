@@ -4,9 +4,11 @@
  * Steam starts the Mac game as <game>/AmnesiaAMFP.app, whose program (AmnesiaAMFPSteam) is a
  * 32-bit i386 file that no macOS since 10.15 can run, so Steam refuses with "32-bit applications
  * are no longer supported" before it reads any launch options. Put in that file's place (the
- * original is kept, see tools/macos/steam_play.py), this starter replaces itself with
+ * original is kept, see tools/macos/steam_play.command), this starter replaces itself with
  * <game>/AMFP Enhanced.app (execv: the same process, so Steam sees the game running and counts
- * the play time). Steam's arguments are passed on; the game ignores everything but "-map <file>".
+ * the play time). Steam's arguments are passed on; the game ignores everything but "-map <file>"
+ * and "-options". In place of the settings launcher (AmnesiaAMFPLauncher.app) it adds "-options":
+ * the game opens at its title menu with the Options window showing, as the launcher used to.
  *
  * Build: clang -arch arm64 -arch x86_64 -mmacosx-version-min=11.0 -O2 -o AmnesiaAMFPSteam steam_starter.c
  */
@@ -45,8 +47,17 @@ int main(int argc, char **argv)
 			  "or use Steam > Properties > Installed Files > Verify integrity to restore the original game.");
 		return 1;
 	}
-	argv[0] = target;
-	execv(target, argv);
+	/* Started as the settings launcher (Steam's "Run Settings Launcher"): open at Options */
+	const char *name = strrchr(self, '/');
+	int bLauncher = strstr(name ? name + 1 : self, "Launcher") != NULL;  /* AmnesiaAMFPLauncher */
+	char **args = calloc((size_t)argc + 2, sizeof(char *));
+	if(args == NULL) { alert("Out of memory."); return 1; }
+	int n = 0;
+	args[n++] = target;
+	if(bLauncher) args[n++] = "-options";
+	for(int i = 1; i < argc; ++i) args[n++] = argv[i];
+	args[n] = NULL;
+	execv(target, args);
 	alert("Could not start AMFP Enhanced.");
 	return 1;
 }

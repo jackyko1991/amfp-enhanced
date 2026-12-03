@@ -413,6 +413,14 @@ void cLuxMainMenu::Update(float afTimeStep)
         mbRecreateGui = false;
 	}
 
+	// AMFP-2026: started with "-options" (macOS Steam "Run Settings Launcher"): open Options once a
+	// profile is active and no other window is up (on a first start the profile picker comes first).
+	if(gpBase->mbStartInOptions && gpBase->mpUserConfig && mCurrentWindow == eLuxMainMenuWindow_LastEnum)
+	{
+		gpBase->mbStartInOptions = false;
+		SetWindowActive(eLuxMainMenuWindow_Options);
+	}
+
 	//Log("2\n");
 	UpdateBase(afTimeStep);
 	//Log("3\n");

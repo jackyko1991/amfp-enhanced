@@ -32,4 +32,20 @@ inline std::string LuxStartMapFromCommandLine(const std::string& asLine)
 	return asLine.substr(b, e - b + 1);
 }
 
+/** AMFP-2026: "-options" anywhere on the command line (Steam appends its own arguments): open the
+ * title menu with Options showing, no logos. Steam's "Run Settings Launcher" on macOS starts the
+ * game this way (tools/macos/steam_starter.c), standing in for the old 32-bit settings launcher. */
+inline bool LuxStartInOptionsFromCommandLine(const std::string& asLine)
+{
+	size_t p = 0;
+	while((p = asLine.find("-options", p)) != std::string::npos)
+	{
+		bool bStart = p == 0 || asLine[p - 1] == ' ';
+		bool bEnd = p + 8 == asLine.size() || asLine[p + 8] == ' ';
+		if(bStart && bEnd) return true;
+		p += 8;
+	}
+	return false;
+}
+
 #endif

@@ -371,6 +371,7 @@ cLuxBase::cLuxBase()
 	mpUserKeyConfig = NULL;
 
 	mpCustomStory = NULL;
+	mbStartInOptions = false; // AMFP-2026
 
 	mpMenuCfg = NULL;
 	mpGameCfg = NULL;
@@ -441,7 +442,8 @@ bool cLuxBase::Init(const tString &asCommandline)
 
 	//////////////////////////
 	// Start premenu
-	if(mbShowPreMenu && mbShowMenu)
+	if(mbStartInOptions) mbShowMenu = true; // AMFP-2026: straight to the menu's Options, no logos
+	if(mbShowPreMenu && mbShowMenu && mbStartInOptions == false)
 	{
 		mpEngine->GetUpdater()->SetContainer("PreMenu");
 	}
@@ -769,6 +771,7 @@ bool cLuxBase::ParseCommandLine(const tString &asCommandline)
 	// AMFP-2026: only an explicit "-map <file>" (stock took any command line minus 5 characters,
 	// which breaks a Steam launch option "<this exe> %command%" that passes the launcher's path).
 	msCommandLineMapFile = LuxStartMapFromCommandLine(asCommandline);
+	mbStartInOptions = LuxStartInOptionsFromCommandLine(asCommandline);
 	// AMFP-2026: prefer amfp2026/main_init.cfg so the install's config/ is never edited.
 	if(msInitConfigFile==_W(""))
 	{
