@@ -100,6 +100,7 @@ def _set_attr(text: str, element: str, attr: str, value: str) -> str:
 GRAPHICS_DEFAULTS = [
     ("TextureFilter", "2"), ("TextureAnisotropy", "16.000000"), ("ShadowQuality", "2"),
     ("ParallaxQuality", "1"), ("SSAOSamples", "16"), ("SmoothShadows", "true"), ("HDShadows", "true"),
+    ("FogAmount", "0.350000"), ("FogColor", "0.000000"),
 ]
 
 

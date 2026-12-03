@@ -6,6 +6,7 @@
 #ifndef LUX_PRESETS_H
 #define LUX_PRESETS_H
 
+#include <cmath>
 #include "LuxComfort.h"
 #include "LuxGuidance.h"
 #include "LuxAutoSave.h"
@@ -30,6 +31,9 @@ inline float LuxHudTextScale(int alSize)
 // New players start on Modern (user decision).
 static const int kLuxDefaultPreset = eLuxPreset_Modern;
 
+/** Modern's fog thickness: the cellar keeps 75 % of its brightness, the haze is gone. */
+static const float kLuxModernFogAmount = 0.35f;
+
 struct cLuxPresetValues
 {
 	bool mbFixGuiAspect;
@@ -51,6 +55,8 @@ struct cLuxPresetValues
 	int mlShadowQuality;
 	int mlParallaxQuality;
 	int mlSSAOSamples;
+	float mfFogAmount;  // global fog opacity, 1 = as the map has it (cWorld::SetFogAmount)
+	float mfFogColor;   // fog tint kept, 0 = neutral grey of the same brightness
 };
 
 inline cLuxPresetValues LuxPresetValues(int alPreset)
@@ -78,6 +84,8 @@ inline cLuxPresetValues LuxPresetValues(int alPreset)
 	v.mlShadowQuality = bModern ? 2 : 1;           // high : medium
 	v.mlParallaxQuality = bModern ? 1 : 0;         // relief : simple
 	v.mlSSAOSamples = bModern ? 16 : 8;
+	v.mfFogAmount = bModern ? kLuxModernFogAmount : 1.0f;  // Modern: the blue haze thinned and neutral
+	v.mfFogColor = bModern ? 0.0f : 1.0f;
 	return v;
 }
 
@@ -93,7 +101,8 @@ inline bool LuxPresetMatches(const cLuxPresetValues& a, const cLuxPresetValues& 
 		&& a.mlHudTextSize == p.mlHudTextSize
 		&& a.mlComfort == p.mlComfort && a.mlTextureFilter == p.mlTextureFilter
 		&& a.mfAnisotropy == fWantAniso && a.mlShadowQuality == p.mlShadowQuality
-		&& a.mlParallaxQuality == p.mlParallaxQuality && a.mlSSAOSamples == p.mlSSAOSamples;
+		&& a.mlParallaxQuality == p.mlParallaxQuality && a.mlSSAOSamples == p.mlSSAOSamples
+		&& std::fabs(a.mfFogAmount - p.mfFogAmount) < 0.01f && std::fabs(a.mfFogColor - p.mfFogColor) < 0.01f;
 }
 
 /** afMaxAnisotropy: the highest anisotropy this GPU offers (Modern asks for 16x). */

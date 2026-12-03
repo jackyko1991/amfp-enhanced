@@ -2962,7 +2962,7 @@ namespace hpl {
 			if(GetGBufferType() == eDeferredGBuffer_32Bit)
 				pProgram->SetFloat(kVar_afNegFarPlane, -mpCurrentFrustum->GetFarPlane());
 			pProgram->SetVec2f(kVar_avFogStartAndLength, cVector2f(mpCurrentWorld->GetFogStart(), mpCurrentWorld->GetFogEnd() - mpCurrentWorld->GetFogStart()));
-			pProgram->SetColor4f(kVar_avFogColor, mpCurrentWorld->GetFogColor());
+			pProgram->SetColor4f(kVar_avFogColor, mpCurrentWorld->GetRenderFogColor()); // AMFP-2026
 			pProgram->SetFloat(kVar_afFalloffExp, mpCurrentWorld->GetFogFalloffExp());
 		}
 

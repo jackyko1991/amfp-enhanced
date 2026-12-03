@@ -329,7 +329,7 @@ namespace hpl {
 			cWorld *pWorld = apRenderer->GetCurrentWorld();
 
 			apProgram->SetVec2f(kVar_avFogStartAndLength, cVector2f(pWorld->GetFogStart(), pWorld->GetFogEnd() - pWorld->GetFogStart()));
-			apProgram->SetFloat(kVar_afOneMinusFogAlpha, 1 - pWorld->GetFogColor().a);
+			apProgram->SetFloat(kVar_afOneMinusFogAlpha, 1 - pWorld->GetRenderFogColor().a);
 			apProgram->SetFloat(kVar_afFalloffExp, pWorld->GetFogFalloffExp());
 		}
 	}

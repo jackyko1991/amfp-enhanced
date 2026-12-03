@@ -120,8 +120,10 @@ def define_env(env) -> None:
         p = f"{_prefix(env.page)}assets/shots/"
         # Clips (animated WebP) are restarted together by compare.js.
         animated = " data-animated" if getattr(s, "clip", False) else ""
+        # The caption sits over the bottom of the pair unless that is where the subject is.
+        below = " amfp-compare--caption-below" if getattr(s, "caption_below", False) else ""
         return (
-            f'<figure class="amfp-figure amfp-compare" markdown="span" '
+            f'<figure class="amfp-figure amfp-compare{below}" markdown="span" '
             f'data-slider-label="{html.escape(t["slider"])}"{animated}>\n'
             f'![{html.escape(before)}]({p}{a}){{ .amfp-compare__before loading=lazy }}\n'
             f'![{html.escape(after)}]({p}{b}){{ .amfp-compare__after loading=lazy }}\n'

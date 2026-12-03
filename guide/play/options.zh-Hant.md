@@ -44,6 +44,8 @@ AMFP Enhanced新增的所有選項，依所在分頁列出。遊戲原有的選�
 | 寬螢幕文字寬度正確（Correct text width on widescreens） | 原版會把選單與文字壓窄約8%。 | [畫面](display.md#widescreen-text-and-menus) |
 | 平滑陰影邊緣（Smooth shadow edges） | 柔化陰影的鋸齒邊緣。 | [畫面](display.md#shadows-and-textures) |
 | 更銳利的陰影（Sharper shadows） | 陰影品質為「高」時細節加倍。 | [畫面](display.md#shadows-and-textures) |
+| 霧的濃度（Fog thickness） | 各關卡霧氣的濃度；100%是原版。 | [畫面](display.md#fog) |
+| 霧的顏色（Fog colour） | 保留多少霧氣的色調；0%是中性灰。 | [畫面](display.md#fog) |
 | 顯示控制提示（Show control hints） | 能使用或搬動東西時的按鍵提示。 | [手把](gamepad.md#button-prompts) |
 | 顯示新提示／筆記捷徑（Show new hint / note shortcut） | 新提示或筆記出現時，短暫顯示打開它的按鍵。 | [引導](guidance.md#new-hint-new-note) |
 | 快速轉場（Quick transitions） | 換地圖時淡出淡入更短；讀取完成後按任意鍵繼續。 | [存檔與讀取](saves-loading.md#the-loading-screen) |

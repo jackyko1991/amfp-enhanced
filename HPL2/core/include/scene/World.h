@@ -226,6 +226,23 @@ namespace hpl {
 		float GetFogEnd(){ return mfFogEnd;}
 		float GetFogFalloffExp(){ return mfFogFalloffExp;}
 		const cColor& GetFogColor(){ return mFogColor; }
+		/** AMFP-2026: the colour the renderer draws the global fog with. msFogSaturation 1 = as
+		 * authored; 0 = "Clear fog": a neutral grey of the same brightness (Rec. 709 luma), so the
+		 * coloured (mostly blue) haze goes but the scene is no darker. Density and distances stay.
+		 * Saves and scripts keep using the authored colour. */
+		cColor GetRenderFogColor() const
+		{
+			float fLuma = 0.2126f * mFogColor.r + 0.7152f * mFogColor.g + 0.0722f * mFogColor.b;
+			float s = mfFogSaturation;
+			return cColor(fLuma + (mFogColor.r - fLuma) * s, fLuma + (mFogColor.g - fLuma) * s,
+						  fLuma + (mFogColor.b - fLuma) * s, mFogColor.a * mfFogAmount);
+		}
+		static void SetFogSaturation(float afX) { mfFogSaturation = afX < 0 ? 0 : (afX > 1 ? 1 : afX); }
+		static float GetFogSaturation() { return mfFogSaturation; }
+		static float mfFogSaturation;
+		/** AMFP-2026: scales the fog's opacity (alpha); 1 = as authored. */
+		static void SetFogAmount(float afX) { mfFogAmount = afX < 0 ? 0 : (afX > 1 ? 1 : afX); }
+		static float mfFogAmount;
 		bool GetFogCulling() { return mbFogCulling;}
 
 		///// AREA ////////////////////////////////

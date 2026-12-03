@@ -55,6 +55,10 @@
     <Entry Name="SmoothShadowsTip">Softens the hard, stepped edges of shadows.</Entry>
     <Entry Name="HDShadows">Sharper shadows</Entry>
     <Entry Name="HDShadowsTip">Doubles shadow detail when shadow resolution is High.</Entry>
+    <Entry Name="FogAmount">Fog thickness</Entry>
+    <Entry Name="FogAmountTip">How thick each level's haze is. 100 % is the original; lower lets you see further and clearer. Fog in single spots (steam, dust) is not changed.</Entry>
+    <Entry Name="FogColor">Fog colour</Entry>
+    <Entry Name="FogColorTip">How much of the haze's tint is kept. 100 % is the original, mostly blue; 0 % is a neutral grey of the same brightness.</Entry>
     <Entry Name="ShowControlsHud">Show control hints</Entry>
     <Entry Name="ShowControlsHudTip">Shows which button to press when you can use or carry something.</Entry>
     <Entry Name="JournalToast">Show new hint / note shortcut</Entry>

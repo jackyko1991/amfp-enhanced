@@ -91,7 +91,8 @@ def test_user_keys_xbox360_layout():
 def test_default_settings_get_the_graphics_batch():
     out = inst.patch_default_main_settings(SETTINGS)
     for attr in ['TextureFilter="2"', 'TextureAnisotropy="16.000000"', 'ShadowQuality="2"',
-                 'ParallaxQuality="1"', 'SSAOSamples="16"', 'SmoothShadows="true"', 'HDShadows="true"']:
+                 'ParallaxQuality="1"', 'SSAOSamples="16"', 'SmoothShadows="true"', 'HDShadows="true"',
+                 'FogAmount="0.350000"', 'FogColor="0.000000"']:
         assert attr in out
     assert 'FullScreen="true"' in out
 

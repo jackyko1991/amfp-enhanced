@@ -137,6 +137,7 @@ cLuxMainMenu_Options::cLuxMainMenu_Options(cGuiSet *apGuiSet, cGuiSkin *apGuiSki
 	mpTabComfort = NULL; mpCBComfortProfile = NULL;
 	for(int i = 0; i < 10; ++i) { mpSComfort[i] = NULL; mpLComfort[i] = NULL; }
 	for(int i = 0; i < 3; ++i) mpChBComfort[i] = NULL;
+	mpSFogAmount = mpSFogColor = NULL; mpLFogAmount = mpLFogColor = NULL;
 	mComfortEdit = LuxComfortProfile(eLuxComfort_Comfort);
 
 	mbKeyConfigOpen = false;
@@ -445,6 +446,22 @@ void cLuxMainMenu_Options::Add2026Options(cWidgetTab* apTab)
 		vPos.y += (*vBoxes[i])->GetSize().y + fRow;
 	}
 
+	// Fog: thickness and tint of the map's global fog, applied while dragging (cWorld fog scales).
+	{
+		vPos.y += 4;
+		cWidgetSlider** vSliders[] = { &mpSFogAmount, &mpSFogColor };
+		cWidgetLabel** vValues[] = { &mpLFogAmount, &mpLFogColor };
+		const char* vFogKeys[] = { "FogAmount", "FogColor" };
+		for(int i = 0; i < 2; ++i)
+		{
+			cWidgetLabel* pFogLabel = mpGuiSet->CreateWidgetLabel(vPos, -1, kTranslate("AMFP2026", vFogKeys[i]), apTab);
+			*vSliders[i] = mpGuiSet->CreateWidgetSlider(eWidgetSliderOrientation_Horizontal, vPos + cVector3f(140, 0, 0), cVector2f(110, 20), 0, apTab);
+			SetUpSlider(*vSliders[i], 0, 1, 0.05f, kGuiCallback(FogSlider_OnMove), vValues[i]);
+			SetUpInput(pFogLabel, *vSliders[i], false, kTranslate("AMFP2026", tString(vFogKeys[i]) + "Tip"));
+			vPos.y += 26;
+		}
+	}
+
 	// Navigation, top to bottom
 	mpCBPreset->SetFocusNavigation(eUIArrow_Right, mpCBHudTextSize);
 	mpCBHudTextSize->SetFocusNavigation(eUIArrow_Left, mpCBPreset);
@@ -455,8 +472,9 @@ void cLuxMainMenu_Options::Add2026Options(cWidgetTab* apTab)
 	mpCBAutoSave->SetFocusNavigation(eUIArrow_Down, mpChBShowControlsHud);
 	iWidget* vOrder[] = { mpCBPreset, mpCBGuidance, mpChBShowControlsHud, mpChBJournalToast, mpChBQuickTransitions,
 						  mpChBFixMouseScale,
-						  mpChBReadableLoadingText, mpChBFixGuiAspect, mpChBSmoothShadows, mpChBHDShadows };
-	const int lNum = 10;
+						  mpChBReadableLoadingText, mpChBFixGuiAspect, mpChBSmoothShadows, mpChBHDShadows,
+						  mpSFogAmount, mpSFogColor };
+	const int lNum = 12;
 	for(int i = 0; i < lNum; ++i)
 	{
 		vOrder[i]->SetFocusNavigation(eUIArrow_Down, i + 1 < lNum ? vOrder[i + 1] : (iWidget*)mpBOK);
@@ -474,6 +492,8 @@ cLuxPresetValues cLuxMainMenu_Options::GetCurrentPresetValues()
 	v.mbReadableLoadingText = mpChBReadableLoadingText->IsChecked();
 	v.mbSmoothShadows = mpChBSmoothShadows->IsChecked();
 	v.mbHDShadows = mpChBHDShadows->IsChecked();
+	v.mfFogAmount = GetSliderValue(mpSFogAmount, 0, 1);
+	v.mfFogColor = GetSliderValue(mpSFogColor, 0, 1);
 	v.mbControlsHud = mpChBShowControlsHud->IsChecked();
 	v.mbSmoothMouse = mpChBSmoothMouse->IsChecked();
 	v.mbJournalToast = mpChBJournalToast->IsChecked();
@@ -501,6 +521,8 @@ void cLuxMainMenu_Options::ApplyPreset(int alPreset)
 	mpChBReadableLoadingText->SetChecked(v.mbReadableLoadingText, true);
 	mpChBSmoothShadows->SetChecked(v.mbSmoothShadows, true);
 	mpChBHDShadows->SetChecked(v.mbHDShadows, true);
+	SetSliderValue(mpSFogAmount, v.mfFogAmount, true, 0, 1);
+	SetSliderValue(mpSFogColor, v.mfFogColor, true, 0, 1);
 	mpChBShowControlsHud->SetChecked(v.mbControlsHud, true);
 	mpChBSmoothMouse->SetChecked(v.mbSmoothMouse, true);
 	mpChBJournalToast->SetChecked(v.mbJournalToast, true);
@@ -1432,6 +1454,9 @@ void cLuxMainMenu_Options::SetInputValues(cResourceVarsObject& aObj)
 		mpChBReadableLoadingText->SetChecked(aObj.GetVarBool("ReadableLoadingText"), false);
 		mpChBSmoothShadows->SetChecked(aObj.GetVarBool("SmoothShadows"), false);
 		mpChBHDShadows->SetChecked(aObj.GetVarBool("HDShadows"), false);
+		SetSliderValue(mpSFogAmount, aObj.GetVarFloat("FogAmount", 1.0f), false, 0, 1);
+		SetSliderValue(mpSFogColor, aObj.GetVarFloat("FogColor", 1.0f), false, 0, 1);
+		UpdateFogLabels();
 
 		// Language
 		{
@@ -1784,6 +1809,10 @@ void cLuxMainMenu_Options::ApplyChanges()
 		pCfg->mbReadableLoadingText = mpChBReadableLoadingText->IsChecked();
 		pCfg->mbSmoothShadows = mpChBSmoothShadows->IsChecked();
 		pCfg->mbHDShadows = mpChBHDShadows->IsChecked();
+		pCfg->mfFogAmount = GetSliderValue(mpSFogAmount, 0, 1);
+		pCfg->mfFogColor = GetSliderValue(mpSFogColor, 0, 1);
+		cWorld::SetFogAmount(pCfg->mfFogAmount);
+		cWorld::SetFogSaturation(pCfg->mfFogColor);
 	}
 
 	
@@ -2112,6 +2141,8 @@ void cLuxMainMenu_Options::DumpInitialValues(cResourceVarsObject &aObj)
 		aObj.AddVarBool("ReadableLoadingText", gpBase->mpConfigHandler->mbReadableLoadingText);
 		aObj.AddVarBool("SmoothShadows", gpBase->mpConfigHandler->mbSmoothShadows);
 		aObj.AddVarBool("HDShadows", gpBase->mpConfigHandler->mbHDShadows);
+		aObj.AddVarFloat("FogAmount", gpBase->mpConfigHandler->mfFogAmount);
+		aObj.AddVarFloat("FogColor", gpBase->mpConfigHandler->mfFogColor);
 
 		// Language
 		aObj.AddVarString("Language", gpBase->mpConfigHandler->msLangFile);
@@ -2223,6 +2254,8 @@ void cLuxMainMenu_Options::DumpCurrentValues(cResourceVarsObject &aObj)
 		aObj.AddVarBool("ReadableLoadingText",	mpChBReadableLoadingText->IsChecked());
 		aObj.AddVarBool("SmoothShadows",	mpChBSmoothShadows->IsChecked());
 		aObj.AddVarBool("HDShadows",	mpChBHDShadows->IsChecked());
+		aObj.AddVarFloat("FogAmount",	GetSliderValue(mpSFogAmount, 0, 1));
+		aObj.AddVarFloat("FogColor",	GetSliderValue(mpSFogColor, 0, 1));
 
 		aObj.AddVarString("Language",		cString::To8Char(mvLangFiles[mpCBLanguage->GetSelectedItem()]));
 	}
@@ -2464,6 +2497,31 @@ kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_Options, GammaSlider_OnMove);
 
 //-----------------------------------------------------------------------
 
+// AMFP-2026: fog sliders show percentages and change the fog at once (Cancel restores it).
+void cLuxMainMenu_Options::UpdateFogLabels()
+{
+	cWidgetSlider* vSliders[] = { mpSFogAmount, mpSFogColor };
+	cWidgetLabel* vLabels[] = { mpLFogAmount, mpLFogColor };
+	for(int i = 0; i < 2; ++i)
+	{
+		if(vSliders[i] == NULL || vLabels[i] == NULL) continue;
+		vLabels[i]->SetText(cString::ToStringW(cMath::RoundToInt(GetSliderValue(vSliders[i], 0, 1) * 100.0f)) + _W(" %"));
+	}
+}
+
+bool cLuxMainMenu_Options::FogSlider_OnMove(iWidget* apWidget, const cGuiMessageData& aData)
+{
+	if(mpSFogAmount == NULL || mpSFogColor == NULL) return true;
+	cWorld::SetFogAmount(GetSliderValue(mpSFogAmount, 0, 1));
+	cWorld::SetFogSaturation(GetSliderValue(mpSFogColor, 0, 1));
+	UpdateFogLabels();
+	if(mbSettingInitialValues == false && mbApplyingPreset == false) UpdatePresetBox();
+	return true;
+}
+kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_Options, FogSlider_OnMove);
+
+//-----------------------------------------------------------------------
+
 bool cLuxMainMenu_Options::MouseSensitivitySlider_OnMove(iWidget* apWidget, const cGuiMessageData& aData)
 {
 	float fSensitivity = GetSensitivity();
@@ -2584,6 +2642,8 @@ bool cLuxMainMenu_Options::PressCancel(iWidget* apWidget, const cGuiMessageData&
 	gpBase->mpInputHandler->SetGamepadLookSensitivity(mInitialValues.GetVarFloat("GamepadLookSensitivity"));
 #endif
 	gpBase->mpEngine->GetSound()->GetLowLevel()->SetVolume(mInitialValues.GetVarFloat("SoundVolume"));
+	cWorld::SetFogAmount(mInitialValues.GetVarFloat("FogAmount", 1.0f)); // AMFP-2026: undo the live fog preview
+	cWorld::SetFogSaturation(mInitialValues.GetVarFloat("FogColor", 1.0f));
 
 	MessageBoxCallback(apWidget, aData);
 

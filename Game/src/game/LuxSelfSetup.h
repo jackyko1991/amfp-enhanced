@@ -113,7 +113,8 @@ inline void LuxSetupSetAttr(std::string& asText, const std::string& asElement, c
 inline void LuxSetupMainSettings(std::string& asText)
 {
 	const char* v[][2] = { { "TextureFilter", "2" }, { "TextureAnisotropy", "16.000000" }, { "ShadowQuality", "2" },
-						   { "ParallaxQuality", "1" }, { "SSAOSamples", "16" }, { "SmoothShadows", "true" }, { "HDShadows", "true" } };
+						   { "ParallaxQuality", "1" }, { "SSAOSamples", "16" }, { "SmoothShadows", "true" }, { "HDShadows", "true" },
+						   { "FogAmount", "0.350000" }, { "FogColor", "0.000000" } }; // = LuxPresets.h Modern
 	for(size_t i = 0; i < sizeof(v) / sizeof(v[0]); ++i) LuxSetupSetAttr(asText, "Graphics", v[i][0], v[i][1]);
 }
 

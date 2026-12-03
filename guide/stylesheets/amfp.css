@@ -263,6 +263,14 @@
 /* Captions over the bottom of a screenshot (single shots and the live slider). */
 .md-typeset .amfp-figure--overlay,
 .md-typeset .amfp-figure.amfp-compare--live { position: relative; }
+/* A pair whose subject is at the bottom (the loading label) keeps its caption below. */
+.md-typeset .amfp-compare--caption-below.amfp-compare--live > figcaption {
+  position: static;
+  padding: .6em .2em 0;
+  background: none;
+  color: var(--md-default-fg-color--light);
+  text-shadow: none;
+}
 .md-typeset .amfp-figure--overlay > figcaption,
 .md-typeset .amfp-compare--live > figcaption {
   position: absolute;

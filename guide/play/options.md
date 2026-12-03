@@ -44,6 +44,8 @@ The **Preset** box at the top of **Options > Enhanced** sets everything below at
 | Correct text width on widescreens | The original squeezes menus and text by about 8 %. | [Display](display.md#widescreen-text-and-menus) |
 | Smooth shadow edges | Softens the stepped edges of shadows. | [Display](display.md#shadows-and-textures) |
 | Sharper shadows | Doubles shadow detail at High shadow quality. | [Display](display.md#shadows-and-textures) |
+| Fog thickness | How thick each level's haze is; 100 % is the original. | [Display](display.md#fog) |
+| Fog colour | How much of the haze's tint is kept; 0 % is neutral grey. | [Display](display.md#fog) |
 | Show control hints | The button prompt when something can be used or carried. | [Gamepad](gamepad.md#button-prompts) |
 | Show new hint / note shortcut | A brief line with the button that opens a new hint or note. | [Guidance](guidance.md#new-hint-new-note) |
 | Quick transitions | Shorter fades around map changes; any key continues once loaded. | [Saves and loading](saves-loading.md#the-loading-screen) |

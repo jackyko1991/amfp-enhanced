@@ -1218,6 +1218,8 @@ bool cLuxBase::InitEngine()
 	iRenderer::SetShadowMapResolution((eShadowMapResolution)mpConfigHandler->mlShadowRes);
 	// AMFP-2026: graphics fixes, each with a main config switch for A/B
 	iRenderer::SetSmoothShadowMaps(mpConfigHandler->mbSmoothShadows);
+	cWorld::SetFogAmount(mpConfigHandler->mfFogAmount); // AMFP-2026: Options > Enhanced fog sliders
+	cWorld::SetFogSaturation(mpConfigHandler->mfFogColor); // AMFP-2026 (prototype)
 	iRenderer::SetHDShadowMaps(mpConfigHandler->mbHDShadows);
 	cGraphics::SetShaderOverrideDir(_W("amfp_enhanced/override/core/shaders"));
 	

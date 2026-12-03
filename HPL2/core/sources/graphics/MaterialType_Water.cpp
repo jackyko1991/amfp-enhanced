@@ -282,7 +282,7 @@ namespace hpl {
 			cWorld *pWorld = apRenderer->GetCurrentWorld();
 
 			apProgram->SetVec2f(kVar_avFogStartAndLength, cVector2f(pWorld->GetFogStart(), pWorld->GetFogEnd() - pWorld->GetFogStart()));
-			apProgram->SetColor4f(kVar_avFogColor, pWorld->GetFogColor());
+			apProgram->SetColor4f(kVar_avFogColor, pWorld->GetRenderFogColor()); // AMFP-2026
 			apProgram->SetFloat(kVar_afFalloffExp, pWorld->GetFogFalloffExp());
 
 			//////////////////////////////

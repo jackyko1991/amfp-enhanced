@@ -67,6 +67,32 @@ static void DrawLoadingLabel(cGuiSet *apSet, const tWString& asText, iFontData *
 	apSet->DrawFont(asText, apFont, avPos, vSize, cColor(0.96f, 0.93f, 0.86f, fAlpha), eFontAlign_Center);
 }
 
+/** AMFP-2026: one row of the tip text while the picture fades. The stock brown text kept its
+ * colour while the parchment behind it faded to black, so half-way the two had the same
+ * brightness and the text vanished, then came back on black: the move up looked broken
+ * (worst where a heading lies over a picture's ink, e.g. "In Lily's Honour, a Banquet").
+ * With Readable loading text the text turns light and gains a dark outline as the picture
+ * fades (afFade 0 = picture fully shown, stock look; 1 = gone), so it never loses contrast. */
+static void DrawTipRow(cGuiSet *apSet, const tWString& asText, iFontData *apFont, const cVector3f& avPos,
+					   const cVector2f& avSize, const cColor& aStockColor, float afFade)
+{
+	if(gpBase->mpConfigHandler->mbReadableLoadingText == false || afFade <= 0)
+	{
+		apSet->DrawFont(asText, apFont, avPos, avSize, aStockColor);
+		return;
+	}
+	float f = cMath::Min(afFade, 1.0f);
+	float fO = cMath::Max(avSize.y * 0.04f, 0.6f);
+	cColor outline(0.08f, 0.05f, 0.03f, aStockColor.a * f * 0.9f);
+	for(int x = -1; x <= 1; ++x)
+		for(int y = -1; y <= 1; ++y)
+			if(x != 0 || y != 0)
+				apSet->DrawFont(asText, apFont, avPos + cVector3f(x * fO, y * fO, -0.01f), avSize, outline);
+	cColor light(0.93f, 0.86f, 0.74f, aStockColor.a);
+	apSet->DrawFont(asText, apFont, avPos, avSize, cColor(aStockColor.r + (light.r - aStockColor.r) * f,
+		aStockColor.g + (light.g - aStockColor.g) * f, aStockColor.b + (light.b - aStockColor.b) * f, aStockColor.a));
+}
+
 //////////////////////////////////////////////////////////////////////////
 // CONSTRUCTORS
 //////////////////////////////////////////////////////////////////////////
@@ -607,7 +633,7 @@ void cLuxLoadScreenHandler::DrawGameScreen(cGuiSet *apSet)
 		cVector3f vTextPos(400-mfTextMaxWidth/2,fY,1);
 		for(size_t i=0; i<vTextRows.size(); ++i)
 		{
-			apSet->DrawFont(vTextRows[i], mpFontDefault, vTextPos, mvTextFontSize, mTextFontColor);
+			DrawTipRow(apSet, vTextRows[i], mpFontDefault, vTextPos, mvTextFontSize, mTextFontColor, 1.0f - fT); // AMFP-2026
 			vTextPos.y += mvTextFontSize.y+2;
 		}
 

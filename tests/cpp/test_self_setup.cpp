@@ -45,6 +45,7 @@ int main()
 	Expect("filter set", sMain.find("TextureFilter=\"2\"") != std::string::npos);
 	Expect("ssao set", sMain.find("SSAOSamples=\"16\"") != std::string::npos);
 	Expect("attr added", sMain.find("HDShadows=\"true\"") != std::string::npos);
+	Expect("fog defaults", sMain.find("FogAmount=\"0.350000\"") != std::string::npos && sMain.find("FogColor=\"0.000000\"") != std::string::npos);
 	std::string sUser = "<Game ShowHints=\"true\" />";
 	LuxSetupUserSettings(sUser);
 	Expect("modern user defaults", sUser.find("ScriptedMotion=\"Reduced\"") != std::string::npos

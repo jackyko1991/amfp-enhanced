@@ -61,6 +61,8 @@ public:
 	bool mbReadableLoadingText; // AMFP-2026
 	bool mbSmoothShadows; // AMFP-2026
 	bool mbHDShadows; // AMFP-2026
+	float mfFogAmount; // AMFP-2026: global fog opacity scale (1 = as authored)
+	float mfFogColor;  // AMFP-2026: fog tint kept (0 = neutral grey)
 	bool mbDevBridge; // AMFP-2026: dev-only test bridge
 	int mlTextureQuality;
 	int mlTextureFilter;

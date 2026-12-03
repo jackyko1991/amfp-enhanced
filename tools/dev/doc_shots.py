@@ -67,13 +67,13 @@ ORIGINAL_MAIN = (
     DOC_GAMMA, DOC_UNATTENDED, DOC_PC_KEYS, "Graphics.FixGuiAspect=false", "Graphics.SmoothShadows=false", "Graphics.HDShadows=false",
     "Graphics.ShadowQuality=1", "Graphics.TextureFilter=1", "Graphics.TextureAnisotropy=1",
     "Graphics.ParallaxQuality=0", "Graphics.SSAOSamples=8", "Text.ReadableLoadingText=false",
-    "Input.FixMouseScale=false",
+    "Input.FixMouseScale=false", "Graphics.FogAmount=1", "Graphics.FogColor=1",
 )
 MODERN_MAIN = (
     DOC_GAMMA, DOC_UNATTENDED, DOC_PC_KEYS, "Graphics.FixGuiAspect=true", "Graphics.SmoothShadows=true", "Graphics.HDShadows=true",
     "Graphics.ShadowQuality=2", "Graphics.TextureFilter=2", "Graphics.TextureAnisotropy=16",
     "Graphics.ParallaxQuality=1", "Graphics.SSAOSamples=16", "Text.ReadableLoadingText=true",
-    "Input.FixMouseScale=true",
+    "Input.FixMouseScale=true", "Graphics.FogAmount=0.35", "Graphics.FogColor=0",
 )
 # Per-profile values of the two presets (LuxPresets.h); the dev profile's user_settings.cfg.
 ORIGINAL_USER = (
@@ -105,6 +105,7 @@ class Shot:
     page: str = ""                     # the guide page that shows it
     chart: bool = False                # drawn from a camera trace, not a screenshot
     clip: bool = False                 # an animated pair (tour "clip" step): motion effects
+    caption_below: bool = False        # the caption goes under the image (it would cover the subject)
 
     @property
     def is_pair(self) -> bool:
@@ -145,7 +146,8 @@ SHOTS: tuple[Shot, ...] = (
     Shot("options-input", "Options > Input tab, gamepad column", "pause menu > Options",
          page="play/options.md"),
     Shot("loading-screen", "Loading screen mid-load: the stock label vs the framed one with a percentage",
-         "change map to 03_cellar, the same tip and picture", PAIR, "play/saves-loading.md"),
+         "change map to 03_cellar, the same tip and picture", PAIR, "play/saves-loading.md",
+         caption_below=True),
     Shot("quality-cellar", "Graphics: Original vs Modern preset (shadows, filtering, ambient occlusion)",
          "03_cellar, map start, once in play", PAIR, "play/display.md"),
     Shot("quality-factory", "Graphics: Original vs Modern preset, a second scene",

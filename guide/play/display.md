@@ -48,7 +48,25 @@ ambient-occlusion samples. Any of them can be changed under **Options > Graphics
 
 {{ compare("quality-factory", "A second scene with both presets.") }}
 
+## Fog
+
+Most levels lay a coloured haze, usually blue, over everything in the distance. Two sliders in
+**Options > Enhanced** change it, and the picture changes while you drag:
+
+| Option | What it does |
+|---|---|
+| Fog thickness | How thick the haze is. 100 % is the original; lower lets you see further and clearer. |
+| Fog colour | How much of the haze's tint is kept. 100 % is the original; 0 % is a neutral grey of the same brightness, so the scene gets no darker. |
+
+The *Original* preset keeps both at 100 %. *Modern* uses 35 % thickness and 0 % colour: the
+blue veil is gone and the cellar keeps about three quarters of its brightness. Fog placed in
+single spots, such as steam and dust, is not changed. Where a level hides distant parts behind
+the fog, they are only hidden where the fog, as drawn, still covers them.
+
 ## Loading screen text
 
 **Readable loading text** gives the loading label an outline, so it stands out from the picture
-behind it. See [Saves and loading](saves-loading.md) for what the loading screen shows now.
+behind it. The text of the loading tip also turns light and gains an outline while the picture
+fades, so it stays readable as it moves up instead of vanishing half-way.
+
+See [Saves and loading](saves-loading.md) for what the loading screen shows now.

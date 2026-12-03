@@ -586,7 +586,7 @@ namespace hpl {
 			mvCurrentOcclusionPlanes.push_back(apSettings->mvOcclusionPlanes[i]);
 
         //Fog
-		if(mbSetupOcclusionPlaneForFog && apWorld->GetFogActive() && apWorld->GetFogColor().a >= 1.0f && apWorld->GetFogCulling())
+		if(mbSetupOcclusionPlaneForFog && apWorld->GetFogActive() && apWorld->GetRenderFogColor().a >= 1.0f && apWorld->GetFogCulling()) // AMFP-2026: cull only behind fog as drawn
 		{
 			cPlanef fogPlane;
 			fogPlane.FromNormalPoint(	apFrustum->GetForward(), 

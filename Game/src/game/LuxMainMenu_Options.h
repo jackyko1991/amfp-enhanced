@@ -169,6 +169,8 @@ private:
 	cWidgetCheckBox *mpChBReadableLoadingText;
 	cWidgetCheckBox *mpChBSmoothShadows;
 	cWidgetCheckBox *mpChBHDShadows;
+	cWidgetSlider *mpSFogAmount, *mpSFogColor; // AMFP-2026
+	cWidgetLabel *mpLFogAmount, *mpLFogColor;
 	cWidgetCheckBox *mpChBJournalToast; // AMFP-2026: brief new hint / note rows
 	cWidgetComboBox *mpCBGuidance; // AMFP-2026: LuxGuidance.h
 	cWidgetComboBox *mpCBHudTextSize; // AMFP-2026: LuxPresets.h
@@ -309,6 +311,9 @@ private:
 
 	bool GammaSlider_OnMove(iWidget* apWidget, const cGuiMessageData& aData);
 	kGuiCallbackDeclarationEnd(GammaSlider_OnMove);
+	bool FogSlider_OnMove(iWidget* apWidget, const cGuiMessageData& aData);
+	kGuiCallbackDeclarationEnd(FogSlider_OnMove);
+	void UpdateFogLabels();
 
 	bool MouseSensitivitySlider_OnMove(iWidget* apWidget, const cGuiMessageData& aData);
 	kGuiCallbackDeclarationEnd(MouseSensitivitySlider_OnMove);

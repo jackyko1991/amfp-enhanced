@@ -97,6 +97,9 @@ namespace hpl {
 
 	//-----------------------------------------------------------------------
 
+	float cWorld::mfFogSaturation = 1.0f;
+	float cWorld::mfFogAmount = 1.0f; // AMFP-2026
+
 	cWorld::cWorld(tString asName,cGraphics *apGraphics,cResources *apResources,cSound* apSound,
 						cPhysics *apPhysics, cScene *apScene,cSystem *apSystem, cAI *apAI,
 						cHaptic *apHaptic)

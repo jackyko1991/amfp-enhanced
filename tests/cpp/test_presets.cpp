@@ -23,6 +23,8 @@ int main()
 	// Modern = every fix on, scripted camera effects Reduced (user decision), comfort on.
 	Expect("modern fixes on", m.mbFixGuiAspect && m.mbFixMouseScale && m.mbReadableLoadingText
 		&& m.mbSmoothShadows && m.mbHDShadows && m.mbControlsHud);
+	Expect("fog: Original as authored, Modern thinned and neutral", o.mfFogAmount == 1.0f && o.mfFogColor == 1.0f
+		&& m.mfFogAmount == kLuxModernFogAmount && m.mfFogColor == 0.0f);
 	Expect("modern motion: comfort (default)", m.mlComfort == eLuxComfort_Comfort && !m.mbSmoothMouse);
 	Expect("modern graphics", m.mlTextureFilter == 2 && m.mfAnisotropy == 16.0f && m.mlShadowQuality == 2
 		&& m.mlParallaxQuality == 1 && m.mlSSAOSamples == 16);
