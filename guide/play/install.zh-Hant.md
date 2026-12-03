@@ -57,13 +57,13 @@ Steam上的Mac版遊戲是32位元App，現在的macOS已無法啟動：Steam會
 
 ### 從Steam啟動 { #start-it-from-steam-on-a-mac }
 
-Steam把Mac版遊戲標示為32位元，但它的**開始遊戲**按鈕仍可改為啟動AMFP Enhanced，就像在Windows上一樣。在Steam中用雙指按一下遊戲，選擇**內容**，在**啟動選項**中貼上（一整行；把`YOUR-NAME`換成你的使用者名稱，若你的Steam遊戲庫在別處，也請改成你的資料夾）：
+Steam會拒絕啟動Mac版遊戲（「32-bit applications are no longer supported」），而且在讀取啟動選項之前就拒絕，所以Windows的做法在這裡行不通。請改為把AMFP Enhanced加入Steam，成為獨立的項目：
 
-```
-"/Users/YOUR-NAME/Library/Application Support/Steam/steamapps/common/Machine for Pigs/AMFP Enhanced.app/Contents/MacOS/AmnesiaAMFP" %command%
-```
+1. 在Steam中選擇**遊戲 > 新增非Steam遊戲到我的遊戲庫**。
+2. 按**瀏覽**，前往遊戲資料夾（`~/Library/Application Support/Steam/steamapps/common/Machine for Pigs`；按++cmd+shift+g++可以直接輸入路徑），選擇`AMFP Enhanced.app`。
+3. 按**新增所選程式**。*AMFP Enhanced*就會出現在你的遊戲庫中：按**開始遊戲**即可啟動。
 
-之後按**開始遊戲**就會啟動AMFP Enhanced，Steam也會記錄遊玩時間。若Steam仍然拒絕啟動，可以改為把AMFP Enhanced加為獨立的項目：選擇**遊戲 > 新增非Steam遊戲到我的遊戲庫**，按**瀏覽**，選擇遊戲資料夾中的`AMFP Enhanced.app`。它就會以這個名稱出現在你的遊戲庫中。
+Steam會把遊玩時間記在這個新項目下，而不是原本的遊戲。
 
 ## 檔案放在哪裡 { #what-goes-where }
 

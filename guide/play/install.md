@@ -75,19 +75,17 @@ normally. See [Playing on a Mac](mac.md) for the keys and the trackpad.
 
 ### Start it from Steam { #start-it-from-steam-on-a-mac }
 
-Steam marks the Mac game as 32-bit, but its **Play** button can still start AMFP Enhanced in its
-place, as on Windows. In Steam, two-finger click the game, choose **Properties**, and paste this
-into **Launch Options** (one line; put your own user name in place of `YOUR-NAME`, and change the folder if your Steam
-library is elsewhere):
+Steam refuses to start the Mac game ("32-bit applications are no longer supported"), before it
+even reads launch options, so the Windows trick does not work here. Add AMFP Enhanced to Steam as
+its own entry instead:
 
-```
-"/Users/YOUR-NAME/Library/Application Support/Steam/steamapps/common/Machine for Pigs/AMFP Enhanced.app/Contents/MacOS/AmnesiaAMFP" %command%
-```
+1. In Steam, choose **Games > Add a Non-Steam Game to My Library**.
+2. Click **Browse**, go to the game folder
+   (`~/Library/Application Support/Steam/steamapps/common/Machine for Pigs`; press
+   ++cmd+shift+g++ to type the path) and choose `AMFP Enhanced.app`.
+3. Click **Add Selected Programs**. *AMFP Enhanced* is now in your library: **Play** starts it.
 
-**Play** then starts AMFP Enhanced, and Steam counts the play time. If Steam still refuses to
-start the game, add AMFP Enhanced as its own entry instead: **Games > Add a Non-Steam Game to My
-Library**, then **Browse**, and choose `AMFP Enhanced.app` in the game folder. It then appears in
-your library under that name.
+Steam counts its play time under the new entry, not under the original game.
 
 ## What goes where
 

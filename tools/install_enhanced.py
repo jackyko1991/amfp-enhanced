@@ -239,7 +239,9 @@ SHORTCUT_NAME = "AMFP Enhanced.lnk"
 
 def steam_launch_option(game_dir, platform: str = sys.platform) -> str:
     """Steam > Properties > Launch Options. Steam then runs the Enhanced exe and passes the
-    launcher's path as an argument, which the exe ignores (only "-map <file>" is read)."""
+    launcher's path as an argument, which the exe ignores (only "-map <file>" is read).
+    Windows only in practice: on macOS Steam refuses the 32-bit game before it reads launch
+    options, so the Mac install adds the app as a non-Steam game instead (guide: Install)."""
     if platform == "darwin":
         return f'"{Path(game_dir) / APP / "Contents" / "MacOS" / "AmnesiaAMFP"}" %command%'
     return f'"{Path(game_dir) / EXE}" %command%'
@@ -327,8 +329,11 @@ def main(argv=None) -> int:
         if not args.no_shortcuts and not mac:
             for link in create_shortcuts(args.game, default_shortcut_folders()):
                 print(f"  shortcut: {link}")
-        print("Steam: right-click the game > Properties > Launch Options, paste:")
-        print("  " + steam_launch_option(args.game))
+        if mac:  # Steam refuses the 32-bit Mac game before it reads launch options
+            print(f"Steam: Games > Add a Non-Steam Game to My Library > Browse > {Path(args.game) / APP}")
+        else:
+            print("Steam: right-click the game > Properties > Launch Options, paste:")
+            print("  " + steam_launch_option(args.game))
         print(f"installed; start {APP if mac else EXE} (saves: " + (f"Documents/Amnesia/{args.save_folder}" if args.save_folder else "shared with the stock game") + ")")
     return 0
 
