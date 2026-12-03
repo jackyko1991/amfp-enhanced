@@ -37,7 +37,7 @@ Install
 -------
 
 Download the file for your system from [GitHub Releases](https://github.com/jackyko1991/amfp-enhanced/releases)
-or from Nexus Mods (the same file in both places), then unzip it into the game folder. It only
+or from [Nexus Mods](https://www.nexusmods.com/amnesiaamachineforpigs/mods/9) (the same file in both places), then unzip it into the game folder. It only
 adds files; on the first start AMFP Enhanced sets itself up from your own copy of the game.
 Saves and settings are shared with the original game.
 

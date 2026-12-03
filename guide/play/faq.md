@@ -54,8 +54,7 @@ your play time.
 
 AMFP Enhanced ships English text only, but it reads and lays out East Asian text properly, so a
 translation mod can use it. A **Traditional Chinese (繁體中文) translation** is available as a separate
-mod on [Nexus Mods](https://www.nexusmods.com/games/amnesiaamachineforpigs/mods) (look for
-*Amnesia: A Machine for Pigs 繁體中文化*). It has a file for the original game and one for AMFP
+mod on Nexus Mods: [AMFP Traditional Chinese Translation](https://www.nexusmods.com/amnesiaamachineforpigs/mods/10). It has a file for the original game and one for AMFP
 Enhanced: install and start AMFP Enhanced once, unzip the translation into the game folder, then
 choose 繁體中文 in **Options > Game > Language**. With AMFP Enhanced, Chinese text wraps natively.
 

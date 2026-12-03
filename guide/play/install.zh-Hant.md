@@ -11,7 +11,7 @@ AMFP Enhanced安裝在原版遊戲**旁邊**。它不會取代或修改遊戲的
 | 下載處 | 要下載的檔案 |
 |---|---|
 | [GitHub Releases](https://github.com/jackyko1991/amfp-enhanced/releases) | `AMFP-Enhanced-<版本>-Windows-x64.zip`或`AMFP-Enhanced-<版本>-macOS-arm64.zip` |
-| [Nexus Mods](https://www.nexusmods.com/amnesiaamachineforpigs)（搜尋AMFP Enhanced） | **Files**分頁中的Windows或macOS檔案，選擇**Manual download** |
+| [Nexus Mods](https://www.nexusmods.com/amnesiaamachineforpigs/mods/9) | **Files**分頁中的Windows或macOS檔案，選擇**Manual download** |
 
 壓縮檔中沒有任何遊戲檔案：它安裝在你自己的遊戲中，第一次啟動時會依照你的遊戲自行完成設定。
 
@@ -25,7 +25,7 @@ AMFP Enhanced安裝在原版遊戲**旁邊**。它不會取代或修改遊戲的
 
 === "Nexus Mods"
 
-    1. 在[Nexus Mods](https://www.nexusmods.com/amnesiaamachineforpigs)的AMFP Enhanced頁面開啟**Files**，替Windows檔案選擇**Manual download**。（Vortex與Nexus Mods App不支援管理這款遊戲，無法替你安裝。）
+    1. 在[Nexus Mods的AMFP Enhanced頁面](https://www.nexusmods.com/amnesiaamachineforpigs/mods/9)開啟**Files**，替Windows檔案選擇**Manual download**。（Vortex與Nexus Mods App不支援管理這款遊戲，無法替你安裝。）
     2. 把全部內容解壓縮到遊戲資料夾，也就是有`aamfp.exe`的資料夾，例如`C:\Program Files (x86)\Steam\steamapps\common\Machine for Pigs`。它只會新增檔案。
     3. 啟動`aamfp_enhanced.exe`。第一次啟動時，它會依照你的遊戲檔案自行完成設定。
 
@@ -49,7 +49,7 @@ Steam上的Mac版遊戲是32位元App，現在的macOS已無法啟動：Steam會
 
 === "Nexus Mods"
 
-    1. 在[Nexus Mods](https://www.nexusmods.com/amnesiaamachineforpigs)的AMFP Enhanced頁面開啟**Files**，替macOS檔案選擇**Manual download**。
+    1. 在[Nexus Mods的AMFP Enhanced頁面](https://www.nexusmods.com/amnesiaamachineforpigs/mods/9)開啟**Files**，替macOS檔案選擇**Manual download**。
     2. 把全部內容解壓縮到遊戲資料夾`~/Library/Application Support/Steam/steamapps/common/Machine for Pigs`（在Finder中選擇**前往 > 前往檔案夾**）。它只會新增檔案。
     3. 開啟該處的`AMFP Enhanced.app`。第一次啟動時，它會依照你的遊戲檔案自行完成設定。
 

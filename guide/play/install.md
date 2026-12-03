@@ -12,7 +12,7 @@ game's files, and removing it leaves the game exactly as it was.
 | Where | What to download |
 |---|---|
 | [GitHub Releases](https://github.com/jackyko1991/amfp-enhanced/releases) | `AMFP-Enhanced-<version>-Windows-x64.zip` or `AMFP-Enhanced-<version>-macOS-arm64.zip` |
-| [Nexus Mods](https://www.nexusmods.com/amnesiaamachineforpigs) (search for AMFP Enhanced) | the Windows or macOS file under **Files**, with **Manual download** |
+| [Nexus Mods](https://www.nexusmods.com/amnesiaamachineforpigs/mods/9) | the Windows or macOS file under **Files**, with **Manual download** |
 
 The zip holds no game files: it is installed into your own copy of the game, and on the first
 start AMFP Enhanced sets itself up from that copy.
@@ -29,7 +29,7 @@ start AMFP Enhanced sets itself up from that copy.
 
 === "Nexus Mods"
 
-    1. On the AMFP Enhanced page on [Nexus Mods](https://www.nexusmods.com/amnesiaamachineforpigs),
+    1. On the [AMFP Enhanced page on Nexus Mods](https://www.nexusmods.com/amnesiaamachineforpigs/mods/9),
        open **Files** and choose **Manual download** for the Windows file. (Vortex and the Nexus
        Mods app do not manage this game, so they cannot install it for you.)
     2. Unzip everything into the game folder, the one with `aamfp.exe`, for example
@@ -62,7 +62,7 @@ needs. Install the game in Steam first.
 
 === "Nexus Mods"
 
-    1. On the AMFP Enhanced page on [Nexus Mods](https://www.nexusmods.com/amnesiaamachineforpigs),
+    1. On the [AMFP Enhanced page on Nexus Mods](https://www.nexusmods.com/amnesiaamachineforpigs/mods/9),
        open **Files** and choose **Manual download** for the macOS file.
     2. Unzip everything into the game folder,
        `~/Library/Application Support/Steam/steamapps/common/Machine for Pigs` (in Finder:
