@@ -61,7 +61,7 @@ Steam上的Mac版遊戲是32位元App，現在的macOS已無法啟動：Steam會
 
 1. 在遊戲資料夾中，用雙指按一下**AMFP Enhanced - Steam Play.command**，選擇**打開**，再按一次**打開**（只有第一次需要；因為它不是來自App Store，macOS會詢問）。
 2. 選擇**Set up**。它會用一個小小的64位元啟動程式取代遊戲的32位元程式，原本的程式保留在`amfp_enhanced/steam_play`。
-3. 在Steam按**開始遊戲**：AMFP Enhanced就會啟動，Steam也會把遊玩時間記在這款遊戲上。
+3. 在Steam按**開始遊戲**：AMFP Enhanced就會啟動，Steam也會把遊玩時間記在這款遊戲上。Steam的第二個選項**Run Settings Launcher**同樣會啟動AMFP Enhanced：舊啟動器的所有設定都在AMFP Enhanced自己的**選項**中。
 
 若要還原，再次開啟同一個檔案並選擇**Undo**。Steam的**驗證遊戲檔案完整性**與遊戲更新也會放回原本的程式；之後再開啟這個檔案即可重新設定。
 

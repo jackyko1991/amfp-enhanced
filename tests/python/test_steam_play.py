@@ -17,6 +17,8 @@ def game(tmp_path):
     (g / "AmnesiaAMFP.app" / "Contents" / "MacOS").mkdir(parents=True)
     # the "original": a real 32-bit file is not needed, only one that lipo does not call 64-bit
     (g / "AmnesiaAMFP.app" / "Contents" / "MacOS" / "AmnesiaAMFPSteam").write_text("i386 original")
+    (g / "AmnesiaAMFPLauncher.app" / "Contents" / "MacOS").mkdir(parents=True)
+    (g / "AmnesiaAMFPLauncher.app" / "Contents" / "MacOS" / "AmnesiaAMFPLauncher").write_text("i386 launcher")
     app = g / "AMFP Enhanced.app" / "Contents" / "MacOS"
     app.mkdir(parents=True)
     # the "game": prints its arguments, so the starter's execv can be seen
@@ -63,3 +65,19 @@ def test_a_newer_release_over_a_set_up_install_keeps_the_original(game):
     backup = game / "amfp_enhanced" / "steam_play" / "AmnesiaAMFPSteam.original"
     assert backup.read_text() == "i386 original"                          # the original is untouched
     assert run(game, "undo").returncode == 0 and exe.read_text() == "i386 original"
+
+
+def test_the_settings_launcher_starts_enhanced_too(game):
+    launcher = game / "AmnesiaAMFPLauncher.app" / "Contents" / "MacOS" / "AmnesiaAMFPLauncher"
+    assert run(game, "install").returncode == 0
+    out = subprocess.run([str(launcher)], capture_output=True, text=True)
+    assert out.stdout.strip() == "enhanced"                              # the launcher entry opens Enhanced
+    assert (game / "amfp_enhanced" / "steam_play" / "AmnesiaAMFPLauncher.original").read_text() == "i386 launcher"
+    assert run(game, "undo").returncode == 0 and launcher.read_text() == "i386 launcher"
+
+
+def test_a_game_without_the_launcher_still_sets_up(game):
+    import shutil as sh
+    sh.rmtree(game / "AmnesiaAMFPLauncher.app")
+    assert run(game, "install").returncode == 0
+    assert run(game, "undo").returncode == 0
