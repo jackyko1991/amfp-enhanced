@@ -1,54 +1,47 @@
-[size=5][b]AMFP Enhanced[/b][/size]
-[i]An unofficial, modernised build of Amnesia: A Machine for Pigs. The story stays exactly as it was; the game becomes more comfortable to play today.[/i]
+[size=4][b]Description[/b][/size]
+[b]AMFP Enhanced[/b] is an unofficial, modernised build of Amnesia: A Machine for Pigs, made from the game's open-source release. The story stays exactly as it was; the game becomes more comfortable to play today. It runs on Windows 64-bit and on Apple Silicon Macs, needs your own copy of the game (Steam or GOG) and contains no game files.
 
-[b]Version 0.9.0 (beta)[/b] · Windows 64-bit and macOS (Apple Silicon) · needs your own copy of the game (Steam or GOG) · contains no game files
-
-[line]
-[size=4][b]What you get[/b][/size]
-[list]
-[*][b]Comfort against motion sickness[/b]: three levels (Original, Reduced, Comfort) for head bob, scripted camera tilts, zoom pulses, blur and shake, with ten sliders to fine-tune. Measured in game: the original head bob is about 14 cm; Reduced 3.5 cm; Comfort keeps the view level.
-[*][b]A gamepad that works[/b]: Xbox-style button prompts that appear only when something can be used, Classic or Modern layouts, look acceleration, full menu and journal control.
-[*][b]Modern displays[/b]: correct menus and text on widescreen, menus that keep their size on high-resolution screens, the same mouse speed at every resolution, sharper shadows and filtering.
-[*][b]Story first[/b]: cutscenes can be skipped, but only after you ask twice.
-[*][b]Notes and hints[/b]: a short reminder when a new hint or note arrives, with the button that opens it, and an optional objective line in the game's own words.
-[*][b]Saves and loading[/b]: optional autosaves at calm moments (the newest 5 are kept), your own saves from the pause menu, maps that load 2 to 5 times faster.
-[*][b]Chinese, Japanese and Korean text[/b]: proper line breaking (used by the separate Traditional Chinese translation).
-[/list]
 Everything new can be switched off: in [b]Options > Enhanced[/b], the [i]Original[/i] preset gives you the game as it shipped.
 
-[line]
-[size=4][b]Install[/b][/size]
+Guide with screenshots and before / after comparisons (English and 繁體中文): [url=https://jackyko1991.github.io/amfp-enhanced/]jackyko1991.github.io/amfp-enhanced[/url]
+
+[size=4][b]Installation instructions[/b][/size]
 [b]Windows[/b]
 [list=1]
-[*]Unzip everything into the game folder (the one with [i]aamfp.exe[/i], e.g. [i]C:\Program Files (x86)\Steam\steamapps\common\Machine for Pigs[/i]). It only adds files.
+[*]Close the game. Download the Windows file and unzip everything into the game folder, the one that contains aamfp.exe (for example C:\Program Files (x86)\Steam\steamapps\common\Machine for Pigs). It only adds files.
 [*]Start [b]aamfp_enhanced.exe[/b]. On the first start it sets itself up from your game files.
-[*]Optional, to start it from Steam: Properties > Launch Options: [i]"<game folder>\aamfp_enhanced.exe" %command%[/i]
+[*]Optional, to start it from Steam: Properties > Launch Options: "<game folder>\aamfp_enhanced.exe" %command%
 [/list]
 [b]macOS (Apple Silicon)[/b]
 The Mac version on Steam is a 32-bit app that current macOS cannot start; Steam still downloads its game files, and those are all AMFP Enhanced needs.
 [list=1]
-[*]Unzip everything into [i]~/Library/Application Support/Steam/steamapps/common/Machine for Pigs[/i] (Finder: Go > Go to Folder).
+[*]Download the macOS file and unzip everything into ~/Library/Application Support/Steam/steamapps/common/Machine for Pigs (Finder: Go > Go to Folder). It only adds files.
 [*]Open [b]AMFP Enhanced.app[/b] there. The first time, macOS may say it cannot check the app: two-finger click the app > Open > Open.
+[*]Optional, to start it from Steam: two-finger click the game > Properties > Launch Options: "/Users/YOUR-NAME/Library/Application Support/Steam/steamapps/common/Machine for Pigs/AMFP Enhanced.app/Contents/MacOS/AmnesiaAMFP" %command% (or Games > Add a Non-Steam Game to My Library > AMFP Enhanced.app).
 [*]On a Mac, Alt is the Option key and the right mouse button is a two-finger click; the game's hints use the Mac names.
 [/list]
-Saves and settings are shared with the original game. To remove AMFP Enhanced, delete [i]aamfp_enhanced.exe[/i] (Windows) or [i]AMFP Enhanced.app[/i] (Mac) and the [i]amfp_enhanced[/i] folder.
+Saves and settings are shared with the original game. To remove AMFP Enhanced, delete aamfp_enhanced.exe (Windows) or AMFP Enhanced.app (Mac) and the amfp_enhanced folder.
 
-[line]
-[size=4][b]Guide, source and reporting problems[/b][/size]
+[size=4][b]Main features[/b][/size]
 [list]
-[*]Guide (English and 繁體中文): [url=https://jackyko1991.github.io/amfp-enhanced/]jackyko1991.github.io/amfp-enhanced[/url]
-[*]Source code (GPL-3.0): [url=https://github.com/jackyko1991/amfp-enhanced]github.com/jackyko1991/amfp-enhanced[/url]
-[*]Bugs: the Bugs tab here, or GitHub issues. Please attach [i]hpl.log[/i] (Windows: Documents\Amnesia\Pig; Mac: ~/Library/Application Support/Frictional Games/Amnesia/Pig).
+[*][b]Comfort against motion sickness[/b]: three levels (Original, Reduced, Comfort) for head bob, scripted camera tilts, zoom pulses, blur and shake, with ten sliders to fine-tune. Measured in game: the original head bob is about 14 cm, Reduced 3.5 cm, and Comfort keeps the view level.
+[*][b]A gamepad that works[/b]: Xbox-style button prompts that appear only when something can be used, Classic or Modern layouts, look acceleration, full menu and journal control.
+[*][b]Modern displays[/b]: correct menus and text on widescreen, menus that keep their size on high-resolution screens, the same mouse speed at every resolution, sharper shadows and filtering.
+[*][b]Clearer fog[/b]: two sliders for the thickness and the colour of each level's haze; the Modern preset removes the blue veil without darkening the scene.
+[*][b]Story first[/b]: cutscenes can be skipped, but only after you ask twice.
+[*][b]Notes and hints[/b]: a short reminder when a new hint or note arrives, with the button that opens it, and an optional objective line in the game's own words.
+[*][b]Saves and loading[/b]: optional autosaves at calm moments (the newest 5 are kept), your own saves from the pause menu, maps that load 2 to 5 times faster.
+[*][b]Chinese, Japanese and Korean text[/b]: proper line breaking, used by the separate Traditional Chinese translation.
 [/list]
 
-[line]
-[size=4][b]Known limits of this beta[/b][/size]
+[size=4][b]Requirements[/b][/size]
 [list]
-[*]No Steam overlay or achievements (the open-source code has no Steam integration).
-[*]macOS: played through the first maps; a full playthrough is still to come. A real controller on the Mac has had little testing.
-[*]Linux builds from source but is not packaged yet.
+[*]Amnesia: A Machine for Pigs (Steam or GOG), installed.
+[*]Windows 64-bit, or a Mac with Apple Silicon (macOS 11 or later).
+[*]No Steam overlay or achievements: the open-source code has no Steam integration.
+[*]This is a beta: macOS has been played through the first maps, a full playthrough is still to come. Linux builds from source but is not packaged yet.
 [/list]
+Bugs: the Bugs tab here or [url=https://github.com/jackyko1991/amfp-enhanced/issues]GitHub issues[/url]. Please attach hpl.log (Windows: Documents\Amnesia\Pig; Mac: ~/Library/Application Support/Frictional Games/Amnesia/Pig).
 
-[line]
-[size=4][b]Credits and permissions[/b][/size]
-Built on the open-source release of Amnesia: A Machine for Pigs by Frictional Games and The Chinese Room (GPL-3.0). This is an unofficial fork, not made or endorsed by them; all game art, sound and text remain theirs and are not included. AMFP Enhanced is free software under the GNU GPL v3: you may share and modify it under the same licence; the source of every build is linked in SOURCE.txt.
+[size=4][b]Shout outs[/b][/size]
+Built on the open-source release of Amnesia: A Machine for Pigs by Frictional Games and The Chinese Room (GPL-3.0). This is an unofficial fork, not made or endorsed by them; all game art, sound and text remain theirs and are not included. AMFP Enhanced is free software under the GNU GPL v3; the source of every build is linked in SOURCE.txt: [url=https://github.com/jackyko1991/amfp-enhanced]github.com/jackyko1991/amfp-enhanced[/url]. Character animations are read with the open-source [url=https://github.com/ufbx/ufbx]ufbx[/url] library.

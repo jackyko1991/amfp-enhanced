@@ -73,6 +73,22 @@ The first time, macOS may say it cannot check the app, because it is not from th
 Finder, two-finger click the app, choose **Open**, then **Open** again. After that it opens
 normally. See [Playing on a Mac](mac.md) for the keys and the trackpad.
 
+### Start it from Steam { #start-it-from-steam-on-a-mac }
+
+Steam marks the Mac game as 32-bit, but its **Play** button can still start AMFP Enhanced in its
+place, as on Windows. In Steam, two-finger click the game, choose **Properties**, and paste this
+into **Launch Options** (one line; put your own user name in place of `YOUR-NAME`, and change the folder if your Steam
+library is elsewhere):
+
+```
+"/Users/YOUR-NAME/Library/Application Support/Steam/steamapps/common/Machine for Pigs/AMFP Enhanced.app/Contents/MacOS/AmnesiaAMFP" %command%
+```
+
+**Play** then starts AMFP Enhanced, and Steam counts the play time. If Steam still refuses to
+start the game, add AMFP Enhanced as its own entry instead: **Games > Add a Non-Steam Game to My
+Library**, then **Browse**, and choose `AMFP Enhanced.app` in the game folder. It then appears in
+your library under that name.
+
 ## What goes where
 
 Everything AMFP Enhanced adds lives in its own `amfp_enhanced` folder inside the game folder,

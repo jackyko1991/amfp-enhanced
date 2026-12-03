@@ -55,6 +55,16 @@ Steam上的Mac版遊戲是32位元App，現在的macOS已無法啟動：Steam會
 
 第一次開啟時，macOS可能會說無法檢查這個App，因為它不是來自App Store：請在Finder中用雙指按一下該App，選擇**打開**，再按一次**打開**。之後就能正常開啟。按鍵與觸控板請參見[在Mac上遊玩](mac.md)。
 
+### 從Steam啟動 { #start-it-from-steam-on-a-mac }
+
+Steam把Mac版遊戲標示為32位元，但它的**開始遊戲**按鈕仍可改為啟動AMFP Enhanced，就像在Windows上一樣。在Steam中用雙指按一下遊戲，選擇**內容**，在**啟動選項**中貼上（一整行；把`YOUR-NAME`換成你的使用者名稱，若你的Steam遊戲庫在別處，也請改成你的資料夾）：
+
+```
+"/Users/YOUR-NAME/Library/Application Support/Steam/steamapps/common/Machine for Pigs/AMFP Enhanced.app/Contents/MacOS/AmnesiaAMFP" %command%
+```
+
+之後按**開始遊戲**就會啟動AMFP Enhanced，Steam也會記錄遊玩時間。若Steam仍然拒絕啟動，可以改為把AMFP Enhanced加為獨立的項目：選擇**遊戲 > 新增非Steam遊戲到我的遊戲庫**，按**瀏覽**，選擇遊戲資料夾中的`AMFP Enhanced.app`。它就會以這個名稱出現在你的遊戲庫中。
+
 ## 檔案放在哪裡 { #what-goes-where }
 
 AMFP Enhanced新增的所有東西都放在遊戲資料夾中自己的`amfp_enhanced`資料夾，只有程式本身放在最上層：
