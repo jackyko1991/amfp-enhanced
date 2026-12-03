@@ -106,7 +106,7 @@ cLuxLoadScreenHandler::cLuxLoadScreenHandler() : iLuxUpdateable("LuxLoadScreenHa
 	mpGui = gpBase->mpEngine->GetGui();
 	mpScene = gpBase->mpEngine->GetScene();
 	mbShowPercent = false; mbProgressMenuScreen = false; mlLastProgressDraw = 0; mpMenuLoadImage = NULL; // AMFP-2026
-	mbQuickTransitions = true; mbLoadDone = false; mbFastFade = false; mlSteadyFrames = 0; mfSteadyWait = 0;
+	mbQuickTransitions = true; mbLoadDone = false; mbFastFade = false; mlSteadyFrames = 0; mfSteadyWait = 0; mbDevReleased = false;
 	mpGraphics = gpBase->mpEngine->GetGraphics();
 
 	///////////////////////////////
@@ -262,6 +262,7 @@ void cLuxLoadScreenHandler::GameScreenLoadDone(const tString& asEndSound ,float 
 	mbFastFade = false;
 	mlSteadyFrames = 0;
 	mfSteadyWait = 0;
+	mbDevReleased = false;
 	msGameScreenEndSound = asEndSound;
 
 	/////////////////////////////
@@ -448,6 +449,7 @@ void cLuxLoadScreenHandler::SaveUserConfig()
 
 void cLuxLoadScreenHandler::AnyKeyPressed()
 {
+	mbDevReleased = true; // AMFP-2026: [Dev] HoldLoadScreen
 	// AMFP-2026: Quick transitions: the load is done, the player has read enough; go on.
 	// Speed the fade up instead of cutting it: the text's height follows the fade, so setting it
 	// to 0 made the text jump up in one step.
@@ -555,6 +557,9 @@ void cLuxLoadScreenHandler::UpdateGameState(float afTimeStep)
 	// LoadAlpha
 	if(mfLoadingAlpha >0)
 	{
+		// AMFP-2026: [Dev] HoldLoadScreen: stay on the loaded, unfaded screen until a key, so a
+		// capture sees the same frame in every run however fast the map loaded.
+		if(gpBase->mpConfigHandler->mbDevHoldLoadScreen && mbDevReleased == false) return;
 		// AMFP-2026: Quick transitions fade the picture in 1 s instead of 3 (reading time is kept below)
 		// The first frames after a load are uneven (the whole load time as one step, then the
 		// map's first GPU uploads; heavy maps hitch for a while), and the text's move up followed

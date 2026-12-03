@@ -64,6 +64,7 @@ public:
 	float mfFogAmount; // AMFP-2026: global fog opacity scale (1 = as authored)
 	float mfFogColor;  // AMFP-2026: fog tint kept (0 = neutral grey)
 	bool mbDevBridge; // AMFP-2026: dev-only test bridge
+	bool mbDevHoldLoadScreen; // AMFP-2026: dev-only: the loading screen waits for a key once loaded (doc captures)
 	int mlTextureQuality;
 	int mlTextureFilter;
 	float mfTextureAnisotropy;

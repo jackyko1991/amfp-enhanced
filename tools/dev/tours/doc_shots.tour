@@ -103,12 +103,12 @@ wait window=title timeout=5                #@enhanced
 pad b until screen=Default
 
 # ---- loading and graphics: a fixed map start, the same view in both runs
-# Dev runs always show the first loading tip (LuxLoadScreenHandler), so both runs see the same
-# picture and text; 0.3 s in, both are still loading (the label is the difference).
+# Dev runs always show the same loading tip for a map, and [Dev] HoldLoadScreen (doc_shots.py)
+# keeps the loaded, unfaded screen until a key, so both runs capture the same frame.
 script ChangeMap("03_cellar.map", "", "", "");
 wait screen=LoadScreen timeout=120
-sleep 0.3
-shot loading-screen                        # mid-load, same frame: the stock label vs the framed one with a percentage
+sleep 1.5
+shot loading-screen                        # loaded, same frame: the stock label vs the framed one with the percentage
 pad a
 wait map=maps/main/03_cellar.map active=1 timeout=120
 wait screen=Default timeout=90             # the load screen and the map's intro text are gone

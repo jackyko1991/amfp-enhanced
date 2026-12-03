@@ -106,6 +106,7 @@ void cLuxConfigHandler::LoadMainConfig()
 	// language file loads; [Text] NativeCJK="false" restores the stock behaviour.
 	mbNativeCJK = gpBase->mpMainConfig->GetBool("Text", "NativeCJK", true);
 	mbDevBridge = gpBase->mpMainConfig->GetBool("Dev", "Bridge", false); // never saved back
+	mbDevHoldLoadScreen = gpBase->mpMainConfig->GetBool("Dev", "HoldLoadScreen", false); // never saved back
 	mbReadableLoadingText = gpBase->mpMainConfig->GetBool("Text", "ReadableLoadingText", true); // AMFP-2026
 	mbSmoothShadows = gpBase->mpMainConfig->GetBool("Graphics", "SmoothShadows", true); // AMFP-2026
 	mbHDShadows = gpBase->mpMainConfig->GetBool("Graphics", "HDShadows", true); // AMFP-2026
