@@ -194,13 +194,12 @@
 .md-typeset .amfp-plate > :first-child { margin-top: 0; }
 .md-typeset .amfp-plate > :last-child { margin-bottom: 0; }
 
-/* The home page banner (guide/assets/img/hero-*.svg): one image per scheme, Material shows the
-   one whose src ends in #only-dark or #only-light. The page heading stays for screen readers. */
+/* The home page banner (guide/assets/img/hero.webp): our own render of the game's pig mask
+   model (tools: Blender, no cover art or logos), the same in both schemes. The page heading
+   stays for screen readers. */
 .md-typeset .amfp-hero { margin: 0 0 1.4em; }
 .md-typeset .amfp-hero p { margin: 0; }
-.md-typeset .amfp-hero img { display: block; width: 100%; max-width: 100%; height: auto; }
-[data-md-color-scheme="slate"] .md-typeset .amfp-hero img[src$="#only-light"],
-[data-md-color-scheme="default"] .md-typeset .amfp-hero img[src$="#only-dark"] { display: none; }
+.md-typeset .amfp-hero img { display: block; width: 100%; max-width: 100%; height: auto; border-radius: var(--amfp-radius); }
 .md-typeset .amfp-visually-hidden {
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;

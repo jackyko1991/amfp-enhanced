@@ -4,8 +4,7 @@ hide:
 ---
 
 <div class="amfp-hero" markdown>
-![一塊雕刻的黃銅銘牌：兩個咬合的齒輪、一條附閥輪的蒸汽管與一具壓力錶，中間是AMFP Enhanced的名稱](assets/img/hero-dark.svg#only-dark){ width="1200" height="300" }
-![一塊雕刻的黃銅銘牌：兩個咬合的齒輪、一條附閥輪的蒸汽管與一具壓力錶，中間是AMFP Enhanced的名稱](assets/img/hero-light.svg#only-light){ width="1200" height="300" }
+![一副彩繪的木製豬面具，在昏暗地板上被暖光照亮，旁邊是AMFP Enhanced的名稱](assets/img/hero.webp){ width="1300" height="372" }
 </div>
 
 # AMFP Enhanced { .amfp-visually-hidden }

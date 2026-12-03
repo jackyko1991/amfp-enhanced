@@ -4,8 +4,7 @@ hide:
 ---
 
 <div class="amfp-hero" markdown>
-![An engraved brass plate: two meshing gears, a steam pipe with a valve wheel and a pressure gauge, around the name AMFP Enhanced](assets/img/hero-dark.svg#only-dark){ width="1200" height="300" }
-![An engraved brass plate: two meshing gears, a steam pipe with a valve wheel and a pressure gauge, around the name AMFP Enhanced](assets/img/hero-light.svg#only-light){ width="1200" height="300" }
+![A painted wooden pig mask in warm light on a dark floor, beside the name AMFP Enhanced](assets/img/hero.webp){ width="1300" height="372" }
 </div>
 
 # AMFP Enhanced { .amfp-visually-hidden }
