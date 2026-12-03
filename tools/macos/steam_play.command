@@ -34,8 +34,10 @@ if [ ! -f "$EXE" ] || [ ! -d "$GAME/AMFP Enhanced.app" ] || [ ! -f "$STARTER" ];
     exit 1
 fi
 
+# Set up = the game's program is a 64-bit starter (not the original 32-bit file). A newer AMFP
+# Enhanced unzipped over a set-up install brings a newer starter, so compare the kind, not the bytes.
 installed=0
-cmp -s "$EXE" "$STARTER" && installed=1
+case "$(lipo -archs "$EXE" 2>/dev/null)" in *i386*) ;; *arm64*|*x86_64*) installed=1 ;; esac
 
 if [ "$MODE" = "undo" ] || { [ "$MODE" = "ask" ] && [ $installed = 1 ]; }; then
     if [ $installed = 0 ]; then say "Steam Play is not set up; nothing to undo."; exit 0; fi
@@ -49,9 +51,12 @@ if [ "$MODE" = "undo" ] || { [ "$MODE" = "ask" ] && [ $installed = 1 ]; }; then
     exit 0
 fi
 
-if [ $installed = 1 ]; then say "Steam Play is already set up: Steam's Play button starts AMFP Enhanced."; exit 0; fi
+if [ $installed = 1 ]; then
+    cmp -s "$EXE" "$STARTER" || { cp "$STARTER" "$EXE"; chmod 755 "$EXE"; }  # the newest starter
+    say "Steam Play is already set up: Steam's Play button starts AMFP Enhanced."; exit 0
+fi
 ask "Make Steam's Play button start AMFP Enhanced?\n\nThe game's 32-bit program, which current macOS cannot run, is kept in amfp_enhanced/steam_play and can be put back by opening this again." "Set up" || exit 0
-mv -f "$EXE" "$BACKUP"          # the original (a game update or Verify brings a new one: keep that)
+mv -f "$EXE" "$BACKUP"          # the original 32-bit file (after a game update or Verify: the new one)
 cp "$STARTER" "$EXE"
 chmod 755 "$EXE"
 xattr -d com.apple.quarantine "$EXE" 2>/dev/null  # our starter, approved by opening this file
