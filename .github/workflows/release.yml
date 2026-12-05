@@ -78,7 +78,11 @@ jobs:
         shell: bash
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then TAG="v$(grep -oE 'VERSION [0-9.]+' CMakeLists.txt | head -1 | cut -d' ' -f2)"; fi
+          # started by hand: the project's version (not cmake_minimum_required's VERSION)
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
+            TAG="v$(tr '\n' ' ' < CMakeLists.txt | grep -oE 'project\([^)]*VERSION [0-9.]+' | head -1 | grep -oE '[0-9.]+$')"
+          fi
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "bad release tag '$TAG'"; exit 1; }
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" dist/*.zip --clobber
           else
